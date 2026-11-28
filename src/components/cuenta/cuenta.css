@@ -215,3 +215,112 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* =========================================================
+   MI SUSCRIPCIÓN (/cuenta/suscripcion) — Figma "C4" (activa) y "C5" (pausada).
+   Reusa .tarjeta-paso, .dato, .datos-grilla y .opcion-fila de ../suscripcion/suscripcion.css
+   ========================================================= */
+.panel-suscripcion {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.encabezado-mi-suscripcion {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* Sobrescribe el margen de .panel-contenido h1 (acá el espaciado lo da el "gap" de arriba) */
+.encabezado-mi-suscripcion h1 {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+}
+
+/* Etiqueta redonda de estado con un punto a la izquierda */
+.badge-estado {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+/* El punto lo dibujamos con CSS: un cuadradito de 12px con bordes 100% redondos = círculo.
+   "::before" agrega un elemento ANTES del texto sin tocar el HTML. */
+.badge-estado::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background-color: currentColor;   /* mismo color que el texto */
+}
+
+.badge-activa {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+/* Amarillo de "advertencia" del Figma. El design system no tiene este color, por eso va escrito aquí. */
+.badge-pausada {
+  background-color: #f6db95;
+  color: var(--color-text);
+}
+
+/* Kit: textos a la izquierda y "En preparación" a la derecha, abajo.
+   Usamos DOS clases (.tarjeta-paso.kit-mi-suscripcion) para ganarle a .tarjeta-paso de suscripcion.css,
+   que también define grid-template-columns y se carga después. */
+.tarjeta-paso.kit-mi-suscripcion {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.kit-estado {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+}
+
+.acciones-suscripcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Paneles de pausar y cancelar */
+.panel-accion {
+  max-width: 640px;
+}
+
+.panel-peligro {
+  border-color: var(--color-focus);
+}
+
+/* Botón rojo-anaranjado para la acción que no se puede deshacer (cancelar) */
+.boton-peligro {
+  background-color: var(--color-focus);
+}
+
+.boton-peligro:hover {
+  background-color: #b23a0b;   /* el mismo color, más oscuro */
+}
+
+/* "Aún no tienes una suscripción": el botón no ocupa todo el ancho */
+.sin-suscripcion .boton {
+  justify-self: start;
+}
+
+/* Mensaje verde después de pausar, reactivar o cancelar */
+.aviso-accion {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-primary-subtle);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+}

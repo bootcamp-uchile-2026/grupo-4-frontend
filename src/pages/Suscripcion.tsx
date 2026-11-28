@@ -1,23 +1,32 @@
-// RESUMEN: página de suscripción (/suscripcion).
-// Carga los planes de la API (si vienen vacíos usa los locales), deja elegir uno,
-// pide iniciar sesión o crear cuenta si hace falta, y confirma la suscripción.
+// RESUMEN: página de suscripción (/suscripcion), según el Figma "2. Suscripción: elige el plan".
+// Secciones: ¿Cómo funciona? · planes · kit de bienvenida · preguntas frecuentes.
+// Carga los planes de la API (si vienen vacíos usa los locales) y deja elegir uno.
+// Al apretar "Suscribirme": si tiene sesión, pasa al paso 1 (Personaliza);
+// si no, primero le pide crear cuenta o iniciar sesión, y después pasa al paso 1.
 
 // useState permite que la página recuerde qué plan se eligió.
 // useEffect permite llamar a la API apenas se abre la página.
 import { useEffect, useState } from "react"
-// Link es como un <a>, pero cambia de página sin recargar el navegador.
-import { Link } from "react-router"
+// useNavigate permite cambiar de página desde una función (ej: al apretar "Suscribirme").
+// useLocation dice en qué dirección estamos (la usamos para leer el "#planes" del final).
+import { useLocation, useNavigate } from "react-router"
 
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
+import { ComoFunciona } from "../components/suscripcion/como_funciona"             // "¿Cómo funciona?" (4 pasos)
 import { TarjetaPlan } from "../components/suscripcion/tarjeta_plan"               // tarjeta de cada plan
 import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"                  // "Crear cuenta" o "Iniciar sesión"
-import { ConfirmarSuscripcion } from "../components/suscripcion/confirmar_suscripcion" // botón de confirmar
-import { Beneficios } from "../components/suscripcion/beneficios"                  // "Qué incluye"
+import { KitBienvenida } from "../components/suscripcion/kit_bienvenida"           // los 8 regalos del kit
+import { PreguntasFrecuentes } from "../components/suscripcion/preguntas_frecuentes" // acordeón + "Elegir mi plan"
+import "../components/suscripcion/suscripcion.css"
 import { Footer } from "../components/footer/footer"                               // pie de página
-import { fechaEnDias } from "../datos/fechas"
-import { planes } from "../datos/suscripcion"
-import type { Plan, Suscripcion } from "../datos/suscripcion"
+import { borradorVacio, planes } from "../datos/suscripcion"
+import type { BorradorSuscripcion, Plan, Suscripcion } from "../datos/suscripcion"
 import type { Usuario } from "../datos/usuario"
+
+// id de la sección de planes: lo usa el botón "Elegir mi plan" para llegar hasta ella.
+const ID_PLANES = "planes"
+// id de la caja de abajo de los planes (crear cuenta / iniciar sesión).
+const ID_PASO = "paso-suscripcion"
 
 // Dirección de la API de suscripciones (la que se ve en Swagger).
 const URL_SUSCRIPCIONES = "http://13.184.190.150:3000/suscripciones"
@@ -37,15 +46,16 @@ type SuscripcionPageProps = {
     usuario: Usuario | null                            // null = no ha creado cuenta
     suscripcion: Suscripcion | null                    // null = no está suscrito
     onCuentaCreada: (usuario: Usuario) => void         // guarda el usuario nuevo en App
-    onSuscribirse: (suscripcion: Suscripcion) => void  // guarda la suscripción en App
+    onCambiarBorrador: (borrador: BorradorSuscripcion) => void  // guarda el plan elegido en el borrador de App
 }
 
-function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onSuscribirse }: SuscripcionPageProps){
-    // El plan que apretó el usuario. Empieza en null (todavía no elige).
-    const [planElegido, setPlanElegido] = useState<Plan | null>(null)
+function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrador }: SuscripcionPageProps){
+    const navigate = useNavigate()
+    const location = useLocation()
 
-    // true justo después de confirmar, para mostrar el mensaje de éxito.
-    const [recienSuscrito, setRecienSuscrito] = useState(false)
+    // El plan que apretó el usuario SIN haber iniciado sesión. Empieza en null.
+    // Mientras tenga un plan aquí, se muestra el formulario de cuenta debajo de los planes.
+    const [planElegido, setPlanElegido] = useState<Plan | null>(null)
 
     // Los planes que se muestran. Empiezan siendo los locales (los de siempre),
     // y se reemplazan por los de la API cuando lleguen.
@@ -77,7 +87,14 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onSuscribirse }
                         nombre: s.nombre,
                         descripcion: s.descripcion,
                         precio: s.precio,
-                        destacado: false,                 // la API no dice cuál es el destacado
+                        productosMes: s.productosId.length,  // cuántos productos trae el plan
+                        beneficios: [],                   // la API no trae la lista de beneficios
+                        imagen: "",                       // ni foto: se verá el cuadro gris
+                        // La API tampoco trae las reglas del kit ni de las entregas: usamos las del plan más simple.
+                        regalosIncluidos: 1,
+                        nombreKit: "Kit de bienvenida",
+                        entregasMaximas: 1,
+                        beneficioExclusivo: "",
                     }))
                 // 4) Solo si la API trajo planes, reemplazamos los locales.
                 // Si viene vacía, dejamos los planes de siempre (si no, la página quedaría sin planes).
@@ -97,82 +114,89 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onSuscribirse }
         cargarPlanesApi()                                 // la llamamos
     }, [])
 
-    // Al apretar "Elegir" en una tarjeta.
+    // Si llegamos con "#planes" al final de la dirección (ej: desde "Cambiar plan"),
+    // bajamos hasta la lista de planes. React Router no lo hace solo al cambiar de página.
+    useEffect(() => {
+        if (location.hash === "#" + ID_PLANES) {
+            document.getElementById(ID_PLANES)?.scrollIntoView()
+        }
+    }, [location.hash])
+
+    // Al apretar "Suscribirme" en una tarjeta.
     function elegirPlan(plan: Plan) {
+        // Empezamos un borrador NUEVO con este plan (si había uno de antes, se descarta).
+        onCambiarBorrador({ ...borradorVacio, plan: plan })
+
+        // Si ya inició sesión, pasa directo al paso 1.
+        if (usuario) {
+            navigate("/suscripcion/personaliza")
+            return
+        }
+
+        // Si no, mostramos el formulario de cuenta debajo de los planes y bajamos hasta él.
         setPlanElegido(plan)
-        setRecienSuscrito(false)
+        // getElementById busca en la página el elemento con ese id; "?." evita un error si no lo encuentra.
+        // smooth = baja con una animación suave en vez de saltar de golpe.
+        document.getElementById(ID_PASO)?.scrollIntoView({ behavior: "smooth" })
     }
 
-    // Al apretar "Confirmar suscripción".
-    function confirmar(plan: Plan) {
-        const nuevaSuscripcion: Suscripcion = {
-            plan: plan,
-            proximaCaja: fechaEnDias(7) + " – " + fechaEnDias(9),  // la primera caja llega en 7 a 9 días
-            proximoCobro: fechaEnDias(30),                          // se cobra cada 30 días
-        }
-        onSuscribirse(nuevaSuscripcion)  // App la guarda
-        setRecienSuscrito(true)
+    // Cuando termina de crear su cuenta (o de iniciar sesión): la guardamos en App y pasamos al paso 1.
+    function cuentaLista(usuarioNuevo: Usuario) {
+        onCuentaCreada(usuarioNuevo)
+        navigate("/suscripcion/personaliza")
     }
 
     return(
         <>
+        <main className="pagina-suscripcion">
+          {/* 1. ¿Cómo funciona? */}
+          <ComoFunciona></ComoFunciona>
 
-        <main className="contenedor">
-          <section className="titulo-suscripcion">
-            <p className="texto-eyebrow">Suscripción</p>
-            <h1>Elige tu caja mensual</h1>
-            <p>Cada mes, productos artesanales seleccionados para ti.</p>
-          </section>
-
-          {/* Mientras esperamos a la API mostramos un aviso */}
-          {cargando && <p className="texto-muted">Cargando planes...</p>}
-          {/* Si hubo error, mostramos el mensaje */}
-          {error && <p className="texto-muted">{error}</p>}
-
-          {/* Una tarjeta por cada plan de la lista (locales o de la API) */}
-          <section className="contenedor-tarjetas-suscripcion">
-            {listaPlanes.map((plan) => (
-              <TarjetaPlan
-                key={plan.id}
-                plan={plan}
-                // "?." revisa primero que suscripcion no sea null antes de leer .plan
-                esActual={suscripcion?.plan.id === plan.id}
-                onElegir={() => elegirPlan(plan)}
-              ></TarjetaPlan>
-            ))}
-          </section>
-
-          {/* Debajo de las tarjetas mostramos UNO de estos 3 pasos */}
-          <div className="paso-suscripcion">
-            {/* PASO 3: ya confirmó → mensaje de éxito */}
-            {recienSuscrito && suscripcion && (
-              <div className="tarjeta-base confirmar-suscripcion">
-                <h2>¡Listo! Ya tienes el plan {suscripcion.plan.nombre} 🎉</h2>
-                <p>Tu primera caja llega entre el {suscripcion.proximaCaja}.</p>
-                <Link to="/cuenta" className="boton boton-primario boton-bloque">Ver mi suscripción en Mi cuenta</Link>
+          {/* 2. Planes. El id permite que "Elegir mi plan" lleve hasta aquí. */}
+          <section id={ID_PLANES} className="suscripcion-seccion">
+            <div className="contenedor">
+              <div className="suscripcion-encabezado">
+                <h2>Elige cómo quieres tu sobremesa</h2>
+                <p>Despacho incluido en tu suscripción · Kit de bienvenida en todos los planes · Pausa o cancela cuando quieras</p>
               </div>
-            )}
 
-            {/* PASO 1: eligió plan pero no ha ingresado → crear cuenta o iniciar sesión */}
-            {!recienSuscrito && planElegido && !usuario && (
-              <AccesoCuenta
-                titulo={"Crea tu cuenta para suscribirte al plan " + planElegido.nombre}
-                modoInicial="crear"
-                onCuentaCreada={onCuentaCreada}
-              ></AccesoCuenta>
-            )}
+              {/* Mientras esperamos a la API mostramos un aviso */}
+              {cargando && <p className="texto-muted">Cargando planes...</p>}
+              {/* Si hubo error, mostramos el mensaje */}
+              {error && <p className="texto-muted">{error}</p>}
 
-            {/* PASO 2: eligió plan y tiene cuenta → confirmar */}
-            {!recienSuscrito && planElegido && usuario && (
-              <ConfirmarSuscripcion
-                plan={planElegido}
-                usuario={usuario}
-                onConfirmar={() => confirmar(planElegido)}
-              ></ConfirmarSuscripcion>
-            )}
-          </div>
+              {/* Una tarjeta por cada plan de la lista (locales o de la API) */}
+              <div className="planes-lista">
+                {listaPlanes.map((plan) => (
+                  <TarjetaPlan
+                    key={plan.id}
+                    plan={plan}
+                    // "?." revisa primero que suscripcion no sea null antes de leer .plan
+                    esActual={suscripcion?.plan.id === plan.id}
+                    onElegir={() => elegirPlan(plan)}
+                  ></TarjetaPlan>
+                ))}
+              </div>
 
-          <Beneficios></Beneficios>
+              {/* Debajo de las tarjetas: si eligió plan sin haber iniciado sesión, le pedimos la cuenta.
+                  Si no hay nada que mostrar, la caja queda vacía y el CSS la oculta. */}
+              <div id={ID_PASO} className="paso-suscripcion">
+                {planElegido && !usuario && (
+                  <AccesoCuenta
+                    titulo={"Crea tu cuenta para suscribirte al plan " + planElegido.nombre}
+                    modoInicial="crear"
+                    onCuentaCreada={cuentaLista}
+                  ></AccesoCuenta>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Kit de bienvenida (solo para mirar: los regalos se eligen en el paso "Personaliza") */}
+          <KitBienvenida></KitBienvenida>
+
+          {/* 4. Preguntas frecuentes + "Elegir mi plan" (sube hasta la sección de planes) */}
+          <PreguntasFrecuentes idPlanes={ID_PLANES}></PreguntasFrecuentes>
         </main>
 
         <Footer></Footer>

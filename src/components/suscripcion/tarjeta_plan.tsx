@@ -1,44 +1,51 @@
+// RESUMEN: tarjeta horizontal de un plan (Figma: "Card de plan desktop"):
+// foto | nombre, descripción y beneficios con ✓ | precio y botón "Suscribirme".
 import type { Plan } from "../../datos/suscripcion"
 import { formatoPrecio } from "../carrito/formato_precio"
+import iconoCheck from "../../assets/suscripcion/check.svg"
 import "../estilos/estilos.css"
 import "./suscripcion.css"
 
 type TarjetaPlanProps = {
     plan: Plan
     esActual: boolean     // true = el usuario ya está suscrito a este plan
-    onElegir: () => void  // se llama al apretar "Elegir"
+    onElegir: () => void  // se llama al apretar "Suscribirme"
 }
 
-// Tarjeta de un plan (Básica, Plus o Premium).
 function TarjetaPlan({ plan, esActual, onElegir }: TarjetaPlanProps) {
-    // Armamos las clases de la tarjeta según el plan.
-    let clases = "tarjeta-base tarjeta-plan"
-    if (plan.destacado) {
-        clases = clases + " tarjeta-plan-destacada"
-    }
-    if (esActual) {
-        clases = clases + " tarjeta-plan-actual"
-    }
+    return (
+        // Si es su plan actual, la tarjeta lleva un borde verde (clase extra).
+        <article className={esActual ? "plan-tarjeta plan-tarjeta-actual" : "plan-tarjeta"}>
+            {/* Columna 1: la foto. alt="" porque es decorativa: el nombre del plan ya está escrito al lado. */}
+            <div className="plan-foto imagen-placeholder">
+                {plan.imagen && <img src={plan.imagen} alt="" />}
+            </div>
 
-    return(
-      <div className={clases}>
-        {/* La insignia solo aparece en el plan destacado */}
-        {plan.destacado && <span className="insignia">Más elegida</span>}
+            {/* Columna 2: el detalle */}
+            <div className="plan-detalle">
+                <p className="suscripcion-antetitulo">{plan.productosMes} productos al mes</p>
+                <h3>{plan.nombre}</h3>
+                <p className="plan-descripcion">{plan.descripcion}</p>
+                <ul className="plan-beneficios">
+                    {plan.beneficios.map((beneficio) => (
+                        <li key={beneficio}>
+                            <img src={iconoCheck} alt="" width={16} height={16} />
+                            {beneficio}
+                        </li>
+                    ))}
+                </ul>
+            </div>
 
-        <h2>{plan.nombre}</h2>
-        <p className="descripcion">{plan.descripcion}</p>
-        <p className="precio-plan">{formatoPrecio(plan.precio)} <span>/ mes</span></p>
-
-        {/* Si ya es su plan, el botón queda desactivado */}
-        <button
-          type="button"
-          className={plan.destacado ? "boton boton-primario boton-bloque" : "boton boton-secundario boton-bloque"}
-          onClick={onElegir}
-          disabled={esActual}
-        >
-          {esActual ? "Tu plan actual" : "Elegir"}
-        </button>
-      </div>
+            {/* Columna 3: el precio y el botón */}
+            <div className="plan-precio">
+                <p className="plan-valor">{formatoPrecio(plan.precio)} <span>/ mes</span></p>
+                {/* Si ya es su plan, el botón queda desactivado y cambia el texto */}
+                <button type="button" className="boton boton-primario" onClick={onElegir} disabled={esActual}>
+                    {esActual ? "Tu plan actual" : "Suscribirme"}
+                </button>
+                <p className="plan-sin-compromisos">Sin compromisos</p>
+            </div>
+        </article>
     )
 }
 
