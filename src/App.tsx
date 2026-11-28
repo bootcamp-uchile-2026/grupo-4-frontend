@@ -2,17 +2,23 @@ import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
 import type { Pedido, Producto } from "./datos/carrito"
 import type { ProductoApi } from "./datos/api"
-import type { Suscripcion } from "./datos/suscripcion"
+import { borradorVacio } from "./datos/suscripcion"
+import type { BorradorSuscripcion, Suscripcion } from "./datos/suscripcion"
 import type { Usuario } from "./datos/usuario"
 import { CarritoPage } from "./pages/Carrito"
 import { CheckoutPage } from "./pages/Checkout"
 import { CuentaPage } from "./pages/Cuenta"
+import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { HomePage } from "./pages/Home"
 import { PaginaProducto } from "./pages/PDP"
 import { PaginaProductor } from "./pages/Productor"
 import { PaginaProductores } from "./pages/Productores"
 import { PaginaCatalogo } from "./pages/PLP"
 import { SuscripcionPage } from "./pages/Suscripcion"
+import { SuscripcionPersonaliza } from "./pages/SuscripcionPersonaliza"
+import { SuscripcionEntregas } from "./pages/SuscripcionEntregas"
+import { SuscripcionPago } from "./pages/SuscripcionPago"
+import { SuscripcionConfirmacion } from "./pages/SuscripcionConfirmacion"
 import { PaginaCategorias } from "./pages/Categorias"
 import { RutaAdmin } from "./components/admin/ruta_admin"
 import { AdminProductos } from "./pages/admin/AdminProductos"
@@ -49,7 +55,19 @@ function App() {
   const [usuario, setUsuario] = useEstadoGuardado<Usuario | null>("sobremesa-usuario-api", null)
 
   // La suscripción activa. null = no está suscrito.
-  const [suscripcion, setSuscripcion] = useEstadoGuardado<Suscripcion | null>("sobremesa-suscripcion", null)
+  // La clave termina en "-v2": la suscripción ahora guarda más datos (estilo, regalos, entregas...)
+  // y así se ignoran las suscripciones viejas guardadas en el navegador, que no los tenían.
+  const [suscripcion, setSuscripcion] = useEstadoGuardado<Suscripcion | null>("sobremesa-suscripcion-v2", null)
+
+  // El borrador de la suscripción: lo que va eligiendo en los pasos Personaliza → Entregas → Pago.
+  // Vive aquí (y no en cada paso) para que los 3 pasos lo compartan y no se pierda al avanzar o volver.
+  const [borrador, setBorrador] = useEstadoGuardado<BorradorSuscripcion>("sobremesa-suscripcion-borrador", borradorVacio)
+
+  // Dirección guardada para el paso Entregas: la de su última compra ("" si nunca ha comprado).
+  let direccionGuardada = ""
+  if (pedidos.length > 0) {
+    direccionGuardada = pedidos[pedidos.length - 1].direccion
+  }
 
   // El token para las páginas del panel. Si no hay sesión, texto vacío.
   // Ojo: el token dura 15 minutos. Pasado ese tiempo el panel avisa "Tu sesión expiró".
@@ -131,8 +149,30 @@ function App() {
           usuario={usuario}
           suscripcion={suscripcion}
           onCuentaCreada={setUsuario}
-          onSuscribirse={setSuscripcion}
+          onCambiarBorrador={setBorrador}
         ></SuscripcionPage>
+      } />
+      {/* Los 3 pasos para suscribirse y la confirmación. Todos comparten el borrador. */}
+      <Route path="/suscripcion/personaliza" element={
+        <SuscripcionPersonaliza usuario={usuario} borrador={borrador} onCambiarBorrador={setBorrador}></SuscripcionPersonaliza>
+      } />
+      <Route path="/suscripcion/entregas" element={
+        <SuscripcionEntregas
+          usuario={usuario}
+          borrador={borrador}
+          direccionGuardada={direccionGuardada}
+          onCambiarBorrador={setBorrador}
+        ></SuscripcionEntregas>
+      } />
+      <Route path="/suscripcion/pago" element={
+        <SuscripcionPago
+          usuario={usuario}
+          borrador={borrador}
+          onSuscribirse={setSuscripcion}
+        ></SuscripcionPago>
+      } />
+      <Route path="/suscripcion/confirmacion" element={
+        <SuscripcionConfirmacion suscripcion={suscripcion} onCambiarBorrador={setBorrador}></SuscripcionConfirmacion>
       } />
       <Route path="/cuenta" element={
         <CuentaPage
@@ -142,6 +182,16 @@ function App() {
           onCuentaCreada={setUsuario}
           onCerrarSesion={cerrarSesion}
         ></CuentaPage>
+      } />
+      {/* Mi cuenta → Mi suscripción: ver, pausar, reactivar o cancelar (setSuscripcion(null) = cancelar) */}
+      <Route path="/cuenta/suscripcion" element={
+        <CuentaSuscripcion
+          usuario={usuario}
+          suscripcion={suscripcion}
+          onCuentaCreada={setUsuario}
+          onCerrarSesion={cerrarSesion}
+          onCambiarSuscripcion={setSuscripcion}
+        ></CuentaSuscripcion>
       } />
     </Routes>
     </>
