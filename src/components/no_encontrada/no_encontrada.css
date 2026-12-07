@@ -1,0 +1,18 @@
+/* RESUMEN: estilos de la página 404 (pages/NoEncontrada.tsx). */
+
+/* Todo centrado, con aire arriba y abajo */
+.pagina-no-encontrada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-8);
+  text-align: center;
+}
+
+/* Los dos botones uno al lado del otro */
+.acciones-no-encontrada {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

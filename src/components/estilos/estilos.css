@@ -59,7 +59,16 @@
     --color-border: #e6e1cc;
     --color-dark: #1f1408;             /* bandas oscuras (newsletter) */
     --color-placeholder: #ece8d6;
-  
+
+    /* Tokens nuevos del Design System del Figma (cambios UX/UI dic 2026).
+       El nombre del Figma va en el comentario, para encontrarlo fácil. */
+    --color-texto-marca: #016330;       /* text/brand: links y textos verdes */
+    --color-texto-sobre-marca: #fffefd; /* text/on-brand: texto crema sobre fondo verde */
+    --color-fondo-footer: #014622;      /* background/footer (= color/green/700) */
+    --color-fondo-resaltes: #e6efea;    /* background/resaltes: ítem activo del menú */
+    --color-icono-secundario: #684f39;  /* icon-color/secondary: íconos en reposo */
+    --alto-boton-m: 44px;               /* button/height/m: área mínima de click */
+
     /* Espaciado (escala de 4px) */
     --space-1: 0.25rem;  /* 4  */
     --space-2: 0.5rem;   /* 8  */
@@ -328,14 +337,24 @@
     padding: var(--space-5);
   }
   
-  /* Enlace de texto con subrayado ("Ver todas") */
+  /* Enlace de texto con subrayado ("Ver todas").
+     UX/UI dic 2026: color text/brand y área de click de 44 px de alto (button/height/m)
+     con el texto centrado. inline-flex permite darle alto sin sacarlo de la línea de texto. */
   .enlace-texto {
-    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--alto-boton-m);
+    color: var(--color-texto-marca);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+  /* OJO: el Figma usa los tokens action/content secundary/hover y /pressed, pero no
+     pudimos leer su valor. Usamos los verdes de hover y pressed que ya tenía el proyecto. */
+  /* :visited = un link que el usuario ya visitó.
+     Va ANTES de :hover: si fuera después, un link visitado no cambiaría de color al pasar el mouse. */
+  .enlace-texto:visited { color: var(--color-primary-pressed); }
   .enlace-texto:hover { color: var(--color-primary-hover); }
   
   /* Campo de texto */
@@ -426,46 +445,64 @@
     margin-bottom: var(--space-5);
   }
   
-  /* Pie de página */
+  /* Pie de página.
+     UX/UI dic 2026 (Figma "Footer desktop"): fondo verde (background/footer)
+     y títulos, links e íconos en crema (text/on-brand). */
   .pie-pagina {
     margin-top: var(--space-8);
-    padding-block: var(--space-7) var(--space-5);
-    background-color: var(--color-surface);
-    border-top: var(--border-width) solid var(--color-border);
+    padding-block: 40px var(--space-5);
+    background-color: var(--color-fondo-footer);
+    color: var(--color-texto-sobre-marca);
   }
-  
+
   .columnas-footer {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: var(--space-6);
   }
-  
+
+  /* Títulos de columna: Label/m del Figma (16 px, semibold) */
   .columna-footer h4 {
     margin-bottom: var(--space-3);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    line-height: 20px;
+    color: var(--color-texto-sobre-marca);
   }
-  
+
+  /* Links: en el Figma son botones terciarios de 40 px de alto (Label/s: 14 px, medium) */
   .columna-footer a:not(.boton) {
-    display: block;
-    margin-bottom: var(--space-2);
+    display: flex;
+    align-items: center;
+    min-height: 40px;
     font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-texto-sobre-marca);
   }
-  
+
+  /* El verde del hover anterior no se vería sobre el fondo verde: subrayamos */
   .columna-footer a:not(.boton):hover {
-    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  
+
   .iconos-redes {
     display: flex;
-    gap: var(--space-2);
   }
-  
-  .iconos-redes .boton {
+
+  /* Íconos de redes: botones redondos de 44 px, sin borde (como en el Figma) */
+  .boton-red-social {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--alto-boton-m);
+    height: var(--alto-boton-m);
     border-radius: var(--radius-full);
+  }
+
+  .boton-red-social:hover {
+    /* blanco casi transparente: aclara un poco el verde al pasar el mouse */
+    background-color: rgba(255, 254, 253, 0.12);
   }
   
   .formulario-boletin {
@@ -481,10 +518,11 @@
   .copyright {
     margin-top: var(--space-7);
     padding-top: var(--space-4);
-    border-top: var(--border-width) solid var(--color-border);
+    /* línea crema medio transparente: se ve suave sobre el verde */
+    border-top: var(--border-width) solid rgba(255, 254, 253, 0.2);
     text-align: center;
     font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
+    color: var(--color-texto-sobre-marca);
   }
   
   @media (max-width: 900px) {

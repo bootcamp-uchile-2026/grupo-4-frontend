@@ -20,6 +20,7 @@ import { SuscripcionEntregas } from "./pages/SuscripcionEntregas"
 import { SuscripcionPago } from "./pages/SuscripcionPago"
 import { SuscripcionConfirmacion } from "./pages/SuscripcionConfirmacion"
 import { PaginaCategorias } from "./pages/Categorias"
+import { PaginaNoEncontrada } from "./pages/NoEncontrada"
 import { RutaAdmin } from "./components/admin/ruta_admin"
 import { AdminProductos } from "./pages/admin/AdminProductos"
 import { AdminCategorias } from "./pages/admin/AdminCategorias"
@@ -193,6 +194,9 @@ function App() {
           onCambiarSuscripcion={setSuscripcion}
         ></CuentaSuscripcion>
       } />
+      {/* path="*" = "cualquier otra dirección". Va AL FINAL: React Router solo la usa
+          si ninguna de las rutas de arriba coincide. Muestra la página 404. */}
+      <Route path="*" element={<PaginaNoEncontrada></PaginaNoEncontrada>} />
     </Routes>
     </>
   )

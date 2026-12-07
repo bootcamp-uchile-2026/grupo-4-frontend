@@ -1,5 +1,8 @@
 import "../estilos/estilos.css"
 import "../Header/header.css"
+// Íconos de redes sociales descargados del Figma ("Footer desktop")
+import iconoInstagram from "../../assets/iconos/instagram.svg"
+import iconoFacebook from "../../assets/iconos/facebook.svg"
 
 function Footer() {
 
@@ -21,8 +24,13 @@ function Footer() {
         <div className="columna-footer">
           <h4>Síguenos</h4>
           <div className="iconos-redes">
-            <a href="https://instagram.com" className="boton boton-secundario boton-icono boton-sm" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
-            <a href="https://facebook.com" className="boton boton-secundario boton-icono boton-sm" target="_blank" rel="noopener" aria-label="Facebook">FB</a>
+            {/* aria-label dice a dónde lleva (la imagen es solo decorativa: alt="") */}
+            <a href="https://instagram.com" className="boton-red-social" target="_blank" rel="noopener" aria-label="Instagram">
+              <img src={iconoInstagram} alt="" width="20" height="20" />
+            </a>
+            <a href="https://facebook.com" className="boton-red-social" target="_blank" rel="noopener" aria-label="Facebook">
+              <img src={iconoFacebook} alt="" width="20" height="20" />
+            </a>
           </div>
         </div>
         <div className="columna-footer">

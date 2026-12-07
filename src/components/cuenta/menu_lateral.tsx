@@ -1,21 +1,45 @@
-// RESUMEN: menú de la izquierda en "Mi cuenta".
+// RESUMEN: menú de la izquierda en "Mi cuenta" (Figma: "Menú Mi cuenta desktop").
 // Marca en verde la página en que está el usuario y, si es ADMIN, agrega "Panel de administración".
 import { Link } from "react-router"
 import "../estilos/estilos.css"
 import "./cuenta.css"
+// Íconos descargados del Figma
+import iconoResumen from "../../assets/iconos/resumen.svg"
+import iconoPedidos from "../../assets/iconos/pedidos.svg"
+import iconoSuscripcion from "../../assets/iconos/suscripcion-activo.svg"
+import iconoMisDatos from "../../assets/iconos/mis-datos.svg"
+import iconoFavoritos from "../../assets/iconos/favoritos.svg"
+import iconoAdministracion from "../../assets/iconos/administracion.svg"
+import iconoCerrarSesion from "../../assets/iconos/cerrar-sesion.svg"
 
-// Opciones del menú. "pagina" es el nombre que usamos para saber cuál marcar como activa.
+// Opciones del menú, en el orden del Figma.
+// "pagina" es el nombre que usamos para saber cuál marcar como activa.
 // Las que aún no tienen página apuntan a un ancla (#) y no tienen "pagina".
+// (Direcciones y Métodos de pago ya no están: en el Figma nuevo van dentro de "Mis datos".
+//  Ayuda tampoco: está en el footer.)
 const opciones = [
-    { icono: "📋", texto: "Resumen", enlace: "/cuenta", pagina: "resumen" },
-    { icono: "📦", texto: "Mis pedidos", enlace: "#mis-pedidos", pagina: "" },
-    { icono: "🧺", texto: "Mi suscripción", enlace: "/cuenta/suscripcion", pagina: "suscripcion" },
-    { icono: "♡", texto: "Favoritos", enlace: "#favoritos", pagina: "" },
-    { icono: "📍", texto: "Direcciones", enlace: "#direcciones", pagina: "" },
-    { icono: "💳", texto: "Métodos de pago", enlace: "#metodos-pago", pagina: "" },
-    { icono: "👤", texto: "Mis datos", enlace: "#mis-datos", pagina: "" },
-    { icono: "❓", texto: "Ayuda", enlace: "#ayuda", pagina: "" },
+    { icono: iconoResumen, texto: "Resumen", enlace: "/cuenta", pagina: "resumen" },
+    { icono: iconoPedidos, texto: "Mis pedidos", enlace: "#mis-pedidos", pagina: "" },
+    { icono: iconoSuscripcion, texto: "Mi suscripción", enlace: "/cuenta/suscripcion", pagina: "suscripcion" },
+    { icono: iconoMisDatos, texto: "Mis datos", enlace: "#mis-datos", pagina: "" },
+    { icono: iconoFavoritos, texto: "Favoritos", enlace: "#favoritos", pagina: "" },
 ]
+
+// Dibuja un ícono que toma el color del texto que lo rodea.
+// Usamos el SVG como "máscara" (como un molde): el color lo pone el CSS (.icono-menu).
+// Así el mismo ícono se ve café en reposo y verde cuando la opción está activa.
+function IconoMenu({ icono }: { icono: string }) {
+    // Las comillas dentro de url("...") son necesarias: Vite convierte los SVG chicos en texto
+    // con espacios y paréntesis, y sin comillas el navegador no lo entiende (se ve un cuadrado).
+    const mascara = 'url("' + icono + '")'
+    return (
+        <span
+            className="icono-menu"
+            aria-hidden="true"   // es decorativo: el lector de pantalla ya lee el texto
+            style={{ maskImage: mascara, WebkitMaskImage: mascara }}
+        ></span>
+    )
+}
 
 type MenuLateralProps = {
     paginaActual: string        // "resumen" o "suscripcion": cuál opción marcar como activa
@@ -40,7 +64,7 @@ function MenuLateral({ paginaActual, esAdmin, onCerrarSesion }: MenuLateralProps
                     // aria-current="page" le avisa al lector de pantalla que esta es la página actual
                     aria-current={esActiva ? "page" : undefined}
                   >
-                    <span className="icono-menu" aria-hidden="true">{opcion.icono}</span>
+                    <IconoMenu icono={opcion.icono}></IconoMenu>
                     <span>{opcion.texto}</span>
                   </Link>
                 )
@@ -49,7 +73,7 @@ function MenuLateral({ paginaActual, esAdmin, onCerrarSesion }: MenuLateralProps
             // Las demás todavía son anclas (#): un <a> normal.
             return (
               <a key={opcion.texto} href={opcion.enlace} className="item-menu-lateral">
-                <span className="icono-menu" aria-hidden="true">{opcion.icono}</span>
+                <IconoMenu icono={opcion.icono}></IconoMenu>
                 <span>{opcion.texto}</span>
               </a>
             )
@@ -58,13 +82,13 @@ function MenuLateral({ paginaActual, esAdmin, onCerrarSesion }: MenuLateralProps
         {/* Solo los ADMIN ven este enlace (&& = "si lo de la izquierda es true, dibuja lo de la derecha") */}
         {esAdmin && (
           <Link to="/admin/productos" className="item-menu-lateral">
-            <span className="icono-menu" aria-hidden="true">🔐</span>
+            <IconoMenu icono={iconoAdministracion}></IconoMenu>
             <span>Panel de administración</span>
           </Link>
         )}
 
-        <Link to="/" className="item-menu-lateral cerrar-sesion" onClick={onCerrarSesion}>
-          <span className="icono-menu" aria-hidden="true">↩</span>
+        <Link to="/" className="item-menu-lateral" onClick={onCerrarSesion}>
+          <IconoMenu icono={iconoCerrarSesion}></IconoMenu>
           <span>Cerrar sesión</span>
         </Link>
       </nav>
