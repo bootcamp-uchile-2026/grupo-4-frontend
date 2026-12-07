@@ -2,7 +2,7 @@
 // Al enviarlo crea la cuenta en la API (POST /registro, siempre queda con rol CLIENTE),
 // después inicia sesión solo (iniciarSesion) y le entrega el usuario a App.
 import { useState } from "react"
-import { URL_REGISTRO, iniciarSesion } from "../../datos/api"
+import { URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
 import "../estilos/estilos.css"
 // Los estilos del formulario (campos, separador, botones sociales) están en checkout.css.
@@ -49,9 +49,13 @@ function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuenta
 
         setEnviando(true)
         setMensaje("")
+        // Pasa a true cuando la API confirma que creó la cuenta.
+        // Sirve para dar un mensaje distinto si lo que falla después es el inicio de sesión.
+        let cuentaCreada = false
         try {
             // 1) Creamos la cuenta. No enviamos rol: la API siempre la deja como CLIENTE.
-            const respuesta = await fetch(URL_REGISTRO, {
+            // fetchConLimite = fetch que se rinde a los 30 segundos (así el botón nunca queda pegado).
+            const respuesta = await fetchConLimite(URL_REGISTRO, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -68,17 +72,25 @@ function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuenta
                 throw new Error("Ya existe una cuenta con ese email")
             }
             if (!respuesta.ok) {
-                const datosError = await respuesta.json()
-                throw new Error("Error " + respuesta.status + ": " + datosError.message)
+                // leerMensajeError saca el detalle que manda la API (ej: "telefono must be a valid phone number").
+                throw new Error(await leerMensajeError(respuesta))
             }
+            cuentaCreada = true
 
             // 2) Cuenta creada: iniciamos sesión de inmediato para obtener el token.
             const usuario = await iniciarSesion(email, password)
             onCuentaCreada(usuario)   // App guarda el usuario y la página muestra "Hola, ..."
         } catch (error) {
             console.error("Error:", error)
-            setMensaje("No pudimos crear tu cuenta. " + error)
+            // "error.message" es solo el texto del error (sin el "Error:" que agrega JavaScript).
+            const detalle = error instanceof Error ? error.message : String(error)
+            if (cuentaCreada) {
+                setMensaje("Tu cuenta se creó, pero no pudimos iniciar sesión. Intenta ingresar con tu email y contraseña. (" + detalle + ")")
+            } else {
+                setMensaje("No pudimos crear tu cuenta. " + detalle)
+            }
         }
+        // Pase lo que pase (bien, error o tiempo agotado), el botón vuelve a "Crear cuenta".
         setEnviando(false)
     }
 
@@ -139,8 +151,10 @@ function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuenta
           </button>
         </form>
 
-        {/* Solo se muestra si hay un error */}
-        {mensaje && <p className="texto-muted">{mensaje}</p>}
+        {/* Solo se muestra si hay un error.
+            mensaje-error = texto en color de error (está en checkout.css).
+            role="alert" = el lector de pantalla lo lee apenas aparece. */}
+        {mensaje && <p className="mensaje-error" role="alert">{mensaje}</p>}
 
         <div className="separador-o">
           <span>O continuar con</span>
