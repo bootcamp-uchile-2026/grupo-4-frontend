@@ -164,6 +164,8 @@ async function reemplazarImagen(url: string, item: ProductoApi | ProveedorApi, f
 // Direcciones para crear una cuenta y para pedir "mis datos" (de quien inició sesión).
 const URL_REGISTRO = "http://13.184.190.150:3000/registro"
 const URL_MI_PERFIL = "http://13.184.190.150:3000/usuarios/me"
+// Dirección para pedir el link de "Recuperar contraseña" (la API lo manda por correo).
+const URL_RECUPERAR_PASSWORD = "http://13.184.190.150:3000/recuperacion-password"
 
 // Cuánto esperamos a la API antes de rendirnos: 30000 milisegundos = 30 segundos.
 const TIEMPO_MAXIMO = 30000
@@ -217,7 +219,8 @@ async function iniciarSesion(email: string, password: string) {
         body: JSON.stringify({ email: email, password: password }),
     })
     if (respuestaLogin.status === 401) {
-        throw new Error("Email o contraseña incorrectos")
+        // Texto del Figma: no decimos cuál de los dos está mal (así nadie adivina qué emails existen).
+        throw new Error("El email o la contraseña no coinciden. Revisa e intenta de nuevo.")
     }
     if (!respuestaLogin.ok) {
         throw new Error("La solicitud no fue exitosa")
@@ -245,5 +248,22 @@ async function iniciarSesion(email: string, password: string) {
     return usuario
 }
 
+// Pide a la API que mande un correo con el link para crear una contraseña nueva.
+// Si algo falla, lanza un error (throw) con un texto que el formulario muestra.
+async function pedirRecuperacionPassword(email: string) {
+    const respuesta = await fetchConLimite(URL_RECUPERAR_PASSWORD, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email }),
+    })
+    // 404 = "no encontrado": no hay ninguna cuenta con ese email.
+    if (respuesta.status === 404) {
+        throw new Error("No encontramos una cuenta con ese email.")
+    }
+    if (!respuesta.ok) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+}
+
 export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, UsuarioApi, RolApi}
-export {URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export {URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}

@@ -1,18 +1,19 @@
-// RESUMEN: formulario "Inicia sesión" (email y contraseña).
+// RESUMEN: formulario "Iniciar sesión" (email y contraseña). Se muestra dentro del modal de acceso.
 // Al enviarlo llama a iniciarSesion (api.ts), que pide el token y los datos a la API,
 // y le entrega el usuario a App. Sirve para todos los roles: CLIENTE, ADMIN y PROVEEDOR.
 import { useState } from "react"
 import { iniciarSesion } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
+import { CampoTexto, CampoContrasena } from "./campos_modal"
 import "../estilos/estilos.css"
-import "../checkout/checkout.css"
+import "./modal_acceso.css"
 
 type IniciarSesionProps = {
     onSesionIniciada: (usuario: Usuario) => void   // le entrega el usuario a App
-    onIrACrearCuenta: () => void                   // cambia al formulario "Crear cuenta"
+    onOlvidePassword: () => void                   // cambia a la pantalla "Recuperar contraseña"
 }
 
-function IniciarSesion({ onSesionIniciada, onIrACrearCuenta }: IniciarSesionProps) {
+function IniciarSesion({ onSesionIniciada, onOlvidePassword }: IniciarSesionProps) {
     // Un estado por cada campo del formulario.
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
@@ -21,51 +22,42 @@ function IniciarSesion({ onSesionIniciada, onIrACrearCuenta }: IniciarSesionProp
     // Mensaje de error para mostrar en pantalla. "" = no hay error.
     const [mensaje, setMensaje] = useState("")
 
-    // Se ejecuta al apretar "Ingresar". Es async porque espera a la API.
+    // Se ejecuta al apretar "Iniciar sesión". Es async porque espera a la API.
     async function enviarFormulario(evento: React.FormEvent<HTMLFormElement>) {
         evento.preventDefault()   // evita que el navegador recargue la página
         setEnviando(true)
         setMensaje("")
         try {
             const usuario = await iniciarSesion(email, password)
-            onSesionIniciada(usuario)   // App guarda el usuario y la página muestra "Hola, ..."
+            onSesionIniciada(usuario)   // App guarda el usuario (y el modal se cierra)
         } catch (error) {
             console.error("Error:", error)
-            setMensaje("No pudimos ingresar. " + error)
+            // "error.message" es solo el texto (ej: "El email o la contraseña no coinciden...").
+            setMensaje(error instanceof Error ? error.message : String(error))
         }
         setEnviando(false)
     }
 
     return (
-        <div className="tarjeta-base seccion-registro">
-            <h2>Inicia sesión</h2>
-            <form onSubmit={enviarFormulario}>
-                <div className="campo-form">
-                    <label htmlFor="login-email">Correo electrónico</label>
-                    <input id="login-email" type="email" className="campo" placeholder="tu@email.com" required
-                        value={email} onChange={(evento) => setEmail(evento.target.value)} />
-                </div>
+        <form className="formulario-modal" onSubmit={enviarFormulario}>
+            <CampoTexto id="login-email" etiqueta="Email" tipo="email" placeholder="tu@email.com"
+                autoComplete="email" valor={email} onCambiar={setEmail}></CampoTexto>
 
-                <div className="campo-form">
-                    <label htmlFor="login-password">Contraseña</label>
-                    <input id="login-password" type="password" className="campo" required
-                        value={password} onChange={(evento) => setPassword(evento.target.value)} />
-                </div>
+            <CampoContrasena id="login-password" etiqueta="Contraseña" autoComplete="current-password"
+                valor={password} onCambiar={setPassword}></CampoContrasena>
 
-                <button type="submit" className="boton boton-primario boton-lg boton-bloque" disabled={enviando}>
-                    {enviando ? "Ingresando..." : "Ingresar"}
-                </button>
-            </form>
+            {/* Es un botón (no un enlace) porque no cambia de página: solo cambia la pantalla del modal */}
+            <button type="button" className="enlace-texto boton-como-enlace enlace-modal" onClick={onOlvidePassword}>
+                ¿Olvidaste tu contraseña?
+            </button>
 
-            {/* Solo se muestra si hay un error */}
-            {mensaje && <p className="texto-muted">{mensaje}</p>}
+            {/* Solo se muestra si hay un error. role="alert" = el lector de pantalla lo lee apenas aparece. */}
+            {mensaje && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
 
-            <p className="texto-login-link">
-                ¿No tienes cuenta?{" "}
-                {/* Es un botón (no un enlace) porque no cambia de página: solo cambia el formulario */}
-                <button type="button" className="enlace-texto boton-como-enlace" onClick={onIrACrearCuenta}>Crea una</button>
-            </p>
-        </div>
+            <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>
+                {enviando ? "Ingresando..." : "Iniciar sesión"}
+            </button>
+        </form>
     )
 }
 
