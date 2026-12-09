@@ -1,3 +1,5 @@
+/* RESUMEN: estilos del header y de algunas secciones del Home (categorías, productores, newsletter),
+   más el número naranjo del 🛒 del header (Flujo 5). */
 
 /* HERO / CARRUSEL: sus estilos están en carrusel/carrusel.css */
 
@@ -196,4 +198,27 @@
 
 .submenu-administrar a:hover {
   background-color: var(--color-primary-subtle);
+}
+
+/* ---- 🛒 del header con el número de productos (Figma "Contador carrito", Flujo 5) ---- */
+.boton-carrito-header {
+  position: relative;   /* para ubicar el número encima, en la esquina */
+}
+
+/* Círculo naranjo con el número, arriba a la derecha del carrito */
+.contador-carrito {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-acento);
+  color: var(--color-texto-sobre-marca);
+  font-size: 10px;
+  line-height: 12px;
 }

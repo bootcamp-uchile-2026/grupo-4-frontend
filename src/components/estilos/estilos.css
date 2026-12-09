@@ -85,6 +85,14 @@
     --radius-l: 16px;                   /* radius/l */
     --radius-xl: 24px;                  /* radius/xl: esquinas de las tarjetas */
 
+    /* Tokens del Flujo 4 · Ficha de producto (Figma "4. Ficha de producto"). */
+    --color-texto-terciario: #806c59;   /* text/terciary: notas chicas ("Consumir antes de") */
+    --color-accion-primaria: #016330;   /* action/primary/default: botón "Agregar al carrito" */
+    --color-texto-boton-primario: #fcfaee; /* action/content-primary/default: texto del botón verde */
+    --color-info: #356a8a;              /* feedback/info/default: texto de la etiqueta "Refrigerado" */
+    --color-info-suave: #eaf2f6;        /* feedback/info/subtle: fondo de la etiqueta "Refrigerado" */
+    --color-acento: #cf3f0b;            /* action/accent/default: número naranjo del 🛒 (Flujo 5) */
+
     /* Espaciado (escala de 4px) */
     --space-1: 0.25rem;  /* 4  */
     --space-2: 0.5rem;   /* 8  */

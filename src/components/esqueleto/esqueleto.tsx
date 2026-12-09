@@ -1,5 +1,6 @@
 // RESUMEN: "esqueletos" de carga: cuadros grises con la forma de cada tarjeta,
 // para mostrar mientras la API responde (en vez de una página vacía o un "Cargando...").
+// Incluye el de la ficha de producto completa (EsqueletoFichaProducto).
 // Son solo dibujo: no reciben datos. aria-hidden="true" hace que los lectores de pantalla los ignoren.
 import "./esqueleto.css"
 
@@ -46,4 +47,45 @@ function EsqueletoProductor() {
     )
 }
 
-export {EsqueletoTitulo, EsqueletoTarjetaProducto, EsqueletoCategoria, EsqueletoProductor}
+// Ficha de producto falsa (Figma "4.0 Ficha de producto: cargando"):
+// foto grande con 4 miniaturas a la izquierda, líneas y cajas a la derecha,
+// y abajo 4 tarjetas de "También te puede gustar".
+// [1, 2, 3, 4]: solo necesitamos algo que recorrer con map para repetir 4 veces.
+function EsqueletoFichaProducto() {
+    return (
+        <div aria-hidden="true">
+            <span className="esqueleto esqueleto-linea esqueleto-miga"></span>
+            <div className="esqueleto-ficha">
+                <div>
+                    <span className="esqueleto esqueleto-foto-ficha"></span>
+                    <div className="esqueleto-miniaturas">
+                        {[1, 2, 3, 4].map((numero) => (
+                            <span key={numero} className="esqueleto esqueleto-miniatura"></span>
+                        ))}
+                    </div>
+                </div>
+                <div className="esqueleto-lineas">
+                    <span className="esqueleto esqueleto-linea" style={{ width: "30%" }}></span>
+                    <span className="esqueleto esqueleto-titulo-ficha"></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "25%" }}></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "35%" }}></span>
+                    <span className="esqueleto esqueleto-boton-ficha"></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "95%" }}></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "80%" }}></span>
+                    <span className="esqueleto esqueleto-caja-ficha"></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "100%" }}></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "100%" }}></span>
+                    <span className="esqueleto esqueleto-linea" style={{ width: "100%" }}></span>
+                </div>
+            </div>
+            <EsqueletoTitulo></EsqueletoTitulo>
+            <div className="grilla-relacionados">
+                {[1, 2, 3, 4].map((numero) => (
+                    <EsqueletoTarjetaProducto key={numero}></EsqueletoTarjetaProducto>
+                ))}
+            </div>
+        </div>
+    )
+}
+
+export {EsqueletoTitulo, EsqueletoTarjetaProducto, EsqueletoCategoria, EsqueletoProductor, EsqueletoFichaProducto}

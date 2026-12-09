@@ -1,0 +1,219 @@
+/* RESUMEN: estilos de la previsualización del carrito (Figma "Previsualización carrito").
+   En computador es un panel bajo el 🛒 del header; en celular, una hoja que sale desde abajo. */
+
+/* El <dialog> mismo: lo ubicamos arriba a la derecha, bajo el ícono del carrito */
+.previsualizacion-carrito {
+  position: fixed;
+  top: 96px;
+  right: max(var(--space-5), calc((100vw - 1120px) / 2));
+  left: auto;
+  margin: 0;
+  width: 380px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: calc(100vh - 120px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-l);
+  background-color: var(--color-fondo-tarjeta);
+  box-shadow: 0 8px 12px rgba(66, 36, 8, 0.12);
+}
+
+/* ::backdrop = el fondo detrás del panel: café oscuro transparente y un poco borroso */
+.previsualizacion-carrito::backdrop {
+  background-color: rgba(28, 15, 3, 0.4);
+  backdrop-filter: blur(3px);   /* desenfoca lo que hay detrás */
+}
+
+/* Mientras el panel está abierto, la página de atrás no se mueve con la rueda del mouse */
+body:has(.previsualizacion-carrito[open]) {
+  overflow: hidden;
+}
+
+.previsualizacion-interior {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.previsualizacion-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.previsualizacion-encabezado h2 {
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+  color: var(--color-texto-primario);
+}
+
+.previsualizacion-cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.previsualizacion-cerrar:hover {
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* ---- Lista de productos ---- */
+.previsualizacion-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;   /* si hay muchos productos, la lista se desplaza */
+}
+
+.previsualizacion-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.previsualizacion-foto {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.previsualizacion-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.previsualizacion-info {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.previsualizacion-nombre {
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  color: var(--color-texto-primario);
+}
+
+.previsualizacion-cantidad,
+.previsualizacion-nota {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+.previsualizacion-precio {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+  white-space: nowrap;
+}
+
+.previsualizacion-divisor {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-top: var(--border-width) solid var(--color-borde-suave);
+}
+
+.previsualizacion-subtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-texto-secundario);
+}
+
+.previsualizacion-subtotal strong {
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+/* ---- Botones grandes (52px) ---- */
+.previsualizacion-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+}
+
+.previsualizacion-boton.primario {
+  background-color: var(--color-accion-primaria);
+  color: var(--color-texto-boton-primario);
+}
+
+.previsualizacion-boton.primario:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.previsualizacion-boton.secundario {
+  border: var(--border-width) solid var(--color-accion-primaria);
+  color: var(--color-accion-primaria);
+}
+
+.previsualizacion-boton.secundario:hover {
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* ---- Carrito vacío ---- */
+.previsualizacion-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  text-align: center;
+}
+
+/* Círculo verde claro con el carrito adentro */
+.previsualizacion-icono-vacio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-fondo-resaltes);
+}
+
+.previsualizacion-vacia-titulo {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.previsualizacion-vacia-texto {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+/* En celular: hoja que sale desde abajo, de lado a lado (Figma: "Mobile: hoja inferior") */
+@media (max-width: 600px) {
+  .previsualizacion-carrito {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+}

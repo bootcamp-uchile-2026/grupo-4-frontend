@@ -1,6 +1,7 @@
 // RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito, pedidos,
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
-// También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡.
+// También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
+// Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 import { useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -35,6 +36,17 @@ import { Encabezado } from "./components/Header/header"
 import { ModalFavorito } from "./components/cuenta/modal_favorito"
 import { ModalAcceso } from "./components/cuenta/modal_acceso"
 import type { Pantalla } from "./components/cuenta/modal_acceso"
+import { AvisoCarrito } from "./components/carrito/aviso_carrito"
+
+// Cuánto dura en pantalla el aviso "Agregado al carrito" (en milisegundos: 4000 = 4 segundos).
+const DURACION_AVISO = 4000
+
+// Lo que necesita el aviso "Agregado al carrito". "id" distingue un aviso de otro (ver agregarAlCarrito).
+type Aviso = {
+  id: number
+  nombre: string
+  cantidad: number
+}
 
 
 
@@ -83,6 +95,12 @@ function App() {
   // Cuando inicia sesión, lo agregamos solo, para que no tenga que apretar el ♡ otra vez.
   const [favoritoPendiente, setFavoritoPendiente] = useState(0)
 
+  // El aviso "Agregado al carrito" que se ve ahora. null = no hay aviso.
+  const [aviso, setAviso] = useState<Aviso | null>(null)
+
+  // Ids de los productos que ya están en el carrito (para pintar el 🛒 relleno en las tarjetas).
+  const idsEnCarrito = productos.map((producto) => producto.id)
+
   // Dirección guardada para el paso Entregas: la de su última compra ("" si nunca ha comprado).
   let direccionGuardada = ""
   if (pedidos.length > 0) {
@@ -115,6 +133,19 @@ function App() {
       // Lo agregamos al final (ya trae su cantidad).
       setProductos([...productos, productoNuevo])
     }
+
+    // Mostramos el aviso "Agregado al carrito".
+    // Date.now() = la hora actual en milisegundos: sirve como "número de aviso" distinto cada vez.
+    const idAviso = Date.now()
+    setAviso({ id: idAviso, nombre: productoApi.nombre, cantidad: cantidad })
+
+    // setTimeout = "haz esto después de X milisegundos": a los 4 segundos cerramos el aviso.
+    // Pero SOLO si sigue siendo este mismo aviso: si mientras tanto agregó otro producto,
+    // el aviso nuevo tiene otro id y no lo cerramos antes de tiempo.
+    // setAviso((actual) => ...) recibe el aviso que hay EN ESE MOMENTO (no el de hace 4 segundos).
+    setTimeout(() => {
+      setAviso((actual) => (actual !== null && actual.id === idAviso ? null : actual))
+    }, DURACION_AVISO)
   }
 
   // Se llama cuando termina una compra:
@@ -175,20 +206,20 @@ function App() {
     <>
     {/* El header se dibuja UNA vez, aquí, para todas las páginas (las páginas ya no lo traen).
         Le pasamos el usuario (para "Administrar" y el ícono de cuenta) y setUsuario (para el modal de acceso). */}
-    <Encabezado usuario={usuario} onSesionIniciada={setUsuario}></Encabezado>
+    <Encabezado usuario={usuario} onSesionIniciada={setUsuario} productosCarrito={productos}></Encabezado>
 
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
         Todas las rutas van en UN solo <Routes>, con nombres en minúscula. */}
     <Routes>
       <Route path="/" element={<HomePage></HomePage>} />
       <Route path="/catalogo" element={
-        <PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito}></PaginaCatalogo>
+        <PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaCatalogo>
       } />
       {/* ":id" es una parte variable: /producto/1, /producto/2... La página la lee con useParams */}
-      <Route path="/producto/:id" element={<PaginaProducto onAgregarAlCarrito={agregarAlCarrito}></PaginaProducto>} />
+      <Route path="/producto/:id" element={<PaginaProducto onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaProducto>} />
       <Route path="/productores" element={<PaginaProductores></PaginaProductores>} />
       <Route path="/productores/:id" element={
-        <PaginaProductor onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito}></PaginaProductor>
+        <PaginaProductor onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaProductor>
       } />
       {/* Página pública para ver las categorías (crearlas se hace en /admin/categorias) */}
       <Route path="/categorias" element={<PaginaCategorias></PaginaCategorias>} />
@@ -274,6 +305,16 @@ function App() {
         onCerrar={cerrarModalesFavorito}
         onSesionIniciada={sesionDesdeFavorito}
       ></ModalAcceso>
+    )}
+
+    {/* Aviso "Agregado al carrito". key={aviso.id}: cada aviso nuevo se dibuja de cero */}
+    {aviso && (
+      <AvisoCarrito
+        key={aviso.id}
+        nombre={aviso.nombre}
+        cantidad={aviso.cantidad}
+        onCerrar={() => setAviso(null)}
+      ></AvisoCarrito>
     )}
     </>
   )

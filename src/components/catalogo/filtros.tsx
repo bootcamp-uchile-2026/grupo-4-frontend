@@ -1,6 +1,6 @@
 // RESUMEN: panel de filtros de la izquierda del catálogo (Figma "Categorías checkbox" + "Filtros desktop").
 // Arriba: las categorías con cuadritos para marcar, más la opción "Todos".
-// Abajo: los selectores de Productor y Conservación.
+// Abajo: los selectores de Productor, Conservación y Disponibilidad (con o sin stock).
 // No guardan nada: solo muestran lo que les dice la página y le avisan cuando cambia algo.
 import "../estilosPLP/estilosPLP.css"
 import type { CategoriaApi, ProveedorApi } from "../../datos/api"
@@ -16,12 +16,15 @@ type FiltrosCatalogoProps = {
     conservaciones: string[]                     // tipos de conservación que existen, ej: ["Ambiente", "Refrigerado"]
     conservacionElegida: string                  // la elegida ("" = todas)
     onCambiarConservacion: (tipo: string) => void
+    disponibilidadElegida: string                // "con-stock", "sin-stock" o "" (= todos)
+    onCambiarDisponibilidad: (disponibilidad: string) => void
 }
 
 function FiltrosCatalogo({
     categorias, categoriasElegidas, onCambiarCategoria, onTodasLasCategorias,
     proveedores, productorElegido, onCambiarProductor,
     conservaciones, conservacionElegida, onCambiarConservacion,
+    disponibilidadElegida, onCambiarDisponibilidad,
 }: FiltrosCatalogoProps){
     return(
         <aside className="filtros" aria-label="Filtros">
@@ -71,6 +74,15 @@ function FiltrosCatalogo({
               {conservaciones.map((tipo) => (
                 <option key={tipo} value={tipo}>{tipo}</option>
               ))}
+            </select>
+          </label>
+
+          <label className="selector-filtro">
+            Disponibilidad
+            <select className="campo-select" value={disponibilidadElegida} onChange={(evento) => onCambiarDisponibilidad(evento.target.value)}>
+              <option value="">Seleccionar</option>
+              <option value="con-stock">Con stock</option>
+              <option value="sin-stock">Sin stock</option>
             </select>
           </label>
         </div>

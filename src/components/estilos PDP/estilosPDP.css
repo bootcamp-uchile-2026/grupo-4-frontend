@@ -1,234 +1,394 @@
+/* RESUMEN: estilos de la ficha de producto (/producto/:id) según el Figma "4. Ficha de producto":
+   miga de pan, galería con miniaturas, información y compra, cajas de datos, acordeón
+   y "También te puede gustar". */
+
+/* ---------- MIGA DE PAN (Figma "Breadcrumb desktop") ---------- */
 .miga-de-pan {
-    margin-block: var(--space-5);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  
-  .miga-de-pan a:hover {
-    color: var(--color-primary);
-  }
-  
-  .miga-de-pan span {
-    color: var(--color-text);
-    font-weight: var(--font-weight-medium);
-  }
-  
-  /* LAYOUT PRINCIPAL DE PRODUCTO */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+  color: var(--color-texto-secundario);
+}
+
+/* Los enlaces: verdes y subrayados, con 44px de alto para que sea fácil apretarlos */
+.miga-de-pan a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-texto-marca);
+  text-decoration: underline;
+}
+
+/* La página actual (el último nivel) */
+.miga-de-pan span {
+  color: var(--color-texto-primario);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ---------- LAYOUT: fotos a la izquierda, información a la derecha ---------- */
+.contenedor-producto {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-7);
+  padding-block: var(--space-6);
+}
+
+/* ---------- GALERÍA ---------- */
+.imagen-principal-producto {
+  height: 384px;
+  border-radius: 4px;
+}
+
+.imagen-principal-producto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;   /* llena el cuadro sin deformar la foto (recorta lo que sobra) */
+  border-radius: 4px;
+}
+
+/* 4 miniaturas en una fila */
+.miniaturas-producto {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: var(--space-3);
+}
+
+/* Cada miniatura es un botón con la foto adentro */
+.miniatura {
+  height: 80px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La miniatura de la foto que se ve en grande lleva borde verde */
+.miniatura.activa {
+  border-color: var(--color-texto-marca);
+}
+
+/* ---------- INFORMACIÓN Y COMPRA ---------- */
+.info-compra-producto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;   /* para que los textos largos no ensanchen la columna */
+}
+
+/* Productor a la izquierda y ♡ a la derecha */
+.productor-y-favorito {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.productor-ficha {
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-marca);
+}
+
+.productor-ficha:hover {
+  text-decoration: underline;
+}
+
+/* Botón ♡: 44px para que sea fácil apretarlo; marcado = círculo verde claro detrás */
+.boton-favorito-ficha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.boton-favorito-ficha.activo {
+  background-color: var(--color-verde-100);
+}
+
+.nombre-producto {
+  font-size: 40px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 48px;
+  letter-spacing: -0.3px;
+  color: var(--color-texto-primario);
+}
+
+/* Estrellas + "38 reseñas" */
+.calificacion-ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--color-texto-secundario);
+}
+
+/* Precio + etiqueta de conservación */
+.precio-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.precio-ficha .precio-producto {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 32px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  color: var(--color-texto-primario);
+}
+
+.precio-anterior-ficha {
+  font-size: 16px;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-texto-secundario);
+}
+
+/* Etiqueta celeste "❄ Refrigerado" */
+.etiqueta-conservacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-full);
+  background-color: var(--color-info-suave);
+  color: var(--color-info);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+}
+
+/* Cantidad a la izquierda y botón verde que ocupa el resto */
+.compra-ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.selector-cantidad-ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Botones redondos − y + */
+.boton-cantidad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: var(--border-width) solid var(--color-accion-primaria);
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.boton-cantidad:disabled {
+  border-color: var(--color-borde-suave);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.numero-cantidad {
+  width: 24px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accion-primaria);
+}
+
+/* Botón verde "Agregar al carrito" */
+.boton-agregar-ficha {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-accion-primaria);
+  color: var(--color-texto-boton-primario);
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+  border: none;      /* ahora es un <button>: le quitamos el borde y la letra del navegador */
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.boton-agregar-ficha:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.descripcion-ficha {
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- CAJA DE DATOS (Figma "Lote y fechas") ---------- */
+.caja-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 20px;
+  border: var(--border-width) solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-fondo-campo);
+}
+
+.caja-ficha h2 {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+/* Etiqueta chica arriba y el dato abajo */
+.dato-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dato-ficha span,
+.nota-ficha {
+  font-size: 12px;
+  color: var(--color-texto-terciario);
+}
+
+.dato-ficha strong {
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+/* ---------- ACORDEÓN (Figma "Acordeón desktop") ---------- */
+.acordeon-item {
+  border-bottom: var(--border-width) solid var(--color-borde-suave);
+}
+
+/* El título es un botón que ocupa todo el ancho, con la flecha a la derecha */
+.acordeon-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding-block: var(--space-4);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+  text-align: left;
+}
+
+.acordeon-contenido {
+  padding-bottom: var(--space-4);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+.acordeon-contenido p + a {
+  display: inline-block;
+  margin-top: var(--space-2);
+}
+
+.enlace-ficha {
+  color: var(--color-texto-marca);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+}
+
+/* ---------- TAMBIÉN TE PUEDE GUSTAR ---------- */
+.relacionados-ficha {
+  padding-block: var(--space-7);
+}
+
+.relacionados-ficha h2 {
+  margin-bottom: var(--space-5);
+  font-size: 24px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 30px;
+  color: var(--color-texto-primario);
+}
+
+/* 4 tarjetas en una fila (lo usa también el esqueleto) */
+.grilla-relacionados {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* ---------- CANTIDAD DEL CARRITO ----------
+   El carrito (producto_carrito.tsx) usa estas clases y ya se ve así: las dejamos igual. */
+.control-cantidad input {
+  width: 40px;
+  border: none;
+  background: transparent;
+  text-align: center;
+}
+
+.control-cantidad input::-webkit-inner-spin-button,
+.control-cantidad input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 900px) {
   .contenedor-producto {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-7);
-    margin-bottom: var(--space-7);
-  }
-  
-  /* GALERÍA */
-  .imagen-principal-producto {
-    aspect-ratio: 1 / 1;
-    margin-bottom: var(--space-4);
-    border-radius: var(--radius-lg);
-  }
-  
-  .carrusel-miniaturas {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-  
-  .miniatura {
-    flex: 1;
-    max-width: 72px;
-    aspect-ratio: 1 / 1;
-    border: 2px solid transparent;
-    border-radius: var(--radius-md);
-  }
-  
-  .miniatura.activa {
-    border-color: var(--color-primary);
-  }
-  
-  /* INFORMACIÓN Y COMPRA */
-  .info-compra-producto h1 {
-    margin-block: var(--space-2) var(--space-1);
-    font-size: var(--font-size-2xl);
-  }
-  
-  .subtitulo-productor {
-    color: var(--color-text-muted);
-  }
-  
-  .valoracion {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-block: var(--space-3) var(--space-4);
-    font-size: var(--font-size-xs);
-  }
-  
-  .estrellas {
-    color: var(--color-primary);
-    letter-spacing: 2px;
-  }
-  
-  .rating-texto {
-    color: var(--color-text-muted);
-  }
-  
-  .precio-producto {
-    margin-bottom: var(--space-5);
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
-  }
-  
-  /* ATRIBUTOS Y LOGÍSTICA */
-  .lista-atributos {
-    display: grid;
-    gap: var(--space-2);
-    margin-bottom: var(--space-5);
-    padding-block: var(--space-4);
-    border-block: var(--border-width) solid var(--color-border);
-  }
-  
-  .lista-atributos li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  
-  /* CANTIDAD */
-  .selector-cantidad {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--space-4);
-    font-weight: var(--font-weight-medium);
-  }
-  
-  .control-cantidad {
-    display: flex;
-    align-items: center;
-    background-color: var(--color-surface);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-  }
-  
-  .control-cantidad input {
-    width: 40px;
-    border: none;
-    background: transparent;
-    text-align: center;
-  }
-  
-  .control-cantidad input::-webkit-inner-spin-button,
-  .control-cantidad input::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-  }
-  
-  /* BOTONES DE COMPRA */
-  .acciones-compra {
-    display: grid;
-    gap: var(--space-3);
-  }
-  
-  /* PESTAÑAS */
-  .pestanas-seccion {
-    margin-bottom: var(--space-7);
-  }
-  
-  .cabecera-pestanas {
-    display: flex;
+    grid-template-columns: 1fr;
     gap: var(--space-6);
-    overflow-x: auto;
-    border-bottom: var(--border-width) solid var(--color-border);
-  }
-  
-  .pestana {
-    padding-block: var(--space-3);
-    border-bottom: 2px solid transparent;
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-muted);
-    white-space: nowrap;
-  }
-  
-  /* Las pestañas ahora son botones: les quitamos el fondo y el borde que pone el navegador
-     (dejamos solo la línea de abajo, que marca la pestaña activa) */
-  button.pestana {
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    font: inherit;
-    font-weight: var(--font-weight-medium);
   }
 
-  .pestana:hover {
-    color: var(--color-primary);
+  .grilla-relacionados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  
-  .pestana.activa {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
+}
+
+@media (max-width: 600px) {
+  .imagen-principal-producto {
+    height: 280px;
   }
-  
-  .contenido-pestana {
-    padding-block: var(--space-5);
-    max-width: 70ch;
+
+  .nombre-producto {
+    font-size: 28px;
+    line-height: 34px;
   }
-  
-  /* PRODUCTOR Y RESEÑAS */
-  .seccion-pdp {
-    margin-bottom: var(--space-7);
+
+  /* En celular el botón "Agregar al carrito" baja debajo de la cantidad */
+  .compra-ficha {
+    flex-wrap: wrap;
   }
-  
-  .seccion-pdp > h2 {
-    margin-bottom: var(--space-4);
-    font-size: var(--font-size-lg);
+
+  .boton-agregar-ficha {
+    flex-basis: 100%;
   }
-  
-  .seccion-pdp .cabecera-seccion h2 {
-    font-size: var(--font-size-lg);
+
+  .grilla-relacionados {
+    grid-template-columns: 1fr;
   }
-  
-  .caja-productor-cliqueable {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  
-  .foto-productor-mini {
-    flex-shrink: 0;
-    width: 64px;
-    height: 64px;
-    border-radius: var(--radius-full);
-  }
-  
-  .texto-productor-mini p {
-    margin-bottom: var(--space-2);
-  }
-  
-  .tarjeta-resena {
-    padding: var(--space-5);
-  }
-  
-  .autor-resena {
-    margin-block: var(--space-1);
-    font-weight: var(--font-weight-semibold);
-  }
-  
-  .comentario-resena {
-    margin-bottom: var(--space-2);
-  }
-  
-  .fecha-resena {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  
-  /* RESPONSIVE */
-  @media (max-width: 900px) {
-    .contenedor-producto {
-      grid-template-columns: 1fr;
-      gap: var(--space-6);
-    }
-  }
-  
+}
