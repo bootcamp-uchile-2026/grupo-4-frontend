@@ -208,47 +208,6 @@ async function leerMensajeError(respuesta: Response) {
     return "Error " + respuesta.status
 }
 
-// Cuánto esperamos a la API antes de rendirnos: 30000 milisegundos = 30 segundos.
-const TIEMPO_MAXIMO = 30000
-
-// Igual que fetch, pero con dos mejoras:
-// 1) Si la API no contesta en TIEMPO_MAXIMO, se rinde (un fetch normal puede esperar para siempre
-//    y el botón quedaría pegado en "Creando cuenta...").
-// 2) Si no hay conexión, lanza un error con un texto que el usuario entiende.
-// "opciones" es lo mismo que le pasarías a fetch (method, headers, body...).
-async function fetchConLimite(url: string, opciones: RequestInit = {}) {
-    try {
-        // AbortSignal.timeout corta la espera cuando se cumple el tiempo.
-        // "...opciones" copia todo lo que nos pasaron y le agregamos "signal".
-        return await fetch(url, { ...opciones, signal: AbortSignal.timeout(TIEMPO_MAXIMO) })
-    } catch (error) {
-        // "TimeoutError" = se cumplió el tiempo sin respuesta.
-        if (error instanceof DOMException && error.name === "TimeoutError") {
-            // { cause: error } guarda el error original adentro (sirve para investigar en la consola).
-            throw new Error("El servidor no respondió a tiempo. Intenta de nuevo en unos minutos.", { cause: error })
-        }
-        // Cualquier otro fallo de fetch = no hubo conexión (sin internet, servidor apagado, etc.).
-        throw new Error("No pudimos conectarnos con el servidor. Revisa tu conexión.", { cause: error })
-    }
-}
-
-// La API de NestJS manda el detalle del error en "message": a veces es un texto
-// y a veces una lista de textos (uno por cada campo malo). Lo dejamos siempre como un solo texto.
-async function leerMensajeError(respuesta: Response) {
-    try {
-        const datos = await respuesta.json()
-        if (Array.isArray(datos.message)) {
-            return datos.message.join(". ")      // ["a", "b"] → "a. b"
-        }
-        if (datos.message) {
-            return String(datos.message)
-        }
-    } catch {
-        // La respuesta no era JSON: no hay detalle que leer.
-    }
-    return "Error " + respuesta.status
-}
-
 // Inicia sesión y trae los datos de quien ingresó.
 // La usan "Iniciar sesión" y "Crear cuenta" (después de registrarse, entra solo).
 // Si algo falla, lanza un error (throw) que el formulario muestra en pantalla.
