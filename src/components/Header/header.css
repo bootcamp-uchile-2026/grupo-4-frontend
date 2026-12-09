@@ -1,73 +1,6 @@
 
-/* HERO */
-.hero {
-    padding-block: var(--space-7);
-  }
-  
-  .hero-interior {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: var(--space-7);
-  }
-  
-  .hero-texto h1 {
-    margin-block: var(--space-2) var(--space-4);
-  }
-  
-  .hero-descripcion {
-    max-width: 36ch;
-    margin-bottom: var(--space-5);
-    font-size: var(--font-size-md);
-    color: var(--color-text-muted);
-  }
-  
-  .carrusel-controles {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-6);
-  }
-  
-  .carrusel-puntos {
-    display: flex;
-    gap: var(--space-1);
-  }
-  
-  .carrusel-puntos span {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-full);
-    background-color: var(--color-disabled-bg);
-  }
-  
-  .carrusel-puntos span.activo {
-    width: 20px;
-    background-color: var(--color-primary);
-  }
-  
-  .carrusel-contador {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  
-  .hero-imagen {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--radius-lg);
-  }
-  
-  .hero-etiqueta {
-    position: absolute;
-    left: var(--space-3);
-    bottom: var(--space-3);
-    padding: var(--space-1) var(--space-2);
-    background-color: var(--color-surface);
-    border-radius: var(--radius-sm);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  
+/* HERO / CARRUSEL: sus estilos están en carrusel/carrusel.css */
+
   /* FRANJA DE CONFIANZA */
   .franja-confianza {
     background-color: var(--color-surface-alt);
@@ -92,61 +25,38 @@
     gap: var(--space-4);
   }
   
-  .tarjeta-categoria .imagen-placeholder {
-    aspect-ratio: 16 / 10;
-  }
-  
-  .tarjeta-categoria p {
-    padding: var(--space-3);
-    text-align: center;
-    font-weight: var(--font-weight-medium);
-  }
-  
-  .tarjeta-categoria:hover {
-    border-color: var(--color-primary);
-  }
-  
-  /* PRODUCTOS DESTACADOS */
-  .grilla-productos {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-5);
-  }
-  
-  .foto-producto {
-    aspect-ratio: 5 / 2;
-  }
-  
-  .tarjeta-producto-cuerpo {
-    padding: var(--space-4);
-  }
-  
-  .tarjeta-producto h3 {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-  
-  .tarjeta-producto h3 a:hover {
-    color: var(--color-primary);
-  }
-  
-  .productor {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  
-  .pie-tarjeta-producto {
+  /* Tarjeta de categoría (Figma "Card productos desktop" tamaño chico):
+     borde de 2px, esquinas de 24px, foto de 100px de alto y el nombre centrado. */
+  .tarjeta-categoria {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: var(--space-3);
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background-color: var(--color-fondo-tarjeta);
+    border: 2px solid var(--color-borde-tarjeta);
+    border-radius: var(--radius-xl);
+  }
+
+  .tarjeta-categoria .imagen-placeholder {
+    height: 100px;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+
+  .tarjeta-categoria p {
+    text-align: center;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 16px;
+    letter-spacing: -0.12px;
+    color: var(--color-texto-primario);
+  }
+
+  .tarjeta-categoria:hover {
+    border-color: var(--color-texto-marca);
   }
   
-  .precio {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-  
+  /* PRODUCTOS DESTACADOS: los estilos de la tarjeta están en catalogo/tarjeta_producto.css */
+
   /* PRODUCTORES DESTACADOS */
   .grilla-productores {
     display: grid;
@@ -154,26 +64,34 @@
     gap: var(--space-5);
   }
   
+  /* Tarjeta de productor (Figma "Card productor desktop"):
+     foto redonda de 55px a la izquierda y el nombre a la derecha. */
   .tarjeta-productor {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-4);
+    padding: 20px;
+    background-color: var(--color-fondo-tarjeta);
+    border-color: var(--color-borde-tarjeta);
   }
-  
+
   .tarjeta-productor:hover {
-    border-color: var(--color-primary);
+    border-color: var(--color-texto-marca);
   }
-  
+
+  /* Nombre del productor (Label/m: 16px semibold) */
   .tarjeta-productor h3 {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: 20px;
+    letter-spacing: -0.16px;
+    color: var(--color-texto-primario);
   }
-  
+
   .avatar-productor {
     flex-shrink: 0;
-    width: 48px;
-    height: 48px;
+    width: 55px;
+    height: 55px;
     border-radius: var(--radius-full);
   }
   

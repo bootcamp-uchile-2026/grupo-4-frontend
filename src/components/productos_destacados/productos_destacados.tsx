@@ -1,23 +1,26 @@
-// RESUMEN: sección "Productos destacados" del Home.
-// Pide a la API los productos más vendidos (GET /productos/top-ventas) y muestra los 3 primeros,
-// cada uno con su botón "Agregar" al carrito.
+// RESUMEN: sección "Productos destacados" del Home (Figma "1. Inicio").
+// Pide a la API los productos más vendidos (GET /productos/top-ventas) y muestra los 3 primeros:
+// foto, nombre, productor, estrellas y precio. Toda la tarjeta lleva a la ficha del producto.
+// Mientras carga, muestra 3 tarjetas "esqueleto".
 import "../estilos/estilos.css"
-import "../Header/header.css"
+import "../catalogo/tarjeta_producto.css"
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import { formatoPrecio } from "../carrito/formato_precio"
+import { Estrellas } from "../catalogo/estrellas"
+import { EsqueletoTarjetaProducto, EsqueletoTitulo } from "../esqueleto/esqueleto"
 import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal } from "../../datos/api"
 import type { ProductoApi, ProveedorApi } from "../../datos/api"
-import type { AgregarAlCarrito } from "../../datos/carrito"
 
-type DestacadosProps = {
-    onAgregarAlCarrito: AgregarAlCarrito  // viene de App, pasando por HomePage
-}
+// Las 3 tarjetas "esqueleto" que se ven mientras carga.
+const esqueletos = [1, 2, 3]
 
-function Destacados({ onAgregarAlCarrito }: DestacadosProps) {
+function Destacados() {
     // Datos que llegan de la API. Empiezan vacíos porque todavía no llegan.
     const [productos, setProductos] = useState<ProductoApi[]>([])
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
+    // true mientras esperamos a la API.
+    const [cargando, setCargando] = useState(true)
 
     // Al abrir el Home, pedimos los más vendidos y los proveedores (para el nombre).
     useEffect(() => {
@@ -42,6 +45,7 @@ function Destacados({ onAgregarAlCarrito }: DestacadosProps) {
                 // Si falla, la sección simplemente queda vacía (el resto del Home sigue funcionando).
                 console.error("Error:", error)
             }
+            setCargando(false)   // haya salido bien o mal, ya terminó de cargar
         }
         cargarDestacados()
     }, [])
@@ -55,7 +59,21 @@ function Destacados({ onAgregarAlCarrito }: DestacadosProps) {
         return ""
     }
 
-    // Si todavía no llegan (o la API falló), no dibujamos la sección.
+    // Mientras carga: título y 3 tarjetas grises.
+    if (cargando) {
+        return (
+            <section className="contenedor seccion" aria-busy="true">
+              <EsqueletoTitulo></EsqueletoTitulo>
+              <div className="grilla-productos">
+                {esqueletos.map((numero) => (
+                  <EsqueletoTarjetaProducto key={numero}></EsqueletoTarjetaProducto>
+                ))}
+              </div>
+            </section>
+        )
+    }
+
+    // Si ya cargó pero no llegó nada (o la API falló), no dibujamos la sección.
     if (productos.length === 0) {
         return null
     }
@@ -74,23 +92,19 @@ function Destacados({ onAgregarAlCarrito }: DestacadosProps) {
           const precio = producto.descuento > 0 ? producto.precioDescuento : producto.precio
 
           return (
-          <article key={producto.id} className="tarjeta-base tarjeta-producto">
-            {/* `/producto/${producto.id}` arma la dirección con el id. Ej: "/producto/3" */}
-            <Link to={`/producto/${producto.id}`} className="imagen-placeholder foto-producto">
+          // En el Home la tarjeta no tiene ♡ ni 🛒 (así está en el Figma): toda ella es un enlace.
+          <Link key={producto.id} to={`/producto/${producto.id}`} className="tarjeta-producto">
+            <div className="imagen-placeholder foto-producto">
               {/* alt = texto que se lee si la foto no carga (y el que usan los lectores de pantalla) */}
               {foto ? <img src={foto} alt={producto.nombre} /> : "Sin foto"}
-            </Link>
-            <div className="tarjeta-producto-cuerpo">
-              <h3><Link to={`/producto/${producto.id}`}>{producto.nombre}</Link></h3>
-              <p className="productor">{nombreProveedor(producto.proveedorId)}</p>
-              <div className="pie-tarjeta-producto">
-                <p className="precio">{formatoPrecio(precio)}</p>
-                {/* Al apretar: primero se agrega 1 unidad al carrito y luego Link nos lleva a /carrito */}
-                <Link to="/carrito" className="boton boton-primario boton-sm"
-                  onClick={() => onAgregarAlCarrito(producto, nombreProveedor(producto.proveedorId), 1)}>Agregar</Link>
-              </div>
             </div>
-          </article>
+            <div className="tarjeta-producto-cuerpo">
+              <h3>{producto.nombre}</h3>
+              <p className="productor">{nombreProveedor(producto.proveedorId)}</p>
+              <Estrellas valoracion={producto.valoracion}></Estrellas>
+              <p className="precio">{formatoPrecio(precio)}</p>
+            </div>
+          </Link>
           )
         })}
 

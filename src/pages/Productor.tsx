@@ -1,6 +1,6 @@
 // RESUMEN: perfil de un productor (/productores/:id).
 // Pide a la API el productor y sus productos, y muestra sus datos de contacto y sus productos
-// (con las mismas tarjetas del catálogo, cada una con su botón "Agregar").
+// (con las mismas tarjetas del catálogo, cada una con sus íconos ♡ favorito y 🛒 carrito).
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
@@ -13,14 +13,17 @@ import { Footer } from "../components/footer/footer"                  // pie de 
 import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal } from "../datos/api"
 import type { ProductoApi, ProveedorApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
-import "../components/estilosPLP/estilosPLP.css"
+import type { MarcarFavorito } from "../datos/favoritos"
+import "../components/catalogo/tarjeta_producto.css"
 import "../components/productores/productores.css"
 
 type PaginaProductorProps = {
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App; se la pasamos a cada tarjeta de producto
+    favoritos: number[]                   // viene de App: ids de los productos favoritos
+    onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡ de una tarjeta
 }
 
-function PaginaProductor({ onAgregarAlCarrito }: PaginaProductorProps) {
+function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito }: PaginaProductorProps) {
     // "id" sale de la ruta "/productores/:id" definida en App.tsx (llega como texto, ej: "2").
     const { id } = useParams()
 
@@ -121,6 +124,8 @@ function PaginaProductor({ onAgregarAlCarrito }: PaginaProductorProps) {
                   key={producto.id}
                   producto={producto}
                   nombreProveedor={productor.nombre}
+                  esFavorito={favoritos.includes(producto.id)}
+                  onFavorito={onFavorito}
                   onAgregarAlCarrito={onAgregarAlCarrito}
                 ></TarjetaProductoApi>
               ))}

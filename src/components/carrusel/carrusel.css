@@ -1,0 +1,167 @@
+/* RESUMEN: estilos del carrusel del Home (Figma "Carrusel - desktop").
+   El color de fondo cambia según la diapositiva (naranjo, verde o amarillo). */
+
+/* La franja completa. El color de fondo lo pone cada diapositiva con su clase (ver abajo). */
+.carrusel {
+  padding-block: var(--space-5);
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+}
+
+.carrusel-productos { background-color: var(--color-naranjo-200); }
+.carrusel-suscripcion { background-color: var(--color-verde-100); }
+.carrusel-productores { background-color: var(--color-amarillo-50); }
+
+/* Dos columnas: el texto (izquierda) y la foto (derecha) */
+.carrusel-interior {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+  gap: 42px;
+}
+
+/* "Productos" (Heading/s: 18px medium) */
+.carrusel-eyebrow {
+  padding-bottom: 10px;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+  color: var(--color-texto-primario);
+}
+
+/* Título grande (Heading/l: 32px semibold) */
+.carrusel h1 {
+  padding-bottom: 14px;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
+}
+
+/* Descripción (Body/m: 14px) */
+.carrusel-descripcion {
+  padding-bottom: 21px;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-primario);
+}
+
+/* Botón verde "Ver más >" (Figma "Button" primary medium: 44px de alto) */
+.carrusel-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 20px;
+  background-color: var(--color-texto-marca);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.16px;
+  color: var(--color-texto-sobre-marca);
+}
+
+.carrusel-boton:hover {
+  background-color: var(--color-primary-hover);
+}
+
+/* Fila de controles: flecha, puntos, flecha y "1 / 3" */
+.carrusel-controles {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+/* Botones de flecha: sin fondo ni borde, solo el ícono */
+.carrusel-flecha {
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.carrusel-puntos {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Cada punto es un botón chiquito y redondo */
+.carrusel-punto {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  background-color: var(--color-texto-primario);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* El punto de la diapositiva actual es más largo */
+.carrusel-punto.activo {
+  width: 21px;
+}
+
+.carrusel-contador {
+  font-size: 9px;
+  line-height: 10px;
+  color: var(--color-texto-primario);
+}
+
+/* CAJA DE LA FOTO */
+.carrusel-foto {
+  position: relative;
+  height: 285px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Forma de píldora (diapositiva "Productos"): esquinas totalmente redondas y sombra */
+.carrusel-foto-pildora {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-full);
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Forma de círculo (diapositivas "Suscripción" y "Productores").
+   La rotación de cada foto la pone el componente con style, igual que en el Figma. */
+.carrusel-foto-circulo {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+}
+
+/* Dibujos blancos encima de la foto de "Productos": la botella y la copa.
+   Las posiciones (en %) salen del Figma, medidas sobre la caja de la foto.
+   No les damos ancho ni alto: se dibujan con su tamaño original, que es el del Figma. */
+.carrusel-dibujo-botella {
+  position: absolute;
+  top: 15.44%;
+  left: 51.88%;
+}
+
+/* scaleX(-1) da vuelta la copa como en un espejo, igual que en el Figma */
+.carrusel-dibujo-copa {
+  position: absolute;
+  top: 34.05%;
+  left: 39.4%;
+  transform: scaleX(-1);
+}
+
+/* RESPONSIVE: en pantallas chicas la foto va debajo del texto */
+@media (max-width: 900px) {
+  .carrusel-interior {
+    grid-template-columns: 1fr;
+  }
+
+  .carrusel-foto {
+    height: 220px;
+  }
+}
