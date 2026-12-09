@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180" role="img" aria-labelledby="s2-title">
+  <title id="s2-title">Recibe cada mes</title>
+  <style>
+    .s2-ink{stroke:#3D2614;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .s2-thin{stroke-width:2}
+    .s2-a{animation-duration:16s;animation-iteration-count:infinite;animation-delay:-12s;animation-timing-function:cubic-bezier(.45,0,.2,1);transform-box:fill-box;transform-origin:center}
+    .s2-scene{animation-name:s2-spot}
+    .s2-box{animation-name:s2-box;transform-origin:50% 100%}
+    .s2-shadow{animation-name:s2-shadow}
+    .s2-speed{animation-name:s2-speed;opacity:0;stroke:#C08552}
+    .s2-impact{animation-name:s2-impact;opacity:0;transform-origin:50% 100%}
+    .s2-mark{animation-name:s2-mark;stroke-dasharray:64 90;stroke-dashoffset:0}
+    @keyframes s2-spot{0%,25%,100%{opacity:.4;transform:scale(.95)}4%,21%{opacity:1;transform:scale(1)}}
+    @keyframes s2-box{
+      0%{opacity:1;transform:translateY(0) scale(1,1)}
+      1.5%{opacity:0;transform:translateY(0) scale(1,1)}
+      2.5%{opacity:0;transform:translateY(-140px) scale(1,1)}
+      3%{opacity:1;transform:translateY(-140px) scale(1,1);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+      7%{transform:translateY(0) scale(1,1);animation-timing-function:ease-out}
+      8%{transform:translateY(0) scale(1.08,.88);animation-timing-function:cubic-bezier(.2,.6,.35,1)}
+      9.5%{transform:translateY(-12px) scale(.98,1.03);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+      11%{transform:translateY(0) scale(1.03,.96)}
+      12%,100%{opacity:1;transform:translateY(0) scale(1,1)}
+    }
+    @keyframes s2-shadow{0%,1.5%{opacity:1;transform:scale(1)}2.5%{opacity:.25;transform:scale(.35)}3%{opacity:.25;transform:scale(.35);animation-timing-function:cubic-bezier(.55,0,1,.45)}7%{opacity:1;transform:scale(1)}9.5%{transform:scale(.8)}11%,100%{opacity:1;transform:scale(1)}}
+    @keyframes s2-speed{0%,3.5%{opacity:0;transform:translateY(-14px)}5%{opacity:.9}7%,100%{opacity:0;transform:translateY(10px)}}
+    @keyframes s2-impact{0%,7%{opacity:0;transform:scale(.5)}8.5%{opacity:1;transform:scale(1)}11.5%,100%{opacity:0;transform:scale(1.2)}}
+    @keyframes s2-mark{0%,11.5%{stroke-dashoffset:66}15.5%,20.5%{stroke-dashoffset:0}23.5%,100%{stroke-dashoffset:66}}
+    @media (prefers-reduced-motion:reduce){.s2-a{animation:none}}
+  </style>
+  <g class="s2-a s2-scene">
+    <path d="M30 104c0-46 40-72 92-72s90 28 88 74c-2 42-40 60-90 60-52 0-90-18-90-62Z" fill="#F6EBDC"/>
+    <rect x="34" y="40" width="80" height="86" rx="9" fill="#FFFDF8" class="s2-ink"/>
+    <path d="M34 64V49a9 9 0 0 1 9-9h62a9 9 0 0 1 9 9v15Z" fill="#C8643B" class="s2-ink"/>
+    <path d="M54 32v14M94 32v14" class="s2-ink"/>
+    <g fill="#E8DCCB">
+      <rect x="45.5" y="74.5" width="9" height="7" rx="2"/>
+      <rect x="61.5" y="74.5" width="9" height="7" rx="2"/>
+      <rect x="77.5" y="74.5" width="9" height="7" rx="2"/>
+      <rect x="93.5" y="74.5" width="9" height="7" rx="2"/>
+      <rect x="45.5" y="90.5" width="9" height="7" rx="2"/>
+      <rect x="61.5" y="90.5" width="9" height="7" rx="2"/>
+      <rect x="77.5" y="90.5" width="9" height="7" rx="2" fill="#2F6B45"/>
+      <rect x="93.5" y="90.5" width="9" height="7" rx="2"/>
+      <rect x="45.5" y="106.5" width="9" height="7" rx="2"/>
+      <rect x="61.5" y="106.5" width="9" height="7" rx="2"/>
+      <rect x="77.5" y="106.5" width="9" height="7" rx="2"/>
+      <rect x="93.5" y="106.5" width="9" height="7" rx="2"/>
+    </g>
+    <path d="M82 84a10 10 0 1 1 0 20a10 10 0 1 1 0-20" fill="none" stroke="#2F6B45" stroke-width="3" stroke-linecap="round" class="s2-a s2-mark"/>
+    <ellipse cx="161" cy="152" rx="48" ry="5" fill="#3D2614" fill-opacity=".14" class="s2-a s2-shadow"/>
+    <path d="M140 40v16M161 28v22M182 40v16" class="s2-ink s2-a s2-speed"/>
+    <g class="s2-a s2-box">
+      <rect x="122" y="94" width="78" height="56" rx="4" fill="#D4A373" class="s2-ink"/>
+      <rect x="154" y="96" width="14" height="52" fill="#EAD2AC"/>
+      <rect x="116" y="82" width="90" height="16" rx="3" fill="#C08552" class="s2-ink"/>
+      <rect x="154" y="83.5" width="14" height="13" fill="#EAD2AC"/>
+      <rect x="130" y="110" width="18" height="13" rx="2" fill="#FFFDF8" class="s2-ink s2-thin"/>
+      <path d="M134 115h10M134 119h6" class="s2-ink s2-thin" stroke-width="1.5"/>
+      <path d="M184 128c-6-4-8-7-8-9.5a3.5 3.5 0 0 1 8-1.5 3.5 3.5 0 0 1 8 1.5c0 2.5-2 5.5-8 9.5Z" fill="#C8643B"/>
+    </g>
+    <path d="M108 149l-10-3M111 139l-8-6M214 149l10-3M211 139l8-6" class="s2-ink s2-a s2-impact"/>
+  </g>
+</svg>

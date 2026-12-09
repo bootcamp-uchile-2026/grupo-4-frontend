@@ -20,6 +20,7 @@ import { SuscripcionEntregas } from "./pages/SuscripcionEntregas"
 import { SuscripcionPago } from "./pages/SuscripcionPago"
 import { SuscripcionConfirmacion } from "./pages/SuscripcionConfirmacion"
 import { PaginaCategorias } from "./pages/Categorias"
+import { PaginaNoEncontrada } from "./pages/NoEncontrada"
 import { RutaAdmin } from "./components/admin/ruta_admin"
 import { AdminProductos } from "./pages/admin/AdminProductos"
 import { AdminCategorias } from "./pages/admin/AdminCategorias"
@@ -113,8 +114,8 @@ function App() {
   return (
     <>
     {/* El header se dibuja UNA vez, aquí, para todas las páginas (las páginas ya no lo traen).
-        Como App conoce al usuario, le avisa al header si es ADMIN para mostrar "Administrar". */}
-    <Encabezado esAdmin={usuario !== null && usuario.rol === "ADMIN"}></Encabezado>
+        Le pasamos el usuario (para "Administrar" y el ícono de cuenta) y setUsuario (para el modal de acceso). */}
+    <Encabezado usuario={usuario} onSesionIniciada={setUsuario}></Encabezado>
 
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
         Todas las rutas van en UN solo <Routes>, con nombres en minúscula. */}
@@ -193,6 +194,9 @@ function App() {
           onCambiarSuscripcion={setSuscripcion}
         ></CuentaSuscripcion>
       } />
+      {/* path="*" = "cualquier otra dirección". Va AL FINAL: React Router solo la usa
+          si ninguna de las rutas de arriba coincide. Muestra la página 404. */}
+      <Route path="*" element={<PaginaNoEncontrada></PaginaNoEncontrada>} />
     </Routes>
     </>
   )

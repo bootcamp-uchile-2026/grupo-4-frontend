@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180" role="img" aria-labelledby="s1-title">
+  <title id="s1-title">Elige tu opción</title>
+  <style>
+    .s1-ink{stroke:#3D2614;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .s1-thin{stroke-width:2}
+    .s1-a{animation-duration:16s;animation-iteration-count:infinite;animation-delay:0s;animation-timing-function:cubic-bezier(.45,0,.2,1);transform-box:fill-box;transform-origin:center}
+    .s1-scene{animation-name:s1-spot}
+    .s1-side{animation-name:s1-side;opacity:.5}
+    .s1-pick{animation-name:s1-pick;transform:translateY(-9px)}
+    .s1-ring{animation-name:s1-ring}
+    .s1-badge{animation-name:s1-badge}
+    .s1-cursor{animation-name:s1-cursor;transform-origin:0 0}
+    @keyframes s1-spot{0%,25%,100%{opacity:.4;transform:scale(.95)}4%,21%{opacity:1;transform:scale(1)}}
+    @keyframes s1-side{0%,10%,23%,100%{opacity:1}13%,19%{opacity:.5}}
+    @keyframes s1-pick{0%,9.5%,23.5%,100%{transform:translateY(0)}12.5%,20%{transform:translateY(-9px)}}
+    @keyframes s1-ring{0%,10%,23%,100%{opacity:0}12.5%,20%{opacity:1}}
+    @keyframes s1-badge{0%,10.5%,22.5%,100%{transform:scale(0)}12.5%{transform:scale(1.25)}14%,20%{transform:scale(1)}}
+    @keyframes s1-cursor{0%,2%{opacity:0;transform:translate(52px,48px) scale(1)}4.5%{opacity:1}8%{transform:translate(0,0) scale(1)}9%{transform:translate(0,0) scale(.8)}10.5%,18%{opacity:1;transform:translate(0,0) scale(1)}22%,100%{opacity:0;transform:translate(26px,30px) scale(1)}}
+    @media (prefers-reduced-motion:reduce){.s1-a{animation:none}}
+  </style>
+  <g class="s1-a s1-scene">
+    <path d="M34 112C26 66 70 30 124 30c54 0 88 32 84 80-4 44-44 58-92 56-46-2-76-20-82-54Z" fill="#EAF1EA"/>
+    <g class="s1-a s1-side">
+      <g transform="rotate(-8 65 94)">
+        <rect x="38" y="58" width="54" height="72" rx="8" fill="#FFFDF8" class="s1-ink"/>
+        <rect x="58" y="73" width="14" height="16" rx="3" fill="#C8643B" class="s1-ink s1-thin"/>
+        <rect x="57" y="69" width="16" height="5" rx="1.5" fill="#E3A73B" class="s1-ink s1-thin"/>
+        <path d="M52 104h26M56 114h18" class="s1-ink s1-thin"/>
+      </g>
+      <g transform="rotate(8 175 94)">
+        <rect x="148" y="58" width="54" height="72" rx="8" fill="#FFFDF8" class="s1-ink"/>
+        <path d="M172 66h6v6c0 2 4 3 4 7v11h-14V79c0-4 4-5 4-7Z" fill="#2F6B45" class="s1-ink s1-thin"/>
+        <path d="M162 104h26M166 114h18" class="s1-ink s1-thin"/>
+      </g>
+    </g>
+    <g class="s1-a s1-pick">
+      <rect x="93" y="50" width="54" height="72" rx="8" fill="#FFFDF8" class="s1-ink"/>
+      <rect x="109" y="68" width="22" height="16" rx="2" fill="#D4A373" class="s1-ink s1-thin"/>
+      <path d="M120 70v13" stroke="#FFFDF8" stroke-width="3"/>
+      <rect x="107" y="63" width="26" height="7" rx="2" fill="#C08552" class="s1-ink s1-thin"/>
+      <path d="M107 98h26M111 108h18" class="s1-ink s1-thin"/>
+      <rect x="86" y="43" width="68" height="86" rx="13" fill="none" stroke="#2F6B45" stroke-width="3" class="s1-a s1-ring"/>
+      <g class="s1-a s1-badge">
+        <circle cx="152" cy="46" r="11" fill="#2F6B45"/>
+        <path d="M146.5 46.5l3.8 3.8 7-7.6" fill="none" stroke="#FFFDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <g transform="translate(126 100)">
+      <g class="s1-a s1-cursor">
+        <path d="M0 0v24l6.5-6 4.5 10 5-2.2-4.5-9.8H20Z" fill="#3D2614" stroke="#FFFDF8" stroke-width="2" stroke-linejoin="round"/>
+      </g>
+    </g>
+  </g>
+</svg>

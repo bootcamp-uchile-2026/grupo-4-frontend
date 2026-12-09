@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180" role="img" aria-labelledby="s3-title">
+  <title id="s3-title">Descubre nuevos sabores</title>
+  <style>
+    .s3-ink{stroke:#3D2614;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .s3-thin{stroke-width:2}
+    .s3-a{animation-duration:16s;animation-iteration-count:infinite;animation-delay:-8s;animation-timing-function:cubic-bezier(.45,0,.2,1);transform-box:fill-box;transform-origin:center}
+    .s3-scene{animation-name:s3-spot}
+    .s3-flap-l{animation-name:s3-flap-l;transform-origin:0% 50%;transform:rotate(-145deg)}
+    .s3-flap-r{animation-name:s3-flap-r;transform-origin:100% 50%;transform:rotate(145deg)}
+    .s3-item{transform-origin:50% 100%}
+    .s3-jar{animation-name:s3-jar}
+    .s3-bottle{animation-name:s3-bottle}
+    .s3-cheese{animation-name:s3-cheese}
+    .s3-spark-a{animation-name:s3-spark-a}
+    .s3-spark-b{animation-name:s3-spark-b}
+    @keyframes s3-spot{0%,25%,100%{opacity:.4;transform:scale(.95)}4%,21%{opacity:1;transform:scale(1)}}
+    @keyframes s3-flap-l{0%,2%,23.5%,100%{transform:rotate(0deg)}5.5%{transform:rotate(-158deg)}7%,19.5%{transform:rotate(-145deg)}}
+    @keyframes s3-flap-r{0%,2%,23.5%,100%{transform:rotate(0deg)}5.5%{transform:rotate(158deg)}7%,19.5%{transform:rotate(145deg)}}
+    @keyframes s3-jar{0%,5.5%,21.5%,100%{opacity:0;transform:translateY(34px) scale(.7)}6.5%{opacity:1}9%{transform:translateY(-8px) scale(1.05)}10.5%,19%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes s3-bottle{0%,7%,22%,100%{opacity:0;transform:translateY(34px) scale(.7)}8%{opacity:1}10.5%{transform:translateY(-8px) scale(1.05)}12%,19.5%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes s3-cheese{0%,8.5%,22.5%,100%{opacity:0;transform:translateY(34px) scale(.7)}9.5%{opacity:1}12%{transform:translateY(-8px) scale(1.05)}13.5%,20%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes s3-spark-a{0%,10%{opacity:0;transform:scale(0) rotate(0deg)}12.5%{opacity:1;transform:scale(1.15) rotate(45deg)}15%{opacity:1;transform:scale(.85) rotate(70deg)}17.5%{opacity:1;transform:scale(1) rotate(90deg)}20.5%,100%{opacity:0;transform:scale(0) rotate(120deg)}}
+    @keyframes s3-spark-b{0%,11.5%{opacity:0;transform:scale(0) rotate(0deg)}14%{opacity:1;transform:scale(1.15) rotate(45deg)}16.5%{opacity:1;transform:scale(.85) rotate(70deg)}19%{opacity:1;transform:scale(1) rotate(90deg)}22%,100%{opacity:0;transform:scale(0) rotate(120deg)}}
+    @media (prefers-reduced-motion:reduce){.s3-a{animation:none}}
+  </style>
+  <g class="s3-a s3-scene">
+    <path d="M36 100c-4-44 36-70 86-70 52 0 86 30 84 72-2 44-38 62-86 62-48 0-80-22-84-64Z" fill="#EAF1EA"/>
+    <rect x="70" y="106" width="100" height="10" fill="#8A5A3B" class="s3-ink"/>
+    <g class="s3-a s3-item s3-jar">
+      <rect x="82" y="67" width="22" height="40" rx="5" fill="#C8643B" class="s3-ink"/>
+      <rect x="86" y="78" width="14" height="13" rx="2" fill="#FFFDF8" class="s3-ink s3-thin"/>
+      <rect x="81" y="60" width="24" height="8" rx="2" fill="#E3A73B" class="s3-ink"/>
+    </g>
+    <g class="s3-a s3-item s3-bottle">
+      <rect x="119" y="26" width="8" height="9" rx="1.5" fill="#C08552" class="s3-ink s3-thin"/>
+      <path d="M118 34h10v14c0 4 8 7 8 15v45h-26V63c0-8 8-11 8-15Z" fill="#2F6B45" class="s3-ink"/>
+      <rect x="114" y="74" width="18" height="16" rx="2" fill="#FFFDF8" class="s3-ink s3-thin"/>
+    </g>
+    <g class="s3-a s3-item s3-cheese">
+      <path d="M142 108V86l26-12v34Z" fill="#E3A73B" class="s3-ink"/>
+      <circle cx="150" cy="97" r="3" fill="#C98A1E"/>
+      <circle cx="160" cy="88" r="2.2" fill="#C98A1E"/>
+      <circle cx="161" cy="101" r="2" fill="#C98A1E"/>
+    </g>
+    <rect x="70" y="114" width="100" height="44" rx="4" fill="#D4A373" class="s3-ink"/>
+    <rect x="104" y="126" width="32" height="18" rx="3" fill="#FFFDF8" class="s3-ink s3-thin"/>
+    <path d="M110 132h20M114 138h12" class="s3-ink s3-thin"/>
+    <rect x="70" y="106" width="50" height="8" rx="2" fill="#C08552" class="s3-ink s3-a s3-flap-l"/>
+    <rect x="120" y="106" width="50" height="8" rx="2" fill="#C08552" class="s3-ink s3-a s3-flap-r"/>
+    <g fill="#E3A73B">
+      <g transform="translate(48 56)"><path d="M0-9C1-3 3-1 9 0 3 1 1 3 0 9-1 3-3 1-9 0-3-1-1-3 0-9Z" class="s3-a s3-spark-a"/></g>
+      <g transform="translate(196 52)"><path d="M0-9C1-3 3-1 9 0 3 1 1 3 0 9-1 3-3 1-9 0-3-1-1-3 0-9Z" class="s3-a s3-spark-b"/></g>
+      <g transform="translate(94 34) scale(.7)"><path d="M0-9C1-3 3-1 9 0 3 1 1 3 0 9-1 3-3 1-9 0-3-1-1-3 0-9Z" class="s3-a s3-spark-b"/></g>
+      <g transform="translate(160 30) scale(.8)"><path d="M0-9C1-3 3-1 9 0 3 1 1 3 0 9-1 3-3 1-9 0-3-1-1-3 0-9Z" class="s3-a s3-spark-a"/></g>
+    </g>
+  </g>
+</svg>

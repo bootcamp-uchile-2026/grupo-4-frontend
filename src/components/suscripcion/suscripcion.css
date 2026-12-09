@@ -75,11 +75,61 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* La línea que une un paso con el siguiente */
-.paso-informativo-linea hr {
+/* La línea que une un paso con el siguiente (gris, con un relleno verde que avanza) */
+.paso-informativo-barra {
+  position: relative;
   flex: 1;
-  border: 0;
-  border-top: var(--border-width) solid var(--color-border);
+  height: 2px;
+  background-color: var(--color-border);
+  overflow: hidden;       /* el relleno verde no se sale de la línea */
+}
+
+/* El relleno verde: ::after es un "elemento extra" que CSS dibuja dentro de la barra */
+.paso-informativo-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-primary);
+  transform: scaleX(0);           /* parte vacío (ancho 0)... */
+  transform-origin: left;         /* ...y crece desde la izquierda */
+  animation: llenar-barra-paso 16s infinite;
+  animation-delay: var(--retraso);
+}
+
+/* La ilustración animada de cada paso (SVG de 240 x 180) */
+.paso-informativo-dibujo {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  margin-bottom: var(--space-4);
+}
+
+/* El número se pinta verde mientras su paso está activo */
+.paso-informativo-numero {
+  animation: resaltar-numero-paso 16s infinite;
+  animation-delay: var(--retraso);
+}
+
+/* ---- Animaciones (copiadas del ejemplo de diseño "preview.html") ----
+   Ciclo de 16 s; cada paso está activo del 0% al 25% de su propio ciclo (4 s). */
+@keyframes resaltar-numero-paso {
+  0%, 25%, 100% { background-color: var(--color-primary-subtle); color: var(--color-primary); transform: scale(1); }
+  4%, 21% { background-color: var(--color-primary); color: var(--color-on-primary); transform: scale(1.08); }
+}
+
+@keyframes llenar-barra-paso {
+  0% { transform: scaleX(0); opacity: 1; }
+  23% { transform: scaleX(1); opacity: 1; }
+  30%, 100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Si la persona pidió "reducir movimiento" en su computador, apagamos las animaciones.
+   (Los SVG hacen lo mismo por dentro.) */
+@media (prefers-reduced-motion: reduce) {
+  .paso-informativo-numero,
+  .paso-informativo-barra::after {
+    animation: none;
+  }
 }
 
 .paso-informativo h3 {

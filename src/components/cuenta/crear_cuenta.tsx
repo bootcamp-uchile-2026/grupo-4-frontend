@@ -1,23 +1,23 @@
-// RESUMEN: formulario "Crear cuenta".
+// RESUMEN: formulario "Crear cuenta". Se muestra dentro del modal de acceso.
 // Al enviarlo crea la cuenta en la API (POST /registro, siempre queda con rol CLIENTE),
 // después inicia sesión solo (iniciarSesion) y le entrega el usuario a App.
 import { useState } from "react"
-import { URL_REGISTRO, iniciarSesion } from "../../datos/api"
+import { URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
+import { CampoTexto, CampoContrasena } from "./campos_modal"
 import "../estilos/estilos.css"
-// Los estilos del formulario (campos, separador, botones sociales) están en checkout.css.
-import "../checkout/checkout.css"
+import "./modal_acceso.css"
 
 type CrearCuentaProps = {
-    titulo: string                              // texto de arriba, cambia según la página
     onCuentaCreada: (usuario: Usuario) => void  // le entrega el usuario nuevo a App
-    onIrAIniciarSesion: () => void              // cambia al formulario "Iniciar sesión"
+    onIrAIniciarSesion: () => void              // cambia a "Iniciar sesión" (si el email ya existe)
 }
 
-// Se usa en 3 lugares (Checkout, Suscripción y Mi cuenta), a través de AccesoCuenta.
-// Por eso recibe el título como prop: así cada página puede poner su propio texto.
-function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
-    // Un estado por cada campo del formulario (la API pide todos).
+// Largo mínimo de la contraseña (lo pide la API).
+const LARGO_MINIMO = 8
+
+function CrearCuenta({ onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
+    // Un estado por cada campo del formulario (la API pide todos, también el teléfono).
     const [nombre, setNombre] = useState("")
     const [apellido, setApellido] = useState("")
     const [email, setEmail] = useState("")
@@ -25,33 +25,43 @@ function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuenta
     const [password, setPassword] = useState("")
     const [confirmarPassword, setConfirmarPassword] = useState("")
 
-    // true = la contraseña se ve, false = se ve con puntitos.
-    const [mostrarPassword, setMostrarPassword] = useState(false)
     // true mientras esperamos a la API (para apagar el botón y no enviar dos veces).
     const [enviando, setEnviando] = useState(false)
-    // Mensaje de error para mostrar en pantalla. "" = no hay error.
+    // Errores que van debajo de un campo. "" = ese campo está bien.
+    const [errorEmail, setErrorEmail] = useState("")
+    const [errorPassword, setErrorPassword] = useState("")
+    const [errorConfirmar, setErrorConfirmar] = useState("")
+    // Error general (ej: el servidor no respondió). Va arriba del botón.
     const [mensaje, setMensaje] = useState("")
-
-    // Cambia entre mostrar y ocultar la contraseña.
-    function alternarPassword() {
-        setMostrarPassword(!mostrarPassword)
-    }
 
     // Se ejecuta al apretar "Crear cuenta". Es async porque espera a la API.
     async function enviarFormulario(evento: React.FormEvent<HTMLFormElement>) {
         evento.preventDefault()  // evita que el navegador recargue la página
 
+        // Borramos los errores del intento anterior.
+        setErrorEmail("")
+        setErrorPassword("")
+        setErrorConfirmar("")
+        setMensaje("")
+
         // Revisamos antes de enviar: así no esperamos a la API para algo obvio.
+        if (password.length < LARGO_MINIMO) {
+            setErrorPassword("La contraseña debe tener al menos " + LARGO_MINIMO + " caracteres")
+            return
+        }
         if (password !== confirmarPassword) {
-            setMensaje("Las contraseñas no coinciden.")
+            setErrorConfirmar("Las contraseñas no coinciden")
             return
         }
 
         setEnviando(true)
-        setMensaje("")
+        // Pasa a true cuando la API confirma que creó la cuenta.
+        // Sirve para dar un mensaje distinto si lo que falla después es el inicio de sesión.
+        let cuentaCreada = false
         try {
             // 1) Creamos la cuenta. No enviamos rol: la API siempre la deja como CLIENTE.
-            const respuesta = await fetch(URL_REGISTRO, {
+            // fetchConLimite = fetch que se rinde a los 30 segundos (así el botón nunca queda pegado).
+            const respuesta = await fetchConLimite(URL_REGISTRO, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -63,101 +73,76 @@ function CrearCuenta({ titulo, onCuentaCreada, onIrAIniciarSesion }: CrearCuenta
                     confirmarPassword: confirmarPassword,
                 }),
             })
-            // 409 = "conflicto": ya hay una cuenta con ese email.
+            // 409 = "conflicto": ya hay una cuenta con ese email. Lo marcamos en el campo Email.
             if (respuesta.status === 409) {
-                throw new Error("Ya existe una cuenta con ese email")
+                setErrorEmail("Ya existe una cuenta con este email")
+                setEnviando(false)
+                return
             }
             if (!respuesta.ok) {
-                const datosError = await respuesta.json()
-                throw new Error("Error " + respuesta.status + ": " + datosError.message)
+                // leerMensajeError saca el detalle que manda la API (ej: "telefono must be a valid phone number").
+                throw new Error(await leerMensajeError(respuesta))
             }
+            cuentaCreada = true
 
             // 2) Cuenta creada: iniciamos sesión de inmediato para obtener el token.
             const usuario = await iniciarSesion(email, password)
-            onCuentaCreada(usuario)   // App guarda el usuario y la página muestra "Hola, ..."
+            onCuentaCreada(usuario)   // App guarda el usuario (y el modal se cierra)
         } catch (error) {
             console.error("Error:", error)
-            setMensaje("No pudimos crear tu cuenta. " + error)
+            // "error.message" es solo el texto del error (sin el "Error:" que agrega JavaScript).
+            const detalle = error instanceof Error ? error.message : String(error)
+            if (cuentaCreada) {
+                setMensaje("Tu cuenta se creó, pero no pudimos iniciar sesión. Intenta ingresar con tu email y contraseña. (" + detalle + ")")
+            } else {
+                setMensaje("No pudimos crear tu cuenta. " + detalle)
+            }
         }
+        // Pase lo que pase (bien, error o tiempo agotado), el botón vuelve a "Crear cuenta".
         setEnviando(false)
     }
 
     return(
-      <div className="tarjeta-base seccion-registro">
-        <h2>{titulo}</h2>
-        <form onSubmit={enviarFormulario}>
-          <div className="campo-form">
-            <label htmlFor="cuenta-nombre">Nombre</label>
-            <input id="cuenta-nombre" type="text" className="campo" required
-              value={nombre} onChange={(evento) => setNombre(evento.target.value)} />
+        <form className="formulario-modal" onSubmit={enviarFormulario}>
+          {/* Nombre y apellido lado a lado (la API los pide por separado) */}
+          <div className="fila-campos-modal">
+            <CampoTexto id="cuenta-nombre" etiqueta="Nombre" tipo="text" autoComplete="given-name"
+              valor={nombre} onCambiar={setNombre}></CampoTexto>
+            <CampoTexto id="cuenta-apellido" etiqueta="Apellido" tipo="text" autoComplete="family-name"
+              valor={apellido} onCambiar={setApellido}></CampoTexto>
           </div>
 
-          <div className="campo-form">
-            <label htmlFor="cuenta-apellido">Apellido</label>
-            <input id="cuenta-apellido" type="text" className="campo" required
-              value={apellido} onChange={(evento) => setApellido(evento.target.value)} />
-          </div>
+          <CampoTexto id="cuenta-email" etiqueta="Email" tipo="email" placeholder="tu@email.com" autoComplete="email"
+            valor={email} onCambiar={setEmail} error={errorEmail}></CampoTexto>
 
-          <div className="campo-form">
-            <label htmlFor="cuenta-email">Correo electrónico</label>
-            <input id="cuenta-email" type="email" className="campo" placeholder="tu@email.com" required
-              value={email} onChange={(evento) => setEmail(evento.target.value)} />
-          </div>
+          {/* Si el email ya existe, le ofrecemos ir directo a iniciar sesión */}
+          {errorEmail && (
+            <button type="button" className="enlace-texto boton-como-enlace enlace-modal" onClick={onIrAIniciarSesion}>
+              Iniciar sesión con este email
+            </button>
+          )}
 
-          <div className="campo-form">
-            <label htmlFor="cuenta-telefono">Teléfono</label>
-            {/* type="tel": en el celular abre el teclado de números */}
-            <input id="cuenta-telefono" type="tel" className="campo" placeholder="+56912345678" required
-              value={telefono} onChange={(evento) => setTelefono(evento.target.value)} />
-          </div>
+          {/* type="tel": en el celular abre el teclado de números */}
+          <CampoTexto id="cuenta-telefono" etiqueta="Teléfono" tipo="tel" placeholder="+56912345678" autoComplete="tel"
+            valor={telefono} onCambiar={setTelefono}></CampoTexto>
 
-          <div className="campo-form">
-            <label htmlFor="cuenta-password">Contraseña (mínimo 8 caracteres)</label>
-            <div className="contenedor-password">
-              {/* Si mostrarPassword es true el input es "text" (se lee), si no es "password" */}
-              <input id="cuenta-password" type={mostrarPassword ? "text" : "password"} className="campo" required minLength={8}
-                value={password} onChange={(evento) => setPassword(evento.target.value)} />
-              <button
-                type="button"
-                className="boton boton-terciario boton-icono boton-sm icono-revelar"
-                aria-label={mostrarPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                onClick={alternarPassword}
-              >
-                👁
-              </button>
-            </div>
-          </div>
+          <CampoContrasena id="cuenta-password" etiqueta="Contraseña (mínimo 8 caracteres)" autoComplete="new-password"
+            valor={password} onCambiar={setPassword} error={errorPassword}></CampoContrasena>
 
-          <div className="campo-form">
-            <label htmlFor="cuenta-confirmar">Repetir contraseña</label>
-            <input id="cuenta-confirmar" type={mostrarPassword ? "text" : "password"} className="campo" required minLength={8}
-              value={confirmarPassword} onChange={(evento) => setConfirmarPassword(evento.target.value)} />
-          </div>
+          <CampoContrasena id="cuenta-confirmar" etiqueta="Repetir contraseña" autoComplete="new-password"
+            valor={confirmarPassword} onCambiar={setConfirmarPassword} error={errorConfirmar}></CampoContrasena>
 
-          <button type="submit" className="boton boton-primario boton-lg boton-bloque" disabled={enviando}>
+          {/* Solo se muestra si hay un error general. role="alert" = el lector de pantalla lo lee apenas aparece. */}
+          {mensaje && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
+
+          <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>
             {enviando ? "Creando cuenta..." : "Crear cuenta"}
           </button>
+
+          <p className="texto-legal-modal">
+            Al crear tu cuenta aceptas nuestros Términos y condiciones y la Política de privacidad.
+          </p>
         </form>
-
-        {/* Solo se muestra si hay un error */}
-        {mensaje && <p className="texto-muted">{mensaje}</p>}
-
-        <div className="separador-o">
-          <span>O continuar con</span>
-        </div>
-
-        <div className="botones-sociales">
-          <a href="#google" className="boton boton-secundario">G Google</a>
-          <a href="#apple" className="boton boton-secundario"> Apple</a>
-          <a href="#facebook" className="boton boton-secundario">f Facebook</a>
-        </div>
-
-        <p className="texto-login-link">
-          ¿Ya tienes cuenta?{" "}
-          {/* Es un botón (no un enlace) porque no cambia de página: solo cambia el formulario */}
-          <button type="button" className="enlace-texto boton-como-enlace" onClick={onIrAIniciarSesion}>Inicia sesión</button>
-        </p>
-      </div>
     )
 }
 

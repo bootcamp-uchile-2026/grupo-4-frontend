@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180" role="img" aria-labelledby="s4-title">
+  <title id="s4-title">Comparte y disfruta</title>
+  <style>
+    .s4-ink{stroke:#3D2614;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .s4-thin{stroke-width:2}
+    .s4-a{animation-duration:16s;animation-iteration-count:infinite;animation-delay:-4s;animation-timing-function:cubic-bezier(.45,0,.2,1);transform-box:fill-box;transform-origin:center}
+    .s4-scene{animation-name:s4-spot}
+    .s4-glass-l{animation-name:s4-glass-l;transform-origin:50% 100%;transform:translate(12px,-22px) rotate(20deg)}
+    .s4-glass-r{animation-name:s4-glass-r;transform-origin:50% 100%;transform:translate(-12px,-22px) rotate(-20deg)}
+    .s4-burst{animation-name:s4-burst;opacity:0;stroke:#E3A73B;transform-origin:50% 100%}
+    .s4-steam{fill:none;stroke:#C08552;stroke-width:2.5;stroke-linecap:round}
+    .s4-steam-a{animation-name:s4-steam-a}
+    .s4-steam-b{animation-name:s4-steam-b}
+    .s4-heart-a{animation-name:s4-heart-a}
+    .s4-heart-b{animation-name:s4-heart-b}
+    @keyframes s4-spot{0%,25%,100%{opacity:.4;transform:scale(.95)}4%,21%{opacity:1;transform:scale(1)}}
+    @keyframes s4-glass-l{0%,3%,23.5%,100%{transform:translate(0,0) rotate(0deg)}7.5%{transform:translate(12px,-22px) rotate(20deg)}9%,19%{transform:translate(8px,-24px) rotate(15deg)}}
+    @keyframes s4-glass-r{0%,3%,23.5%,100%{transform:translate(0,0) rotate(0deg)}7.5%{transform:translate(-12px,-22px) rotate(-20deg)}9%,19%{transform:translate(-8px,-24px) rotate(-15deg)}}
+    @keyframes s4-burst{0%,7%{opacity:0;transform:scale(.4)}8.5%{opacity:1;transform:scale(1)}11%,100%{opacity:0;transform:scale(1.3)}}
+    @keyframes s4-steam-a{0%,4%{opacity:0;transform:translateY(6px)}8%{opacity:1}12%{opacity:0;transform:translateY(-8px)}12.1%{opacity:0;transform:translateY(6px)}16%{opacity:1}20%,100%{opacity:0;transform:translateY(-8px)}}
+    @keyframes s4-steam-b{0%,6%{opacity:0;transform:translateY(6px)}10%{opacity:1}14%{opacity:0;transform:translateY(-8px)}14.1%{opacity:0;transform:translateY(6px)}18%{opacity:1}22%,100%{opacity:0;transform:translateY(-8px)}}
+    @keyframes s4-heart-a{0%,9%{opacity:0;transform:translateY(10px) scale(.4)}11%{opacity:1;transform:translateY(0) scale(1)}17%{opacity:1;transform:translateY(-10px) scale(1)}21%,100%{opacity:0;transform:translateY(-20px) scale(.9)}}
+    @keyframes s4-heart-b{0%,10.5%{opacity:0;transform:translateY(10px) scale(.4)}12.5%{opacity:1;transform:translateY(0) scale(1)}18%{opacity:1;transform:translateY(-10px) scale(1)}22%,100%{opacity:0;transform:translateY(-20px) scale(.9)}}
+    @media (prefers-reduced-motion:reduce){.s4-a{animation:none}}
+  </style>
+  <g class="s4-a s4-scene">
+    <path d="M28 108c2-48 46-76 96-74 50 2 88 30 86 74-2 40-44 58-92 58-50 0-92-16-90-58Z" fill="#F6EBDC"/>
+    <path d="M110 112c-3-3 3-6 0-9s3-6 0-9" class="s4-steam s4-a s4-steam-a"/>
+    <path d="M120 110c-3-3 3-6 0-9s3-6 0-9" class="s4-steam s4-a s4-steam-b"/>
+    <path d="M130 112c-3-3 3-6 0-9s3-6 0-9" class="s4-steam s4-a s4-steam-a"/>
+    <path d="M44 144v20M196 144v20" class="s4-ink"/>
+    <rect x="24" y="134" width="192" height="10" rx="3" fill="#8A5A3B" class="s4-ink"/>
+    <ellipse cx="120" cy="131" rx="36" ry="5" fill="#FFFDF8" class="s4-ink s4-thin"/>
+    <path d="M96 130c0-18 48-18 48 0Z" fill="#D4A373" class="s4-ink"/>
+    <path d="M109 121l4 4M119 118l4 4M129 121l4 4" class="s4-ink s4-thin"/>
+    <g transform="translate(80 132)">
+      <g class="s4-a s4-glass-l">
+        <path d="M-13-46h26c0 17-6 26-13 26s-13-9-13-26Z" fill="#FFFDF8"/>
+        <path d="M-11.5-36h23c-1.2 10-6 16-11.5 16s-10.3-6-11.5-16Z" fill="#A63D40"/>
+        <path d="M-13-46h26c0 17-6 26-13 26s-13-9-13-26ZM0-20V0M-9 0h18" fill="none" class="s4-ink"/>
+      </g>
+    </g>
+    <g transform="translate(160 132)">
+      <g class="s4-a s4-glass-r">
+        <path d="M-13-46h26c0 17-6 26-13 26s-13-9-13-26Z" fill="#FFFDF8"/>
+        <path d="M-11.5-36h23c-1.2 10-6 16-11.5 16s-10.3-6-11.5-16Z" fill="#A63D40"/>
+        <path d="M-13-46h26c0 17-6 26-13 26s-13-9-13-26ZM0-20V0M-9 0h18" fill="none" class="s4-ink"/>
+      </g>
+    </g>
+    <path d="M120 62v-9M110 64l-6-6M130 64l6-6" class="s4-ink s4-a s4-burst"/>
+    <g fill="#C8643B">
+      <g transform="translate(100 50)"><path d="M0 4c-6-4-8-7-8-9.5a3.5 3.5 0 0 1 8-1.5 3.5 3.5 0 0 1 8 1.5c0 2.5-2 5.5-8 9.5Z" class="s4-a s4-heart-a"/></g>
+      <g transform="translate(142 42) scale(.8)"><path d="M0 4c-6-4-8-7-8-9.5a3.5 3.5 0 0 1 8-1.5 3.5 3.5 0 0 1 8 1.5c0 2.5-2 5.5-8 9.5Z" class="s4-a s4-heart-b"/></g>
+    </g>
+  </g>
+</svg>

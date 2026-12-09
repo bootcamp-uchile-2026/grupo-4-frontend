@@ -19,7 +19,7 @@ import { KitBienvenida } from "../components/suscripcion/kit_bienvenida"        
 import { PreguntasFrecuentes } from "../components/suscripcion/preguntas_frecuentes" // acordeón + "Elegir mi plan"
 import "../components/suscripcion/suscripcion.css"
 import { Footer } from "../components/footer/footer"                               // pie de página
-import { borradorVacio, planes } from "../datos/suscripcion"
+import { borradorVacio, buscarPlanLocal, fotosPlanes, planes } from "../datos/suscripcion"
 import type { BorradorSuscripcion, Plan, Suscripcion } from "../datos/suscripcion"
 import type { Usuario } from "../datos/usuario"
 
@@ -33,7 +33,7 @@ const URL_SUSCRIPCIONES = "http://13.184.190.150:3000/suscripciones"
 
 // Forma de cada suscripción que devuelve la API (copiada de Swagger).
 type SuscripcionApi = {
-    id: string
+    id: number | string   // hoy la API manda números (1, 2, 3); Swagger decía texto
     nombre: string
     descripcion: string
     precio: number
@@ -82,20 +82,30 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                 // 3) "Traducimos" los datos de la API al formato Plan que usan nuestras tarjetas.
                 const traducidos: Plan[] = datos
                     .filter((s) => s.activa)              // filter: nos quedamos solo con los planes activos
-                    .map((s) => ({                        // map: armamos un Plan por cada uno
-                        id: s.id,
-                        nombre: s.nombre,
-                        descripcion: s.descripcion,
-                        precio: s.precio,
-                        productosMes: s.productosId.length,  // cuántos productos trae el plan
-                        beneficios: [],                   // la API no trae la lista de beneficios
-                        imagen: "",                       // ni foto: se verá el cuadro gris
-                        // La API tampoco trae las reglas del kit ni de las entregas: usamos las del plan más simple.
-                        regalosIncluidos: 1,
-                        nombreKit: "Kit de bienvenida",
-                        entregasMaximas: 1,
-                        beneficioExclusivo: "",
-                    }))
+                    .map((s, indice) => {                 // map: armamos un Plan por cada uno ("indice" = su posición: 0, 1, 2...)
+                        // La API no trae foto, beneficios ni reglas del kit.
+                        // Si el plan se llama igual que uno del diseño, sacamos esos datos de ahí.
+                        const local = buscarPlanLocal(s.nombre)
+                        // Si no hay ninguno con ese nombre, le damos la foto que le toca por posición.
+                        // "%" = resto de la división: con 3 fotos, la posición 3 vuelve a la foto 0.
+                        const fotoPorPosicion = fotosPlanes[indice % fotosPlanes.length]
+
+                        return {
+                            id: String(s.id),             // la API manda números (1, 2...); Plan usa texto
+                            nombre: s.nombre,
+                            descripcion: s.descripcion,
+                            precio: s.precio,
+                            // Cuántos productos trae: los de la API; si viene vacía, los del plan local (o 0).
+                            productosMes: s.productosId.length > 0 ? s.productosId.length : (local ? local.productosMes : 0),
+                            beneficios: local ? local.beneficios : [],
+                            imagen: local ? local.imagen : fotoPorPosicion,
+                            // Reglas del kit y entregas: las del plan local; si no hay, las del plan más simple.
+                            regalosIncluidos: local ? local.regalosIncluidos : 1,
+                            nombreKit: local ? local.nombreKit : "Kit de bienvenida",
+                            entregasMaximas: local ? local.entregasMaximas : 1,
+                            beneficioExclusivo: local ? local.beneficioExclusivo : "",
+                        }
+                    })
                 // 4) Solo si la API trajo planes, reemplazamos los locales.
                 // Si viene vacía, dejamos los planes de siempre (si no, la página quedaría sin planes).
                 if (traducidos.length > 0) {
@@ -182,9 +192,12 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                   Si no hay nada que mostrar, la caja queda vacía y el CSS la oculta. */}
               <div id={ID_PASO} className="paso-suscripcion">
                 {planElegido && !usuario && (
+                  // key: si elige otro plan, la tarjeta se "reinicia" y el modal vuelve a abrirse solo
                   <AccesoCuenta
+                    key={planElegido.id}
                     titulo={"Crea tu cuenta para suscribirte al plan " + planElegido.nombre}
                     modoInicial="crear"
+                    abrirAlInicio={true}
                     onCuentaCreada={cuentaLista}
                   ></AccesoCuenta>
                 )}

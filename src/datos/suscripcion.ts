@@ -128,6 +128,24 @@ const planes: Plan[] = [
     },
 ]
 
+// Busca, entre los 3 planes del diseño, el que tiene el mismo nombre que un plan de la API.
+// La API no trae foto, beneficios ni reglas del kit: con esto los sacamos del plan local.
+// Comparamos sin mayúsculas ni tildes, así "La mismisima sobremesa" (API) = "La mismísima sobremesa" (local).
+// Devuelve el plan local, o undefined si ninguno se llama igual.
+function buscarPlanLocal(nombre: string) {
+    return planes.find((plan) => normalizar(plan.nombre) === normalizar(nombre))
+}
+
+// Deja un texto listo para comparar: minúsculas, sin tildes y sin espacios a los lados.
+// normalize("NFD") separa la letra de su tilde ("í" → "i" + "´") y replace borra las tildes sueltas.
+function normalizar(texto: string) {
+    return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+}
+
+// Las 3 fotos de planes, en orden. Se usan para los planes de la API que no se llaman
+// como ninguno del diseño (para que no queden con el cuadro gris).
+const fotosPlanes = [fotoPicoteo, fotoSobremesa, fotoFiesta]
+
 // Forma de un regalo del kit de bienvenida.
 type Regalo = {
     nombre: string
@@ -176,4 +194,4 @@ function textoEntrega(numero: number) {
 const detalleBeneficio = "Tope de $5.000 · Actívalo desde Mi cuenta"
 
 export type {Plan, Estilo, BorradorSuscripcion, EstadoSuscripcion, Suscripcion, Regalo}
-export {planes, regalos, estilos, opcionesEntrega, textoEntrega, borradorVacio, detalleBeneficio}
+export {planes, regalos, estilos, opcionesEntrega, textoEntrega, borradorVacio, detalleBeneficio, buscarPlanLocal, fotosPlanes}
