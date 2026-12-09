@@ -1,4 +1,6 @@
-// RESUMEN: los checkboxes de la izquierda del catálogo (Categorías y Productores).
+// RESUMEN: panel de filtros de la izquierda del catálogo (Figma "Categorías checkbox" + "Filtros desktop").
+// Arriba: las categorías con cuadritos para marcar, más la opción "Todos".
+// Abajo: los selectores de Productor y Conservación.
 // No guardan nada: solo muestran lo que les dice la página y le avisan cuando cambia algo.
 import "../estilosPLP/estilosPLP.css"
 import type { CategoriaApi, ProveedorApi } from "../../datos/api"
@@ -7,17 +9,33 @@ type FiltrosCatalogoProps = {
     categorias: CategoriaApi[]                   // las categorías que llegaron de la API
     categoriasElegidas: number[]                 // id de las categorías marcadas, ej: [1]
     onCambiarCategoria: (id: number) => void     // se llama al marcar o desmarcar una categoría
+    onTodasLasCategorias: () => void             // se llama al marcar "Todos" (desmarca las demás)
     proveedores: ProveedorApi[]                  // los productores que llegaron de la API
-    productoresElegidos: number[]                // id de los productores marcados, ej: [1, 3]
-    onCambiarProductor: (id: number) => void     // se llama al marcar o desmarcar un productor
-    onLimpiar: () => void                        // desmarca todo
+    productorElegido: number                     // id del productor elegido (0 = todos)
+    onCambiarProductor: (id: number) => void     // se llama al elegir otro productor
+    conservaciones: string[]                     // tipos de conservación que existen, ej: ["Ambiente", "Refrigerado"]
+    conservacionElegida: string                  // la elegida ("" = todas)
+    onCambiarConservacion: (tipo: string) => void
 }
 
-function FiltrosCatalogo({ categorias, categoriasElegidas, onCambiarCategoria, proveedores, productoresElegidos, onCambiarProductor, onLimpiar }: FiltrosCatalogoProps){
+function FiltrosCatalogo({
+    categorias, categoriasElegidas, onCambiarCategoria, onTodasLasCategorias,
+    proveedores, productorElegido, onCambiarProductor,
+    conservaciones, conservacionElegida, onCambiarConservacion,
+}: FiltrosCatalogoProps){
     return(
         <aside className="filtros" aria-label="Filtros">
         <fieldset className="grupo-filtros">
           <legend>Categorías</legend>
+          {/* "Todos" está marcado cuando no hay ninguna categoría elegida */}
+          <label className="filtro-opcion">
+            <input
+              type="checkbox"
+              name="categoria"
+              checked={categoriasElegidas.length === 0}
+              onChange={onTodasLasCategorias}
+            /> Todos
+          </label>
           {categorias.map((categoria) => (
             <label key={categoria.id} className="filtro-opcion">
               {/* Está marcada si su id está en la lista de elegidas */}
@@ -32,23 +50,30 @@ function FiltrosCatalogo({ categorias, categoriasElegidas, onCambiarCategoria, p
           ))}
         </fieldset>
 
-        <fieldset className="grupo-filtros">
-          <legend>Productores</legend>
-          {proveedores.map((proveedor) => (
-            <label key={proveedor.id} className="filtro-opcion">
-              {/* checked = si está marcado o no. Está marcado si su id está en la lista de elegidos */}
-              <input
-                type="checkbox"
-                name="productor"
-                value={proveedor.id}
-                checked={productoresElegidos.includes(proveedor.id)}
-                onChange={() => onCambiarProductor(proveedor.id)}
-              /> {proveedor.nombre}
-            </label>
-          ))}
-        </fieldset>
+        <div className="bloque-selectores">
+          <h2 className="titulo-filtros">Filtros</h2>
 
-        <button type="button" className="boton boton-terciario boton-sm" onClick={onLimpiar}>Limpiar filtros</button>
+          <label className="selector-filtro">
+            Productor
+            {/* El value de un <select> siempre es texto: Number() lo pasa a número ("2" → 2) */}
+            <select className="campo-select" value={productorElegido} onChange={(evento) => onCambiarProductor(Number(evento.target.value))}>
+              <option value={0}>Seleccionar</option>
+              {proveedores.map((proveedor) => (
+                <option key={proveedor.id} value={proveedor.id}>{proveedor.nombre}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="selector-filtro">
+            Conservación
+            <select className="campo-select" value={conservacionElegida} onChange={(evento) => onCambiarConservacion(evento.target.value)}>
+              <option value="">Seleccionar</option>
+              {conservaciones.map((tipo) => (
+                <option key={tipo} value={tipo}>{tipo}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </aside>
 
     )

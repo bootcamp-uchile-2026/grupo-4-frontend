@@ -69,6 +69,22 @@
     --color-icono-secundario: #684f39;  /* icon-color/secondary: íconos en reposo */
     --alto-boton-m: 44px;               /* button/height/m: área mínima de click */
 
+    /* Tokens del Flujo 1 · Explorar productos (Figma "Wireframes finales").
+       Los usan las tarjetas, el catálogo, el carrusel, los esqueletos y el modal de favoritos. */
+    --color-texto-primario: #422307;    /* text/primary: títulos y precios */
+    --color-texto-secundario: #684f39;  /* text/secondary: textos chicos (productor, etiquetas) */
+    --color-borde-tarjeta: #b2b1a6;     /* border/default: borde de las tarjetas */
+    --color-borde-suave: #e4e3d5;       /* border/subtle y background/disabled */
+    --color-fondo-tarjeta: #fefdf8;     /* background/primary: fondo de las tarjetas */
+    --color-fondo-campo: #fffefd;       /* color/beige/50: fondo de selects y modales */
+    --color-texto-desactivado: #8a8981; /* action/content-secundary/disabled */
+    --color-naranjo-200: #e9a78f;       /* color/orange/200: carrusel "Productos" */
+    --color-verde-100: #b0cfbf;         /* color/green/100: carrusel "Suscripción" y línea de filtros */
+    --color-amarillo-50: #f6db95;       /* color/yellow/50: carrusel "Productores" */
+    --color-esqueleto: #e4e3d5;         /* cuadros grises de "cargando" */
+    --radius-l: 16px;                   /* radius/l */
+    --radius-xl: 24px;                  /* radius/xl: esquinas de las tarjetas */
+
     /* Espaciado (escala de 4px) */
     --space-1: 0.25rem;  /* 4  */
     --space-2: 0.5rem;   /* 8  */

@@ -1,51 +1,49 @@
+// RESUMEN: piezas del catálogo según el Figma "2. Productos: todos":
+// - CabeceraCatalogo: la barra de arriba ("11 productos" y el selector "Ordenar").
+// - TarjetaProductoApi: la tarjeta de cada producto (foto, nombre, productor, estrellas, precio, ♡ y 🛒).
+// No piden nada a la API: solo muestran lo que les pasa la página.
 import { fotoPrincipal } from "../../datos/api"      // dirección completa de la foto principal
 import type { ProductoApi } from "../../datos/api"  // forma de un producto de la API
 import type { AgregarAlCarrito } from "../../datos/carrito"
+import type { MarcarFavorito } from "../../datos/favoritos"
 import { Link } from "react-router"
+import { Estrellas } from "./estrellas"
+import iconoCorazon from "../../assets/iconos/corazon.svg"
+import iconoCarrito from "../../assets/iconos/carrito.svg"
 import "../estilosPLP/estilosPLP.css"
+import "./tarjeta_producto.css"
 import { formatoPrecio } from "../carrito/formato_precio"  // convierte 5000 en "$5.000"
 
 type CabeceraCatalogoProps = {
-    titulo: string                            // cambia según los filtros, ej: "Quesos" o "Todos los productos"
-    cantidad: number                          // cuántos productos se están mostrando
+    cantidad: number                          // cuántos productos pasaron los filtros
     orden: string                             // el orden elegido, ej: "precio-menor"
     onCambiarOrden: (orden: string) => void   // se llama al elegir otra opción del selector
-    filtrosAbiertos: boolean                  // true = el panel de filtros se ve
-    onAlternarFiltros: () => void             // abre o cierra el panel de filtros
 }
 
-// Opciones del selector "Ordenar por": valor (lo que va en la URL) y texto (lo que se ve).
+// Opciones del selector "Ordenar": valor (lo que va en la URL) y texto (lo que se ve).
+// "Mejor evaluados" va primero porque es el orden por defecto del Figma.
 const opcionesOrden = [
-    { valor: "destacados", texto: "Destacados" },
+    { valor: "mejor-evaluados", texto: "Mejor evaluados" },
     { valor: "precio-menor", texto: "Precio: menor a mayor" },
     { valor: "precio-mayor", texto: "Precio: mayor a menor" },
     { valor: "nombre", texto: "Nombre: A a Z" },
 ]
 
-function CabeceraCatalogo({ titulo, cantidad, orden, onCambiarOrden, filtrosAbiertos, onAlternarFiltros }: CabeceraCatalogoProps) {
+function CabeceraCatalogo({ cantidad, orden, onCambiarOrden }: CabeceraCatalogoProps) {
     return(
         <div className="cabecera-catalogo">
-      <div>
-        <p className="texto-eyebrow">Productos</p>
-        <h1>{titulo}</h1>
-        <p className="texto-muted">{cantidad} {cantidad === 1 ? "producto" : "productos"}</p>
-      </div>
-      <div className="acciones-catalogo">
-        {/* aria-expanded le dice a los lectores de pantalla si el panel está abierto */}
-        <button type="button" className="boton boton-secundario" onClick={onAlternarFiltros} aria-expanded={filtrosAbiertos}>
-          {filtrosAbiertos ? "Ocultar filtros" : "Mostrar filtros"}
-        </button>
+      <p className="cantidad-productos">{cantidad} {cantidad === 1 ? "producto" : "productos"}</p>
 
-        <label className="selector-orden">
-          <span>Ordenar por</span>
-          {/* evento.target.value = el "value" de la opción elegida */}
-          <select className="campo" value={orden} onChange={(evento) => onCambiarOrden(evento.target.value)}>
-            {opcionesOrden.map((opcion) => (
-              <option key={opcion.valor} value={opcion.valor}>{opcion.texto}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <label className="selector-orden">
+        {/* sr-only: el texto "Ordenar por" no se ve, pero lo leen los lectores de pantalla */}
+        <span className="sr-only">Ordenar por</span>
+        {/* evento.target.value = el "value" de la opción elegida */}
+        <select className="campo-select" value={orden} onChange={(evento) => onCambiarOrden(evento.target.value)}>
+          {opcionesOrden.map((opcion) => (
+            <option key={opcion.valor} value={opcion.valor}>{opcion.texto}</option>
+          ))}
+        </select>
+      </label>
     </div>
     )
 }
@@ -53,17 +51,21 @@ function CabeceraCatalogo({ titulo, cantidad, orden, onCambiarOrden, filtrosAbie
 type TarjetaProductoApiProps = {
     producto: ProductoApi      // el producto (de la API) que muestra esta tarjeta
     nombreProveedor: string    // el nombre de quien lo hace, ej: "Mermeladas del Valle"
-    onAgregarAlCarrito: AgregarAlCarrito  // viene de App, pasando por PaginaCatalogo
+    esFavorito: boolean        // true = el ♡ sale marcado
+    onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡
+    onAgregarAlCarrito: AgregarAlCarrito  // viene de App: se llama al apretar el 🛒
 }
 
-// Tarjeta de un producto que viene de la API.
-// No pide nada a la API: solo muestra lo que le pasa la página del catálogo.
-function TarjetaProductoApi({ producto, nombreProveedor, onAgregarAlCarrito }: TarjetaProductoApiProps) {
+// Tarjeta de un producto que viene de la API (Figma "Card productos desktop").
+function TarjetaProductoApi({ producto, nombreProveedor, esFavorito, onFavorito, onAgregarAlCarrito }: TarjetaProductoApiProps) {
     // La foto principal del producto ("" si todavía no tiene fotos).
     const foto = fotoPrincipal(producto)
+    // Si tiene descuento (mayor a 0) se cobra el precio rebajado; si no, el normal.
+    const tieneDescuento = producto.descuento > 0
+    const precio = tieneDescuento ? producto.precioDescuento : producto.precio
 
     return (
-        <article className="tarjeta-base tarjeta-producto">
+        <article className="tarjeta-producto">
             {/* `/producto/${producto.id}` arma la dirección con el id. Ej: "/producto/8" */}
             <Link to={`/producto/${producto.id}`} className="imagen-placeholder foto-producto">
                 {/* Si tiene foto la mostramos; si no, el cuadro gris con un aviso */}
@@ -72,20 +74,35 @@ function TarjetaProductoApi({ producto, nombreProveedor, onAgregarAlCarrito }: T
             <div className="tarjeta-producto-cuerpo">
                 <h3><Link to={`/producto/${producto.id}`}>{producto.nombre}</Link></h3>
                 <p className="productor">{nombreProveedor}</p>
-                <p className="texto-muted">{producto.descripcion}</p>
-                <p className="envio">Conservación: {producto.tipoConservacion}</p>
-                {/* "★".repeat(5) = "★★★★★": repite la estrella según la valoración */}
-                <p>{"★".repeat(producto.valoracion)}</p>
+                <Estrellas valoracion={producto.valoracion}></Estrellas>
                 <div className="pie-tarjeta-producto">
-                    {/* Si tiene descuento (mayor a 0) mostramos el precio rebajado; si no, el normal */}
                     <p className="precio">
-                        {formatoPrecio(producto.descuento > 0 ? producto.precioDescuento : producto.precio)}
-                        {/* Si tiene descuento (mayor a 0) mostramos también el % */}
-                        {producto.descuento > 0 && <small> (-{producto.descuento}%)</small>}
+                        {formatoPrecio(precio)}
+                        {/* Con descuento mostramos también el precio de antes, tachado (<s>) */}
+                        {tieneDescuento && <s className="precio-anterior">{formatoPrecio(producto.precio)}</s>}
                     </p>
-                    {/* Al apretar: primero se agrega 1 unidad al carrito y luego Link nos lleva a /carrito */}
-                    <Link to="/carrito" className="boton boton-primario boton-sm"
-                        onClick={() => onAgregarAlCarrito(producto, nombreProveedor, 1)}>Agregar</Link>
+                    <div className="acciones-tarjeta">
+                        {/* ♡ Favorito. aria-pressed le dice al lector de pantalla si está marcado o no.
+                            La clase "activo" lo pinta con un círculo verde cuando ya es favorito. */}
+                        <button
+                            type="button"
+                            className={esFavorito ? "boton-accion-tarjeta activo" : "boton-accion-tarjeta"}
+                            aria-label={esFavorito ? "Quitar de favoritos" : "Agregar a favoritos"}
+                            aria-pressed={esFavorito}
+                            onClick={() => onFavorito(producto.id)}
+                        >
+                            <img src={iconoCorazon} alt="" />
+                        </button>
+                        {/* 🛒 Carrito: primero se agrega 1 unidad y luego el Link nos lleva a /carrito */}
+                        <Link
+                            to="/carrito"
+                            className="boton-accion-tarjeta"
+                            aria-label={"Agregar " + producto.nombre + " al carrito"}
+                            onClick={() => onAgregarAlCarrito(producto, nombreProveedor, 1)}
+                        >
+                            <img src={iconoCarrito} alt="" />
+                        </Link>
+                    </div>
                 </div>
             </div>
         </article>

@@ -1,40 +1,54 @@
-// RESUMEN: catálogo (/catalogo): pide productos, productores y categorías a la API, y los muestra
-// filtrados (por categoría y productor) y ordenados según lo que diga la URL.
+// RESUMEN: catálogo (/catalogo) según el Figma "2. Productos: todos".
+// Pide productos, productores y categorías a la API y los muestra filtrados (categoría, productor
+// y conservación), ordenados y de a 9 por página. Mientras carga, muestra tarjetas "esqueleto".
+// Todo lo elegido (filtros, orden y página) se guarda en la URL.
 
-// useState: para recordar datos (productos, proveedores, si está cargando, si hubo error, filtros abiertos).
+// useState: para recordar datos (productos, proveedores, si está cargando, si hubo error).
 // useEffect: para llamar a la API apenas se abre la página.
 import { useEffect, useState } from "react"
 // useSearchParams lee y cambia lo que va después del "?" en la dirección.
-// Ej: en "/catalogo?categoria=1&productor=2&orden=precio-menor"
+// Ej: en "/catalogo?categoria=1&productor=2&conservacion=Ambiente&orden=precio-menor&pagina=2"
 import { useSearchParams } from "react-router"
 import { CabeceraCatalogo, TarjetaProductoApi } from "../components/catalogo/catalogo"
 import { FiltrosCatalogo } from "../components/catalogo/filtros"
+import { Paginacion } from "../components/catalogo/paginacion"
+import { EsqueletoTarjetaProducto } from "../components/esqueleto/esqueleto"
 import "../components/estilosPLP/estilosPLP.css"
 import { Footer } from "../components/footer/footer"
 import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
+import type { MarcarFavorito } from "../datos/favoritos"
+
+// Cuántos productos se muestran por página (3 filas de 3, como en el Figma).
+const PRODUCTOS_POR_PAGINA = 9
+
+// Las 9 tarjetas "esqueleto" que se ven mientras carga. Solo necesitamos algo que recorrer con map.
+const esqueletos = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 type PaginaCatalogoProps = {
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App; se la pasamos a cada tarjeta de producto
+    favoritos: number[]                   // viene de App: ids de los productos favoritos
+    onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡ de una tarjeta
 }
 
-function PaginaCatalogo({ onAgregarAlCarrito }: PaginaCatalogoProps) {
-    // Los filtros y el orden NO viven en useState: viven en la dirección (la URL).
+function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito }: PaginaCatalogoProps) {
+    // Los filtros, el orden y la página NO viven en useState: viven en la dirección (la URL).
     // Así se mantienen al ir a un producto y volver atrás, y se pueden compartir con un link.
     const [parametros, setParametros] = useSearchParams()
 
     // Los valores de la URL siempre son texto ("1"), así que los pasamos a número.
-    // getAll("productor") devuelve TODOS los valores con ese nombre. Ej: "?productor=1&productor=3" → [1, 3]
-    const productoresElegidos = parametros.getAll("productor").map((id) => Number(id))
-    // Lo mismo con las categorías. Ej: "?categoria=1" → [1] (así llegan los links del Home y de la ficha).
+    // getAll("categoria") devuelve TODOS los valores con ese nombre. Ej: "?categoria=1&categoria=3" → [1, 3]
+    // (así llegan los links del Home y de la ficha de producto).
     const categoriasElegidas = parametros.getAll("categoria").map((id) => Number(id))
-
-    // get("orden") devuelve un solo valor, o null si no está. Si no está, usamos "destacados".
-    const orden = parametros.get("orden") || "destacados"
-
-    // El panel de filtros abierto o cerrado. Esto sí es useState: no hace falta guardarlo en la URL.
-    const [mostrarFiltros, setMostrarFiltros] = useState(true)
+    // get() devuelve un solo valor, o null si no está. Number(null) da 0 → 0 = "todos los productores".
+    const productorElegido = Number(parametros.get("productor"))
+    // || "": si no está en la URL, usamos texto vacío (= todas las conservaciones).
+    const conservacionElegida = parametros.get("conservacion") || ""
+    // Si no hay orden en la URL, usamos "mejor-evaluados" (el del Figma).
+    const orden = parametros.get("orden") || "mejor-evaluados"
+    // Si no hay página en la URL, estamos en la 1.
+    const pagina = Number(parametros.get("pagina")) || 1
 
     // Datos que llegan de la API. Empiezan vacíos porque todavía no llegan.
     const [productos, setProductos] = useState<ProductoApi[]>([])
@@ -67,7 +81,7 @@ function PaginaCatalogo({ onAgregarAlCarrito }: PaginaCatalogoProps) {
                 }
                 const datosProveedores = await respuestaProveedores.json()
 
-                // 3) Pedimos las categorías (para el filtro y el título).
+                // 3) Pedimos las categorías (para el filtro).
                 const respuestaCategorias = await fetch(URL_CATEGORIAS)
                 if (!respuestaCategorias.ok) {
                     throw new Error("La solicitud no fue exitosa")
@@ -89,36 +103,29 @@ function PaginaCatalogo({ onAgregarAlCarrito }: PaginaCatalogoProps) {
         cargarCatalogo()                                      // la llamamos
     }, [])
 
-    // Escribe en la URL las categorías, los productores y el orden que le pasemos.
-    // Las funciones de abajo la usan cada vez que algo cambia.
-    function actualizarUrl(categoriasUrl: number[], productores: number[], nuevoOrden: string) {
+    // Escribe en la URL los filtros y el orden que le pasemos.
+    // OJO: no escribe la página, así que cualquier cambio de filtro u orden vuelve a la página 1.
+    function actualizarUrl(categoriasUrl: number[], productor: number, conservacion: string, nuevoOrden: string) {
         const nuevos = new URLSearchParams()
         for (const id of categoriasUrl) {
-            nuevos.append("categoria", String(id))
+            nuevos.append("categoria", String(id))  // la URL guarda texto, por eso String(id)
         }
-        for (const id of productores) {
-            nuevos.append("productor", String(id))  // la URL guarda texto, por eso String(id)
+        // Solo escribimos lo que tiene un valor elegido (0 y "" significan "todos").
+        if (productor !== 0) {
+            nuevos.set("productor", String(productor))
         }
-        // "destacados" es el orden por defecto: no hace falta escribirlo en la URL.
-        if (nuevoOrden !== "destacados") {
+        if (conservacion !== "") {
+            nuevos.set("conservacion", conservacion)
+        }
+        // "mejor-evaluados" es el orden por defecto: no hace falta escribirlo en la URL.
+        if (nuevoOrden !== "mejor-evaluados") {
             nuevos.set("orden", nuevoOrden)
         }
         setParametros(nuevos)
     }
 
-    // Marca o desmarca un productor (usamos su id):
-    // si ya estaba en la lista, lo sacamos; si no estaba, lo agregamos.
-    function cambiarProductor(id: number) {
-        let nuevos
-        if (productoresElegidos.includes(id)) {
-            nuevos = productoresElegidos.filter((p) => p !== id)
-        } else {
-            nuevos = [...productoresElegidos, id]
-        }
-        actualizarUrl(categoriasElegidas, nuevos, orden)
-    }
-
-    // Marca o desmarca una categoría (igual que con los productores).
+    // Marca o desmarca una categoría (usamos su id):
+    // si ya estaba en la lista, la sacamos; si no estaba, la agregamos.
     function cambiarCategoria(id: number) {
         let nuevas
         if (categoriasElegidas.includes(id)) {
@@ -126,17 +133,34 @@ function PaginaCatalogo({ onAgregarAlCarrito }: PaginaCatalogoProps) {
         } else {
             nuevas = [...categoriasElegidas, id]
         }
-        actualizarUrl(nuevas, productoresElegidos, orden)
+        actualizarUrl(nuevas, productorElegido, conservacionElegida, orden)
     }
 
-    // Cambia el orden (lo llama el selector "Ordenar por").
+    // "Todos": deja la lista de categorías vacía (= se ven todas).
+    function todasLasCategorias() {
+        actualizarUrl([], productorElegido, conservacionElegida, orden)
+    }
+
+    function cambiarProductor(id: number) {
+        actualizarUrl(categoriasElegidas, id, conservacionElegida, orden)
+    }
+
+    function cambiarConservacion(tipo: string) {
+        actualizarUrl(categoriasElegidas, productorElegido, tipo, orden)
+    }
+
+    // Cambia el orden (lo llama el selector "Ordenar").
     function cambiarOrden(nuevoOrden: string) {
-        actualizarUrl(categoriasElegidas, productoresElegidos, nuevoOrden)
+        actualizarUrl(categoriasElegidas, productorElegido, conservacionElegida, nuevoOrden)
     }
 
-    // Desmarca todos los filtros, pero mantiene el orden elegido.
-    function limpiarFiltros() {
-        actualizarUrl([], [], orden)
+    // Cambia de página: copiamos lo que ya hay en la URL y solo cambiamos "pagina".
+    function cambiarPagina(nueva: number) {
+        const nuevos = new URLSearchParams(parametros)
+        nuevos.set("pagina", String(nueva))
+        setParametros(nuevos)
+        // Volvemos arriba para ver la nueva página desde el principio.
+        window.scrollTo(0, 0)
     }
 
     // Busca el nombre del proveedor por su id. Si todavía no llega (o no existe), devuelve "".
@@ -148,94 +172,102 @@ function PaginaCatalogo({ onAgregarAlCarrito }: PaginaCatalogoProps) {
         return ""
     }
 
-    // Busca el nombre de la categoría por su id. Si todavía no llega (o no existe), devuelve "".
-    function nombreCategoria(id: number) {
-        const categoria = categorias.find((c) => c.id === id)
-        if (categoria) {
-            return categoria.nombre
+    // Tipos de conservación que existen en los productos, sin repetir. Ej: ["Ambiente", "Refrigerado"]
+    const conservaciones: string[] = []
+    for (const producto of productos) {
+        if (!conservaciones.includes(producto.tipoConservacion)) {
+            conservaciones.push(producto.tipoConservacion)
         }
-        return ""
     }
 
-    // 1) FILTRAR: un producto pasa si cumple LOS DOS filtros (categoría y productor).
-    // Si un filtro no tiene nada marcado, no hace nada (deja pasar todo).
+    // 1) FILTRAR: un producto pasa si cumple LOS TRES filtros (categoría, productor y conservación).
+    // Si un filtro no tiene nada elegido, no hace nada (deja pasar todo).
     const productosFiltrados = productos.filter((producto) => {
         const pasaCategoria = categoriasElegidas.length === 0 || categoriasElegidas.includes(producto.categoriaId)
-        const pasaProductor = productoresElegidos.length === 0 || productoresElegidos.includes(producto.proveedorId)
-        return pasaCategoria && pasaProductor
+        const pasaProductor = productorElegido === 0 || producto.proveedorId === productorElegido
+        const pasaConservacion = conservacionElegida === "" || producto.tipoConservacion === conservacionElegida
+        return pasaCategoria && pasaProductor && pasaConservacion
     })
 
     // 2) ORDENAR: "sort" cambia la lista original, por eso primero hacemos una copia con [...].
     // sort recibe una función que compara dos productos (a y b):
     //   número negativo → a va primero · número positivo → b va primero
-    const productosVisibles = [...productosFiltrados]
-    if (orden === "precio-menor") {
-        productosVisibles.sort((a, b) => a.precio - b.precio)
+    const productosOrdenados = [...productosFiltrados]
+    if (orden === "mejor-evaluados") {
+        // Los de más estrellas primero.
+        productosOrdenados.sort((a, b) => b.valoracion - a.valoracion)
+    } else if (orden === "precio-menor") {
+        productosOrdenados.sort((a, b) => a.precio - b.precio)
     } else if (orden === "precio-mayor") {
-        productosVisibles.sort((a, b) => b.precio - a.precio)
+        productosOrdenados.sort((a, b) => b.precio - a.precio)
     } else if (orden === "nombre") {
         // localeCompare compara textos en orden alfabético (respetando tildes y la ñ)
-        productosVisibles.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+        productosOrdenados.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
     }
-    // "destacados": se queda en el orden en que llegan de la API.
 
-    // Título: si hay UNA sola categoría o UN solo productor marcado, usamos su nombre.
-    // Ej: "Lácteos", "Lácteos del Campo" o "Lácteos · Lácteos del Campo".
-    const partesTitulo = []
-    if (categoriasElegidas.length === 1 && nombreCategoria(categoriasElegidas[0]) !== "") {
-        partesTitulo.push(nombreCategoria(categoriasElegidas[0]))
-    }
-    if (productoresElegidos.length === 1 && nombreProveedor(productoresElegidos[0]) !== "") {
-        partesTitulo.push(nombreProveedor(productoresElegidos[0]))
-    }
-    let titulo = "Todos los productos"
-    if (partesTitulo.length > 0) {
-        titulo = partesTitulo.join(" · ")   // join pega los textos con " · " entre medio
-    }
+    // 3) PAGINAR: de la lista ordenada tomamos solo los 9 de la página actual.
+    // Math.ceil redondea hacia arriba: 11 productos / 9 = 1,2 → 2 páginas. Mínimo 1 página.
+    const totalPaginas = Math.max(1, Math.ceil(productosOrdenados.length / PRODUCTOS_POR_PAGINA))
+    // Ej: página 2 → desde el producto 9 hasta el 18 (slice no incluye el último).
+    const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA
+    const productosVisibles = productosOrdenados.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
 
     return(
     <>
     <main className="contenedor">
-    <CabeceraCatalogo
-      titulo={titulo}
-      cantidad={productosVisibles.length}
-      orden={orden}
-      onCambiarOrden={cambiarOrden}
-      filtrosAbiertos={mostrarFiltros}
-      onAlternarFiltros={() => setMostrarFiltros(!mostrarFiltros)}
-    ></CabeceraCatalogo>
-    {/* Si los filtros están cerrados, la grilla usa todo el ancho */}
-    <div className={mostrarFiltros ? "contenedor-catalogo" : "contenedor-catalogo sin-filtros"}>
-    {mostrarFiltros && (
+    {/* El Figma no muestra un título, pero la página necesita un h1 para los lectores de pantalla */}
+    <h1 className="sr-only">Productos</h1>
+    <div className="contenedor-catalogo">
       <FiltrosCatalogo
         categorias={categorias}
         categoriasElegidas={categoriasElegidas}
         onCambiarCategoria={cambiarCategoria}
+        onTodasLasCategorias={todasLasCategorias}
         proveedores={proveedores}
-        productoresElegidos={productoresElegidos}
+        productorElegido={productorElegido}
         onCambiarProductor={cambiarProductor}
-        onLimpiar={limpiarFiltros}
+        conservaciones={conservaciones}
+        conservacionElegida={conservacionElegida}
+        onCambiarConservacion={cambiarConservacion}
       ></FiltrosCatalogo>
-    )}
-    <section className="grilla-productos" aria-label="Productos">
-    {/* Mientras esperamos a la API mostramos un aviso */}
-    {cargando && <p className="texto-muted">Cargando productos...</p>}
-    {/* Si hubo error, mostramos el mensaje */}
-    {error && <p className="texto-muted">{error}</p>}
-    {/* Si ya cargó, no hubo error y ningún producto pasa los filtros, avisamos */}
-    {!cargando && !error && productosVisibles.length === 0 && (
-      <p className="texto-muted">No hay productos con esos filtros.</p>
-    )}
-    {/* Una tarjeta por cada producto que pasó los filtros, ya ordenados */}
-    {productosVisibles.map((producto) => (
-      <TarjetaProductoApi
-        key={producto.id}
-        producto={producto}
-        nombreProveedor={nombreProveedor(producto.proveedorId)}
-        onAgregarAlCarrito={onAgregarAlCarrito}
-      ></TarjetaProductoApi>
-    ))}
-    </section>
+
+      <div>
+        <CabeceraCatalogo
+          cantidad={productosOrdenados.length}
+          orden={orden}
+          onCambiarOrden={cambiarOrden}
+        ></CabeceraCatalogo>
+
+        {/* Si hubo error, mostramos el mensaje */}
+        {error && <p className="texto-muted">{error}</p>}
+        {/* Si ya cargó, no hubo error y ningún producto pasa los filtros, avisamos */}
+        {!cargando && !error && productosOrdenados.length === 0 && (
+          <p className="texto-muted">No hay productos con esos filtros.</p>
+        )}
+
+        <section className="grilla-productos" aria-label="Productos" aria-busy={cargando}>
+        {/* Mientras esperamos a la API: 9 tarjetas "esqueleto" (cuadros grises) */}
+        {cargando && esqueletos.map((numero) => (
+          <EsqueletoTarjetaProducto key={numero}></EsqueletoTarjetaProducto>
+        ))}
+        {/* Una tarjeta por cada producto de esta página */}
+        {productosVisibles.map((producto) => (
+          <TarjetaProductoApi
+            key={producto.id}
+            producto={producto}
+            nombreProveedor={nombreProveedor(producto.proveedorId)}
+            esFavorito={favoritos.includes(producto.id)}
+            onFavorito={onFavorito}
+            onAgregarAlCarrito={onAgregarAlCarrito}
+          ></TarjetaProductoApi>
+        ))}
+        </section>
+
+        {/* La paginación solo se muestra si hay más de una página */}
+        {totalPaginas > 1 && (
+          <Paginacion pagina={pagina} totalPaginas={totalPaginas} onCambiarPagina={cambiarPagina}></Paginacion>
+        )}
+      </div>
     </div>
     </main>
     <Footer></Footer>

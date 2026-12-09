@@ -1,44 +1,143 @@
-// RESUMEN: banner principal de la página de inicio (texto a la izquierda, foto a la derecha).
-import "../estilos/estilos.css"
-import "../Header/header.css"
+// RESUMEN: carrusel del Home (Figma "Carrusel - desktop" + portadas "0. home productos / suscripción / productores").
+// Tiene 3 diapositivas (Productos, Suscripción y Productores), cada una con su color, texto, botón y foto.
+// Se cambia de diapositiva con las flechas o con los puntos. Usa solo useState (no cambia sola).
+import { useState } from "react"
 import { Link } from "react-router"
-// Vite convierte la foto en una dirección (texto) que podemos usar en src.
-import fotoBanner from "../../assets/productos/banner.jpg"
+import fotoProductos from "../../assets/carrusel/foto-productos.png"
+import fotoSuscripcion from "../../assets/carrusel/foto-suscripcion.png"
+import fotoProductores from "../../assets/carrusel/foto-productores.png"
+import dibujoBotella from "../../assets/carrusel/dibujo-botella.svg"
+import dibujoCopa from "../../assets/carrusel/dibujo-copa.svg"
+import iconoChevron from "../../assets/iconos/chevron-derecha-crema.svg"
+import iconoFlechaIzquierda from "../../assets/iconos/flecha-circulo-izquierda.svg"
+import iconoFlechaDerecha from "../../assets/iconos/flecha-circulo-derecha.svg"
+import "../estilos/estilos.css"
+import "./carrusel.css"
 
-
+// Los datos de cada diapositiva. Para agregar una, basta con sumarla a esta lista.
+// clase = la clase CSS que le da el color de fondo (ver carrusel.css).
+// rotacion = cuántos grados se gira la foto redonda, igual que en el Figma (0 = no se gira).
+const diapositivas = [
+    {
+        clase: "carrusel-productos",
+        eyebrow: "Productos",
+        titulo: "Productos artesanales que vale la pena descubrir",
+        descripcion: "Sabores de productores locales, seleccionados para llegar directo a tu mesa",
+        boton: "Ver más",
+        enlace: "/catalogo",
+        foto: fotoProductos,
+        rotacion: 0,
+    },
+    {
+        clase: "carrusel-suscripcion",
+        eyebrow: "Suscripción",
+        titulo: "Que nunca falte una buena sobremesa.",
+        descripcion: "Cada mes, una nueva selección de sabores para descubrir, disfrutar y compartir.",
+        boton: "Conoce la suscripción",
+        enlace: "/suscripcion",
+        foto: fotoSuscripcion,
+        rotacion: -37.28,
+    },
+    {
+        clase: "carrusel-productores",
+        eyebrow: "Productores",
+        titulo: "Lo bueno nace de nuestra tierra.",
+        descripcion: "Descubre las personas, los oficios y las historias detrás de cada sabor.",
+        boton: "Conoce a los productores",
+        enlace: "/productores",
+        foto: fotoProductores,
+        rotacion: 77.56,
+    },
+]
 
 function Carrusel(){
+    // Cuál diapositiva se ve: 0 = la primera, 1 = la segunda, 2 = la tercera.
+    const [actual, setActual] = useState(0)
+
+    // La diapositiva que se está viendo (sacada de la lista por su posición).
+    const diapositiva = diapositivas[actual]
+
+    // Flecha izquierda: va a la anterior. Si estamos en la primera, salta a la última.
+    function irAnterior() {
+        if (actual === 0) {
+            setActual(diapositivas.length - 1)
+        } else {
+            setActual(actual - 1)
+        }
+    }
+
+    // Flecha derecha: va a la siguiente. Si estamos en la última, vuelve a la primera.
+    function irSiguiente() {
+        if (actual === diapositivas.length - 1) {
+            setActual(0)
+        } else {
+            setActual(actual + 1)
+        }
+    }
+
     return(
-<section className="hero">
-      <div className="contenedor hero-interior">
-        <div className="hero-texto">
-          <p className="texto-eyebrow">Productos</p>
-          <h1>Productos artesanales que vale la pena descubrir</h1>
-          <p className="hero-descripcion">Sabores de productores locales, seleccionados para llegar directo a tu mesa.</p>
-          <Link to="/catalogo" className="boton boton-primario boton-lg">Ver productos</Link>
+        // La clase cambia el color de fondo según la diapositiva. Ej: "carrusel carrusel-suscripcion"
+        <section className={"carrusel " + diapositiva.clase} aria-label="Destacados de La Sobremesa">
+      <div className="contenedor carrusel-interior">
+        {/* aria-live="polite": al cambiar de diapositiva, el lector de pantalla lee el texto nuevo */}
+        <div aria-live="polite">
+          <p className="carrusel-eyebrow">{diapositiva.eyebrow}</p>
+          <h1>{diapositiva.titulo}</h1>
+          <p className="carrusel-descripcion">{diapositiva.descripcion}</p>
+          <Link to={diapositiva.enlace} className="carrusel-boton">
+            {diapositiva.boton}
+            <img src={iconoChevron} alt="" />
+          </Link>
 
           <div className="carrusel-controles">
-            <button type="button" className="boton boton-secundario boton-icono boton-sm" aria-label="Anterior">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <button type="button" className="carrusel-flecha" aria-label="Diapositiva anterior" onClick={irAnterior}>
+              <img src={iconoFlechaIzquierda} alt="" />
             </button>
-            <div className="carrusel-puntos" aria-hidden="true">
-              <span></span><span className="activo"></span><span></span>
+            <div className="carrusel-puntos">
+              {/* Un punto por diapositiva. "indice" es su posición: 0, 1 o 2.
+                  El punto de la diapositiva actual lleva la clase "activo" (es más largo). */}
+              {diapositivas.map((item, indice) => (
+                <button
+                  key={item.clase}
+                  type="button"
+                  className={indice === actual ? "carrusel-punto activo" : "carrusel-punto"}
+                  aria-label={"Ir a la diapositiva " + (indice + 1)}
+                  aria-current={indice === actual}
+                  onClick={() => setActual(indice)}
+                ></button>
+              ))}
             </div>
-            <button type="button" className="boton boton-secundario boton-icono boton-sm" aria-label="Siguiente">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <button type="button" className="carrusel-flecha" aria-label="Diapositiva siguiente" onClick={irSiguiente}>
+              <img src={iconoFlechaDerecha} alt="" />
             </button>
-            <span className="carrusel-contador">2 / 3</span>
+            {/* actual + 1 porque para las personas la primera es la "1", no la "0" */}
+            <span className="carrusel-contador">{actual + 1} / {diapositivas.length}</span>
           </div>
         </div>
 
-        <Link to="/catalogo" className="imagen-placeholder hero-imagen">
-          {/* alt: describe la foto para quien usa lector de pantalla o si la imagen no carga */}
-          <img src={fotoBanner} alt="Mesa con quesos, frutillas, naranjas, kiwi y conservas artesanales" />
-          <span className="hero-etiqueta">Lácteos, aceites y conservas</span>
-        </Link>
+        {/* key={actual}: al cambiar de diapositiva, React crea la caja de la foto de nuevo.
+            Sin esto, mientras carga la foto nueva se vería un instante la anterior (girada). */}
+        <div className="carrusel-foto" key={actual}>
+          {/* La de "Productos" (rotacion 0) es una píldora con dibujos encima.
+              Las otras dos son fotos redondas, giradas como en el Figma. */}
+          {diapositiva.rotacion === 0 ? (
+            <>
+              <img src={diapositiva.foto} alt="" className="carrusel-foto-pildora" />
+              <img src={dibujoBotella} alt="" className="carrusel-dibujo-botella" />
+              <img src={dibujoCopa} alt="" className="carrusel-dibujo-copa" />
+            </>
+          ) : (
+            // style={{ transform: ... }}: el giro es distinto en cada foto, por eso va aquí y no en el CSS.
+            <img
+              src={diapositiva.foto}
+              alt=""
+              className="carrusel-foto-circulo"
+              style={{ transform: "rotate(" + diapositiva.rotacion + "deg)" }}
+            />
+          )}
+        </div>
       </div>
     </section>
-
     )
 }
 

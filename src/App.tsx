@@ -1,3 +1,7 @@
+// RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito, pedidos,
+// usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
+// También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡.
+import { useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
 import type { Pedido, Producto } from "./datos/carrito"
@@ -28,6 +32,9 @@ import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
 import { Encabezado } from "./components/Header/header"
+import { ModalFavorito } from "./components/cuenta/modal_favorito"
+import { ModalAcceso } from "./components/cuenta/modal_acceso"
+import type { Pantalla } from "./components/cuenta/modal_acceso"
 
 
 
@@ -63,6 +70,18 @@ function App() {
   // El borrador de la suscripción: lo que va eligiendo en los pasos Personaliza → Entregas → Pago.
   // Vive aquí (y no en cada paso) para que los 3 pasos lo compartan y no se pierda al avanzar o volver.
   const [borrador, setBorrador] = useEstadoGuardado<BorradorSuscripcion>("sobremesa-suscripcion-borrador", borradorVacio)
+
+  // Los productos favoritos: una lista de ids. Ej: [3, 8]
+  // Se guardan en el navegador porque la API todavía no tiene favoritos por usuario (ver datos/favoritos.ts).
+  const [favoritos, setFavoritos] = useEstadoGuardado<number[]>("sobremesa-favoritos", [])
+
+  // true = se ve el modal "Inicia sesión para guardar tus favoritos".
+  const [modalFavorito, setModalFavorito] = useState(false)
+  // Qué pantalla del modal de acceso mostrar ("ingresar" o "crear"). null = el modal está cerrado.
+  const [pantallaAcceso, setPantallaAcceso] = useState<Pantalla | null>(null)
+  // El producto que quiso marcar como favorito antes de iniciar sesión (0 = ninguno).
+  // Cuando inicia sesión, lo agregamos solo, para que no tenga que apretar el ♡ otra vez.
+  const [favoritoPendiente, setFavoritoPendiente] = useState(0)
 
   // Dirección guardada para el paso Entregas: la de su última compra ("" si nunca ha comprado).
   let direccionGuardada = ""
@@ -106,6 +125,47 @@ function App() {
     setProductos([])
   }
 
+  // Se llama al apretar el ♡ de una tarjeta de producto.
+  // Sin sesión: abre el modal que pide iniciar sesión. Con sesión: lo marca o lo desmarca.
+  function marcarFavorito(idProducto: number) {
+    if (usuario === null) {
+      setFavoritoPendiente(idProducto)
+      setModalFavorito(true)
+      return
+    }
+    if (favoritos.includes(idProducto)) {
+      // Ya era favorito: lo sacamos de la lista.
+      setFavoritos(favoritos.filter((id) => id !== idProducto))
+    } else {
+      setFavoritos([...favoritos, idProducto])
+    }
+  }
+
+  // En el modal de favoritos eligió "Iniciar sesión" o "Crear cuenta":
+  // cerramos ese modal y abrimos el de acceso en la pantalla elegida.
+  function elegirAcceso(pantalla: Pantalla) {
+    setModalFavorito(false)
+    setPantallaAcceso(pantalla)
+  }
+
+  // Inició sesión (o creó su cuenta) desde el modal de acceso que abrió el ♡.
+  function sesionDesdeFavorito(nuevoUsuario: Usuario) {
+    setUsuario(nuevoUsuario)
+    setPantallaAcceso(null)
+    // Si había un producto esperando, lo agregamos a favoritos (si no estaba ya).
+    if (favoritoPendiente !== 0 && !favoritos.includes(favoritoPendiente)) {
+      setFavoritos([...favoritos, favoritoPendiente])
+    }
+    setFavoritoPendiente(0)
+  }
+
+  // Cierra cualquiera de los dos modales sin iniciar sesión: el producto deja de estar esperando.
+  function cerrarModalesFavorito() {
+    setModalFavorito(false)
+    setPantallaAcceso(null)
+    setFavoritoPendiente(0)
+  }
+
   // Se llama al apretar "Cerrar sesión" en Mi cuenta o en el panel de administración.
   function cerrarSesion() {
     setUsuario(null)
@@ -120,12 +180,16 @@ function App() {
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
         Todas las rutas van en UN solo <Routes>, con nombres en minúscula. */}
     <Routes>
-      <Route path="/" element={<HomePage onAgregarAlCarrito={agregarAlCarrito}></HomePage>} />
-      <Route path="/catalogo" element={<PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito}></PaginaCatalogo>} />
+      <Route path="/" element={<HomePage></HomePage>} />
+      <Route path="/catalogo" element={
+        <PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito}></PaginaCatalogo>
+      } />
       {/* ":id" es una parte variable: /producto/1, /producto/2... La página la lee con useParams */}
       <Route path="/producto/:id" element={<PaginaProducto onAgregarAlCarrito={agregarAlCarrito}></PaginaProducto>} />
       <Route path="/productores" element={<PaginaProductores></PaginaProductores>} />
-      <Route path="/productores/:id" element={<PaginaProductor onAgregarAlCarrito={agregarAlCarrito}></PaginaProductor>} />
+      <Route path="/productores/:id" element={
+        <PaginaProductor onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito}></PaginaProductor>
+      } />
       {/* Página pública para ver las categorías (crearlas se hace en /admin/categorias) */}
       <Route path="/categorias" element={<PaginaCategorias></PaginaCategorias>} />
       {/* Panel de administración: solo para usuarios con rol ADMIN (se ingresa desde Mi cuenta).
@@ -198,6 +262,19 @@ function App() {
           si ninguna de las rutas de arriba coincide. Muestra la página 404. */}
       <Route path="*" element={<PaginaNoEncontrada></PaginaNoEncontrada>} />
     </Routes>
+
+    {/* Modal "Inicia sesión para guardar tus favoritos": solo existe mientras está abierto */}
+    {modalFavorito && (
+      <ModalFavorito onCerrar={cerrarModalesFavorito} onElegirAcceso={elegirAcceso}></ModalFavorito>
+    )}
+    {/* Modal de acceso que se abre desde el de favoritos (el del ícono de usuario vive en el header) */}
+    {pantallaAcceso !== null && (
+      <ModalAcceso
+        pantallaInicial={pantallaAcceso}
+        onCerrar={cerrarModalesFavorito}
+        onSesionIniciada={sesionDesdeFavorito}
+      ></ModalAcceso>
+    )}
     </>
   )
 }

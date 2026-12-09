@@ -1,0 +1,80 @@
+/* RESUMEN: estilos de los "esqueletos": cuadros grises con la forma del contenido
+   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando" y "2.0 Productos: cargando"). */
+
+/* Cualquier pieza gris del esqueleto. La animación "latido" la hace parpadear suave. */
+.esqueleto {
+  display: block;
+  background-color: var(--color-esqueleto);
+  border-radius: var(--radius-md);
+  animation: latido 1.4s ease-in-out infinite;
+}
+
+/* @keyframes define la animación: la opacidad baja a 0.5 en la mitad y vuelve a 1 */
+@keyframes latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Si la persona pidió "reducir movimiento" en su computador, no animamos */
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
+
+/* Líneas de texto falsas: alto fijo y el ancho lo pone cada uso */
+.esqueleto-linea {
+  height: 12px;
+}
+
+.esqueleto-titulo {
+  width: 276px;
+  max-width: 100%;
+  height: 20px;
+  margin-bottom: var(--space-5);
+}
+
+/* Tarjeta vacía con el mismo borde que las de verdad, pero más claro */
+.esqueleto-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-borde-suave);
+  border-radius: var(--radius-xl);
+}
+
+.esqueleto-foto-producto {
+  height: 160px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+
+.esqueleto-foto-categoria {
+  height: 100px;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+
+/* Productor: círculo a la izquierda y líneas a la derecha */
+.esqueleto-productor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 20px;
+  border: var(--border-width) solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+}
+
+.esqueleto-avatar {
+  flex-shrink: 0;
+  width: 55px;
+  height: 55px;
+  border-radius: var(--radius-full);
+}
+
+.esqueleto-lineas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-grow: 1;
+}
