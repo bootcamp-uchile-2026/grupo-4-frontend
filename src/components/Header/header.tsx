@@ -1,10 +1,14 @@
 // RESUMEN: barra de navegación de arriba. Se dibuja UNA sola vez, en App.tsx, para todas las páginas.
 // Si el usuario es ADMIN, agrega el menú desplegable "Administrar" con los 4 CRUD.
 // Si nadie ha iniciado sesión, el ícono de usuario abre el modal "Iniciar sesión / Crear cuenta".
+// El 🛒 muestra cuántas unidades hay en el carrito y abre su previsualización (Figma Flujo 5).
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ModalAcceso } from "../cuenta/modal_acceso"
+import { PrevisualizacionCarrito } from "../carrito/previsualizacion_carrito"
 import type { Usuario } from "../../datos/usuario"
+import type { Producto } from "../../datos/carrito"
+import iconoCarrito from "../../assets/iconos/carrito.svg"
 import "./header.css"
 import "../estilos/estilos.css"
 
@@ -19,18 +23,27 @@ const opcionesAdmin = [
 type EncabezadoProps = {
     usuario: Usuario | null                         // quien inició sesión (null = nadie)
     onSesionIniciada: (usuario: Usuario) => void    // le entrega a App el usuario que ingresó
+    productosCarrito: Producto[]                    // lo que hay en el carrito (para el número y la previsualización)
 }
 
-function Encabezado({ usuario, onSesionIniciada }: EncabezadoProps){
+function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoProps){
     // true = el menú desplegable está abierto.
     const [menuAbierto, setMenuAbierto] = useState(false)
     // true = el modal de acceso está abierto.
     const [modalAbierto, setModalAbierto] = useState(false)
+    // true = la previsualización del carrito está abierta.
+    const [carritoAbierto, setCarritoAbierto] = useState(false)
     // useNavigate permite cambiar de página desde el código (sin que el usuario haga clic en un Link).
     const navegar = useNavigate()
 
     // Solo los ADMIN ven el menú "Administrar".
     const esAdmin = usuario !== null && usuario.rol === "ADMIN"
+
+    // Cuántas unidades hay en el carrito: sumamos la cantidad de cada producto.
+    let unidadesCarrito = 0
+    for (const producto of productosCarrito) {
+        unidadesCarrito = unidadesCarrito + producto.cantidad
+    }
 
     // Cuando inicia sesión desde el modal: avisamos a App, cerramos el modal y vamos a "Mi cuenta".
     function sesionLista(nuevoUsuario: Usuario) {
@@ -94,11 +107,27 @@ function Encabezado({ usuario, onSesionIniciada }: EncabezadoProps){
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
               </button>
             )}
-            <Link to="/carrito" className="boton boton-terciario boton-icono boton-sm" aria-label="Carrito">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            </Link>
+            {/* 🛒 Abre la previsualización del carrito (ya no lleva directo a /carrito) */}
+            <button
+              type="button"
+              className="boton boton-terciario boton-icono boton-sm boton-carrito-header"
+              aria-label={"Carrito: " + unidadesCarrito + (unidadesCarrito === 1 ? " producto" : " productos")}
+              onClick={() => setCarritoAbierto(true)}
+            >
+              <img src={iconoCarrito} alt="" />
+              {/* El número naranjo solo aparece si hay algo en el carrito */}
+              {unidadesCarrito > 0 && <span className="contador-carrito" aria-hidden="true">{unidadesCarrito}</span>}
+            </button>
           </div>
         </div>
+
+        {/* La previsualización del carrito solo existe mientras está abierta */}
+        {carritoAbierto && (
+          <PrevisualizacionCarrito
+            productos={productosCarrito}
+            onCerrar={() => setCarritoAbierto(false)}
+          ></PrevisualizacionCarrito>
+        )}
 
         {/* El modal solo existe mientras está abierto */}
         {modalAbierto && (

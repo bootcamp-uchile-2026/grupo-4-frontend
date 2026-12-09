@@ -20,10 +20,11 @@ import "../components/productores/productores.css"
 type PaginaProductorProps = {
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App; se la pasamos a cada tarjeta de producto
     favoritos: number[]                   // viene de App: ids de los productos favoritos
+    enCarrito: number[]                   // viene de App: ids de los productos que ya están en el carrito
     onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡ de una tarjeta
 }
 
-function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito }: PaginaProductorProps) {
+function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }: PaginaProductorProps) {
     // "id" sale de la ruta "/productores/:id" definida en App.tsx (llega como texto, ej: "2").
     const { id } = useParams()
 
@@ -125,6 +126,7 @@ function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito }: PaginaPr
                   producto={producto}
                   nombreProveedor={productor.nombre}
                   esFavorito={favoritos.includes(producto.id)}
+                  enCarrito={enCarrito.includes(producto.id)}
                   onFavorito={onFavorito}
                   onAgregarAlCarrito={onAgregarAlCarrito}
                 ></TarjetaProductoApi>

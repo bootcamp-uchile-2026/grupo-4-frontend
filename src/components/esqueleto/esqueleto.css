@@ -1,5 +1,5 @@
 /* RESUMEN: estilos de los "esqueletos": cuadros grises con la forma del contenido
-   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando" y "2.0 Productos: cargando"). */
+   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando", "2.0 Productos: cargando" y "4.0 Ficha de producto: cargando"). */
 
 /* Cualquier pieza gris del esqueleto. La animación "latido" la hace parpadear suave. */
 .esqueleto {
@@ -77,4 +77,60 @@
   flex-direction: column;
   gap: var(--space-2);
   flex-grow: 1;
+}
+
+/* ---- Ficha de producto (Figma "4.0") ---- */
+.esqueleto-miga {
+  width: 260px;
+  margin-block: var(--space-5);
+}
+
+/* Dos columnas, igual que la ficha de verdad */
+.esqueleto-ficha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-7);
+  margin-bottom: var(--space-7);
+}
+
+.esqueleto-foto-ficha {
+  height: 384px;
+  border-radius: 4px;
+}
+
+.esqueleto-miniaturas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: var(--space-3);
+}
+
+.esqueleto-miniatura {
+  height: 80px;
+  border-radius: 4px;
+}
+
+.esqueleto-ficha .esqueleto-lineas {
+  gap: var(--space-4);
+}
+
+.esqueleto-titulo-ficha {
+  width: 70%;
+  height: 40px;
+}
+
+.esqueleto-boton-ficha {
+  height: 52px;
+  border-radius: var(--radius-lg);
+}
+
+.esqueleto-caja-ficha {
+  height: 150px;
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 900px) {
+  .esqueleto-ficha {
+    grid-template-columns: 1fr;
+  }
 }

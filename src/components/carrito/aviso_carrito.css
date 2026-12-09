@@ -1,0 +1,82 @@
+/* RESUMEN: estilos del aviso "Agregado al carrito" (Figma "Aviso producto agregado").
+   En computador va arriba a la derecha, bajo el header; en celular, abajo y a lo ancho. */
+
+.aviso-carrito {
+  position: fixed;          /* "fijo": queda en el mismo lugar de la pantalla aunque bajemos */
+  top: 96px;
+  right: max(var(--space-5), calc((100vw - 1120px) / 2));  /* alineado con el borde del contenido */
+  z-index: 50;              /* encima de la página */
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-fondo-campo);
+  box-shadow: 0 8px 24px rgba(66, 36, 8, 0.12);
+}
+
+.aviso-carrito-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.aviso-carrito-titulo {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  color: var(--color-texto-primario);
+}
+
+.aviso-carrito-detalle {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+/* Botón con borde verde "Ver carrito" */
+.aviso-carrito-boton {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--color-accion-primaria);
+  border-radius: var(--radius-lg);
+  color: var(--color-accion-primaria);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.aviso-carrito-boton:hover {
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* X para cerrar: 44px para que sea fácil apretarla */
+.aviso-carrito-cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: calc(var(--space-3) * -1);   /* el área de clic crece sin agrandar el aviso */
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* En celular: abajo, de lado a lado */
+@media (max-width: 600px) {
+  .aviso-carrito {
+    top: auto;
+    bottom: var(--space-4);
+    right: var(--space-4);
+    left: var(--space-4);
+  }
+
+  .aviso-carrito-texto {
+    flex-grow: 1;
+    min-width: 0;
+  }
+}

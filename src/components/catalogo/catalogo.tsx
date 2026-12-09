@@ -1,6 +1,7 @@
 // RESUMEN: piezas del catálogo según el Figma "2. Productos: todos":
 // - CabeceraCatalogo: la barra de arriba ("11 productos" y el selector "Ordenar").
 // - TarjetaProductoApi: la tarjeta de cada producto (foto, nombre, productor, estrellas, precio, ♡ y 🛒).
+//   El 🛒 agrega 1 unidad sin cambiar de página y se ve relleno si el producto ya está en el carrito (Flujo 5).
 // No piden nada a la API: solo muestran lo que les pasa la página.
 import { fotoPrincipal } from "../../datos/api"      // dirección completa de la foto principal
 import type { ProductoApi } from "../../datos/api"  // forma de un producto de la API
@@ -10,6 +11,7 @@ import { Link } from "react-router"
 import { Estrellas } from "./estrellas"
 import iconoCorazon from "../../assets/iconos/corazon.svg"
 import iconoCarrito from "../../assets/iconos/carrito.svg"
+import iconoCarritoLleno from "../../assets/iconos/carrito-lleno.svg"
 import "../estilosPLP/estilosPLP.css"
 import "./tarjeta_producto.css"
 import { formatoPrecio } from "../carrito/formato_precio"  // convierte 5000 en "$5.000"
@@ -52,12 +54,13 @@ type TarjetaProductoApiProps = {
     producto: ProductoApi      // el producto (de la API) que muestra esta tarjeta
     nombreProveedor: string    // el nombre de quien lo hace, ej: "Mermeladas del Valle"
     esFavorito: boolean        // true = el ♡ sale marcado
+    enCarrito: boolean         // true = ya está en el carrito: el 🛒 sale relleno
     onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App: se llama al apretar el 🛒
 }
 
 // Tarjeta de un producto que viene de la API (Figma "Card productos desktop").
-function TarjetaProductoApi({ producto, nombreProveedor, esFavorito, onFavorito, onAgregarAlCarrito }: TarjetaProductoApiProps) {
+function TarjetaProductoApi({ producto, nombreProveedor, esFavorito, enCarrito, onFavorito, onAgregarAlCarrito }: TarjetaProductoApiProps) {
     // La foto principal del producto ("" si todavía no tiene fotos).
     const foto = fotoPrincipal(producto)
     // Si tiene descuento (mayor a 0) se cobra el precio rebajado; si no, el normal.
@@ -93,15 +96,16 @@ function TarjetaProductoApi({ producto, nombreProveedor, esFavorito, onFavorito,
                         >
                             <img src={iconoCorazon} alt="" />
                         </button>
-                        {/* 🛒 Carrito: primero se agrega 1 unidad y luego el Link nos lleva a /carrito */}
-                        <Link
-                            to="/carrito"
+                        {/* 🛒 Carrito: agrega 1 unidad y nos quedamos en la página (App muestra el aviso).
+                            Si ya está en el carrito, el ícono sale relleno; apretarlo suma 1 más. */}
+                        <button
+                            type="button"
                             className="boton-accion-tarjeta"
-                            aria-label={"Agregar " + producto.nombre + " al carrito"}
+                            aria-label={(enCarrito ? "Agregar otra unidad de " : "Agregar ") + producto.nombre + " al carrito"}
                             onClick={() => onAgregarAlCarrito(producto, nombreProveedor, 1)}
                         >
-                            <img src={iconoCarrito} alt="" />
-                        </Link>
+                            <img src={enCarrito ? iconoCarritoLleno : iconoCarrito} alt="" />
+                        </button>
                     </div>
                 </div>
             </div>

@@ -1,5 +1,5 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
-// las direcciones (URL), la forma de los datos (tipos) y la función iniciarSesion.
+// las direcciones (URL), la forma de los datos (tipos, incluidos el stock y las reseñas) y la función iniciarSesion.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 
 import type { Usuario } from "./usuario"
@@ -55,6 +55,31 @@ const URL_CATEGORIAS = "http://13.184.190.150:3000/categorias"
 type CategoriaApi = {
     id: number
     nombre: string
+}
+
+// Dirección del stock. Se pide de a UN producto: URL_STOCK + "/" + id. Ej: ".../stock/2"
+// (la API no tiene una lista con el stock de todos).
+const URL_STOCK = "http://13.184.190.150:3000/stock"
+
+// Forma del stock de un producto que devuelve la API (copiada de Swagger).
+type StockApi = {
+    id: number
+    productoId: number
+    cantidad: number       // unidades disponibles (0 = sin stock)
+    stockMinimo: number
+}
+
+// Dirección de las reseñas (trae TODAS; en la ficha filtramos las del producto).
+const URL_RESENAS = "http://13.184.190.150:3000/resenas"
+
+// Forma de cada reseña que devuelve la API (copiada de Swagger).
+type ResenaApi = {
+    id: number
+    clienteId: number
+    productoId: number
+    titulo: string
+    detalle: string
+    estrellas: number      // de 1 a 5
 }
 
 // Direcciones para el login y para los usuarios (esta última solo la puede usar un ADMIN).
@@ -265,5 +290,5 @@ async function pedirRecuperacionPassword(email: string) {
     }
 }
 
-export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, UsuarioApi, RolApi}
-export {URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, ResenaApi, UsuarioApi, RolApi}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_RESENAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
