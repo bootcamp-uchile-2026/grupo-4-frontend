@@ -1,0 +1,311 @@
+/* RESUMEN: estilos del modal de acceso (Iniciar sesión, Crear cuenta, Recuperar contraseña)
+   y de la tarjeta AccesoCuenta que lo abre. Medidas y colores sacados del UI KIT en Figma
+   (componentes "Modal", "Input texto", "Contraseña" y "Divisor con texto"). */
+
+/* Colores del Figma que solo usa el modal */
+.modal-acceso {
+  --modal-fondo: #fffefd;          /* color/beige/50 */
+  --modal-texto-titulo: #422307;   /* text/primary */
+  --modal-texto-secundario: #684f39; /* text/secondary */
+  --modal-borde: #e4e3d5;          /* border/subtle */
+  --modal-error: #c83c3c;          /* feedback/error/default */
+}
+
+/* ---------- La ventana ---------- */
+.modal-acceso {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  margin: auto;          /* centrado: el reset de estilos.css le quita el margin automático del navegador */
+  padding: 0;            /* el relleno va en .modal-acceso-interior (ver clicEnDialogo en el .tsx) */
+  border: none;
+  border-radius: 16px;
+  overflow-y: auto;      /* si no cabe en la pantalla (ej: Crear cuenta), se baja con la rueda */
+  background-color: var(--modal-fondo);
+  color: var(--modal-texto-titulo);
+  box-shadow: 0 8px 12px rgba(66, 36, 8, 0.12);
+}
+
+/* ::backdrop = el fondo oscuro que el navegador pone detrás del modal */
+.modal-acceso::backdrop {
+  background-color: rgba(31, 20, 8, 0.5);
+}
+
+/* Mientras el modal está abierto, la página de atrás no se mueve con la rueda del mouse */
+body:has(.modal-acceso[open]) {
+  overflow: hidden;
+}
+
+.modal-acceso-interior {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);   /* 24px entre bloques */
+  padding: var(--space-6);   /* 32px */
+}
+
+/* ---------- Encabezado: título + X ---------- */
+.modal-acceso-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.modal-acceso-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.modal-acceso-titulo {
+  margin: 0;
+  font-size: var(--font-size-xl);   /* Heading/m: 24px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  color: var(--modal-texto-titulo);
+}
+
+.modal-acceso-descripcion {
+  margin: 0;
+  font-size: var(--font-size-sm);   /* Body/m: 14px */
+  line-height: 20px;
+  color: var(--modal-texto-secundario);
+}
+
+/* La X: el ícono mide 24px, pero el área de clic es de 44px (más fácil de apretar) */
+.boton-cerrar-modal {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--alto-boton-m);
+  height: var(--alto-boton-m);
+  margin: -10px -10px 0 0;   /* lo corremos para que el ícono quede alineado con el borde del texto */
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+.boton-cerrar-modal:hover { background-color: var(--color-fondo-resaltes); }
+.boton-cerrar-modal:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- Pestañas Iniciar sesión | Crear cuenta ---------- */
+.pestanas-acceso {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--modal-borde);
+}
+
+.pestana-acceso {
+  min-height: var(--alto-boton-m);
+  margin-bottom: -1px;   /* la raya verde tapa la línea gris de abajo */
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--modal-texto-secundario);
+  cursor: pointer;
+}
+.pestana-acceso:hover { color: var(--color-texto-marca); }
+.pestana-acceso.activa {
+  color: var(--color-texto-marca);
+  border-bottom-color: var(--color-texto-marca);
+}
+.pestana-acceso:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* ---------- Botones de redes sociales y divisor ---------- */
+.botones-sociales-modal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.modal-acceso .boton-social-modal {
+  --boton-alto: 48px;
+}
+
+/* Figma: "Divisor con texto" (línea — texto — línea) */
+.divisor-texto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-xs);   /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--modal-texto-secundario);
+}
+.divisor-texto::before,
+.divisor-texto::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--modal-borde);
+}
+
+/* ---------- Formularios ---------- */
+.formulario-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);   /* 16px entre campos */
+}
+
+/* Nombre y Apellido en la misma fila */
+.fila-campos-modal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+/* min-width: 0 deja que cada columna se achique; sin esto el input empuja y se sale del modal */
+.fila-campos-modal > * {
+  min-width: 0;
+}
+
+/* Un campo: etiqueta + caja + (error) */
+.campo-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);   /* 8px */
+}
+
+.campo-modal label {
+  font-size: var(--font-size-sm);   /* Label/s: 14px */
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--modal-texto-secundario);
+}
+
+/* La caja con el borde. El <input> va adentro sin borde, así el ojo queda dentro de la caja. */
+.campo-modal-caja {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-4);   /* 16px a los lados */
+  background-color: var(--modal-fondo);
+  border: 1px solid var(--modal-borde);
+  border-radius: 4px;
+}
+
+/* :focus-within = "algo de adentro tiene el foco": marcamos la caja completa */
+.campo-modal-caja:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.campo-modal-caja input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;   /* sin esto, el input no se achica y empuja el ojo afuera */
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;   /* el foco ya lo muestra la caja */
+  font: inherit;
+  font-size: var(--font-size-sm);   /* Body/m: 14px */
+  line-height: 20px;
+  color: var(--modal-texto-titulo);
+}
+.campo-modal-caja input::placeholder {
+  color: var(--modal-texto-secundario);
+}
+
+/* Estado de error: etiqueta, borde y mensaje en rojo */
+.campo-modal.con-error label { color: var(--modal-error); }
+.campo-modal.con-error .campo-modal-caja { border-color: var(--modal-error); }
+
+.campo-modal-error {
+  margin: 0;
+  font-size: var(--font-size-xs);   /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--modal-error);
+}
+
+/* Botón del ojo (mostrar / ocultar contraseña) */
+.boton-ver-contrasena {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.boton-ver-contrasena:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+/* Links del modal: "¿Olvidaste tu contraseña?", "Volver a iniciar sesión"... */
+.modal-acceso .enlace-modal {
+  align-self: flex-start;
+  min-height: auto;   /* .enlace-texto pide 44px; aquí van pegados al formulario */
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+}
+.modal-acceso .enlace-centrado { align-self: center; }
+
+/* Botón principal del modal: 52px de alto y texto de 18px (Figma: Button L) */
+.modal-acceso .boton-modal {
+  --boton-alto: 52px;
+  --boton-padding-x: var(--space-5);
+  --boton-font-size: 1.125rem;   /* 18px */
+}
+
+/* Error general (ej: email o contraseña incorrectos, el servidor no responde) */
+.mensaje-error-modal {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: 4px;
+  background-color: rgba(200, 60, 60, 0.08);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--modal-error);
+}
+
+/* Aviso informativo (redes sociales, "te enviamos un nuevo link") */
+.aviso-modal {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--modal-texto-secundario);
+  text-align: center;
+}
+
+.texto-legal-modal {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--modal-texto-secundario);
+  text-align: center;
+}
+
+/* ---------- Tarjeta AccesoCuenta (la que abre el modal desde las páginas) ---------- */
+.tarjeta-acceso {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+}
+.tarjeta-acceso h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.tarjeta-acceso-botones {
+  display: flex;
+  gap: var(--space-3);
+}

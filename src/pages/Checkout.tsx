@@ -28,6 +28,16 @@ function CheckoutPage({ productos, usuario, onCuentaCreada, onCompraFinalizada }
     // "cuenta" = mostrar el formulario de crear cuenta (empieza así).
     // "invitado" = mostrar el formulario para comprar sin cuenta.
     const [opcion, setOpcion] = useState("cuenta")
+    // Cuántas veces apretó la tarjeta "Iniciar sesión". Sirve para abrir el modal SOLO al apretarla
+    // (no apenas entra a la página) y para que se abra de nuevo si la aprieta otra vez.
+    const [vecesElegidaCuenta, setVecesElegidaCuenta] = useState(0)
+
+    function elegirOpcion(nueva: string) {
+        setOpcion(nueva)
+        if (nueva === "cuenta") {
+            setVecesElegidaCuenta(vecesElegidaCuenta + 1)
+        }
+    }
 
     return(
         <>
@@ -50,11 +60,11 @@ function CheckoutPage({ productos, usuario, onCuentaCreada, onCompraFinalizada }
             {/* CASO B: no tiene cuenta → elige entre crear cuenta o comprar como invitado */}
             {!usuario && (
               <>
-                <OpcionesAcceso opcionElegida={opcion} onElegir={setOpcion}></OpcionesAcceso>
+                <OpcionesAcceso opcionElegida={opcion} onElegir={elegirOpcion}></OpcionesAcceso>
 
                 {/* Al ingresar (o crear la cuenta), App guarda el usuario y esta página pasa al CASO A.
-                    La tarjeta dice "Iniciar sesión", por eso parte en ese formulario. */}
-                {opcion === "cuenta" && <AccesoCuenta titulo="Crear cuenta" modoInicial="ingresar" onCuentaCreada={onCuentaCreada}></AccesoCuenta>}
+                    Al apretar la tarjeta "Iniciar sesión" se abre el modal (key cambia → la tarjeta se reinicia). */}
+                {opcion === "cuenta" && <AccesoCuenta key={vecesElegidaCuenta} titulo="Ingresa para seguir con tu compra" modoInicial="ingresar" abrirAlInicio={vecesElegidaCuenta > 0} onCuentaCreada={onCuentaCreada}></AccesoCuenta>}
                 {opcion === "invitado" && <FormularioCompra productos={productos} usuario={null} onCompraFinalizada={onCompraFinalizada}></FormularioCompra>}
               </>
             )}

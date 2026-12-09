@@ -192,9 +192,12 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                   Si no hay nada que mostrar, la caja queda vacía y el CSS la oculta. */}
               <div id={ID_PASO} className="paso-suscripcion">
                 {planElegido && !usuario && (
+                  // key: si elige otro plan, la tarjeta se "reinicia" y el modal vuelve a abrirse solo
                   <AccesoCuenta
+                    key={planElegido.id}
                     titulo={"Crea tu cuenta para suscribirte al plan " + planElegido.nombre}
                     modoInicial="crear"
+                    abrirAlInicio={true}
                     onCuentaCreada={cuentaLista}
                   ></AccesoCuenta>
                 )}

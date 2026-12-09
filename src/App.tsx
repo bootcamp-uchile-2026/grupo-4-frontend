@@ -114,8 +114,8 @@ function App() {
   return (
     <>
     {/* El header se dibuja UNA vez, aquí, para todas las páginas (las páginas ya no lo traen).
-        Como App conoce al usuario, le avisa al header si es ADMIN para mostrar "Administrar". */}
-    <Encabezado esAdmin={usuario !== null && usuario.rol === "ADMIN"}></Encabezado>
+        Le pasamos el usuario (para "Administrar" y el ícono de cuenta) y setUsuario (para el modal de acceso). */}
+    <Encabezado usuario={usuario} onSesionIniciada={setUsuario}></Encabezado>
 
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
         Todas las rutas van en UN solo <Routes>, con nombres en minúscula. */}
