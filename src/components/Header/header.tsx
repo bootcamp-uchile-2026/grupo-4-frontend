@@ -1,10 +1,13 @@
 // RESUMEN: barra de navegación de arriba. Se dibuja UNA sola vez, en App.tsx, para todas las páginas.
 // Si el usuario es ADMIN, agrega el menú desplegable "Administrar" con los 4 CRUD.
-// Si nadie ha iniciado sesión, el ícono de usuario abre el modal "Iniciar sesión / Crear cuenta".
+// Si nadie ha iniciado sesión, el ícono de usuario abre primero el modal chico
+// "Inicia sesión en La Sobremesa" (Figma 8.0) y desde ahí el de "Iniciar sesión / Crear cuenta".
 // El 🛒 muestra cuántas unidades hay en el carrito y abre su previsualización (Figma Flujo 5).
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ModalAcceso } from "../cuenta/modal_acceso"
+import type { Pantalla } from "../cuenta/modal_acceso"
+import { ModalPedirSesion } from "../cuenta/modal_pedir_sesion"
 import { PrevisualizacionCarrito } from "../carrito/previsualizacion_carrito"
 import type { Usuario } from "../../datos/usuario"
 import type { Producto } from "../../datos/carrito"
@@ -29,8 +32,10 @@ type EncabezadoProps = {
 function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoProps){
     // true = el menú desplegable está abierto.
     const [menuAbierto, setMenuAbierto] = useState(false)
-    // true = el modal de acceso está abierto.
-    const [modalAbierto, setModalAbierto] = useState(false)
+    // true = se ve el modal chico "Inicia sesión en La Sobremesa" (Figma 8.0).
+    const [pidiendoSesion, setPidiendoSesion] = useState(false)
+    // Qué pantalla del modal de acceso mostrar ("ingresar" o "crear"). null = está cerrado.
+    const [pantallaAcceso, setPantallaAcceso] = useState<Pantalla | null>(null)
     // true = la previsualización del carrito está abierta.
     const [carritoAbierto, setCarritoAbierto] = useState(false)
     // useNavigate permite cambiar de página desde el código (sin que el usuario haga clic en un Link).
@@ -45,10 +50,16 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
         unidadesCarrito = unidadesCarrito + producto.cantidad
     }
 
+    // En el modal chico eligió "Iniciar sesión" o "Crear cuenta": lo cerramos y abrimos el de acceso.
+    function elegirAcceso(pantalla: Pantalla) {
+        setPidiendoSesion(false)
+        setPantallaAcceso(pantalla)
+    }
+
     // Cuando inicia sesión desde el modal: avisamos a App, cerramos el modal y vamos a "Mi cuenta".
     function sesionLista(nuevoUsuario: Usuario) {
         onSesionIniciada(nuevoUsuario)
-        setModalAbierto(false)
+        setPantallaAcceso(null)
         navegar("/cuenta")
     }
 
@@ -103,7 +114,7 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
               </Link>
             ) : (
-              <button type="button" className="boton boton-terciario boton-icono boton-sm" aria-label="Iniciar sesión" onClick={() => setModalAbierto(true)}>
+              <button type="button" className="boton boton-terciario boton-icono boton-sm" aria-label="Iniciar sesión" onClick={() => setPidiendoSesion(true)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
               </button>
             )}
@@ -129,11 +140,20 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
           ></PrevisualizacionCarrito>
         )}
 
-        {/* El modal solo existe mientras está abierto */}
-        {modalAbierto && (
+        {/* Los modales solo existen mientras están abiertos.
+            1) Modal chico (Figma 8.0) → 2) modal de acceso en la pantalla elegida. */}
+        {pidiendoSesion && (
+          <ModalPedirSesion
+            titulo="Inicia sesión en La Sobremesa"
+            descripcion="Accede a tus pedidos, favoritos y suscripción desde Mi cuenta."
+            onCerrar={() => setPidiendoSesion(false)}
+            onElegirAcceso={elegirAcceso}
+          ></ModalPedirSesion>
+        )}
+        {pantallaAcceso !== null && (
           <ModalAcceso
-            pantallaInicial="ingresar"
-            onCerrar={() => setModalAbierto(false)}
+            pantallaInicial={pantallaAcceso}
+            onCerrar={() => setPantallaAcceso(null)}
             onSesionIniciada={sesionLista}
           ></ModalAcceso>
         )}

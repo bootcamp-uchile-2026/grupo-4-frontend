@@ -1,5 +1,5 @@
 // RESUMEN: modal (ventana encima de la página) para Iniciar sesión, Crear cuenta,
-// Recuperar contraseña y "Revisa tu correo" (Figma: componente "Modal" del UI KIT).
+// Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.6).
 // Lo abren el ícono de usuario del header y la tarjeta AccesoCuenta (Checkout, Suscripción y Mi cuenta).
 import { useEffect, useRef, useState } from "react"
 import { pedirRecuperacionPassword } from "../../datos/api"
@@ -8,6 +8,8 @@ import { IniciarSesion } from "./iniciar_sesion"
 import { CrearCuenta } from "./crear_cuenta"
 import { RecuperarPassword } from "./recuperar_password"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
+import iconoFacebook from "../../assets/iconos/facebook-social.svg"
+import iconoCorreoEnviado from "../../assets/iconos/correo-enviado.svg"
 import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
@@ -15,10 +17,11 @@ import "./modal_acceso.css"
 type Pantalla = "ingresar" | "crear" | "recuperar" | "enviado"
 
 // Título y descripción de cada pantalla. Así el JSX de abajo queda más corto.
+// Los textos son los del Figma.
 const textos = {
-    ingresar: { titulo: "Inicia sesión", descripcion: "Ingresa para ver tus pedidos, tu suscripción y comprar más rápido." },
-    crear: { titulo: "Crea tu cuenta", descripcion: "Es gratis y te toma menos de un minuto." },
-    recuperar: { titulo: "Recupera tu contraseña", descripcion: "Escribe tu email y te enviaremos un link para crear una contraseña nueva." },
+    ingresar: { titulo: "Te damos la bienvenida", descripcion: "Ingresa para ver tus pedidos y tu suscripción." },
+    crear: { titulo: "Crea tu cuenta", descripcion: "Guarda tus datos para comprar más rápido y seguir tus pedidos y tu suscripción." },
+    recuperar: { titulo: "Recuperar contraseña", descripcion: "Ingresa el email de tu cuenta y te enviaremos un link para crear una nueva contraseña." },
     enviado: { titulo: "Revisa tu correo", descripcion: "" },   // esta descripción se arma abajo con el email
 }
 
@@ -80,7 +83,7 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
     const titulo = textos[pantalla].titulo
     let descripcion = textos[pantalla].descripcion
     if (pantalla === "enviado") {
-        descripcion = "Te enviamos un link a " + emailRecuperacion + " para crear una contraseña nueva. Si no lo ves, revisa tu carpeta de spam."
+        descripcion = "Te enviamos un link a " + emailRecuperacion + " para crear una nueva contraseña. Si no lo ves en unos minutos, revisa tu carpeta de spam."
     }
     // Las pestañas y los botones sociales solo van en "Iniciar sesión" y "Crear cuenta".
     const conPestanas = pantalla === "ingresar" || pantalla === "crear"
@@ -107,8 +110,10 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
             </div>
 
             {conPestanas && (
-              <>
-                {/* Pestañas para cambiar entre los dos formularios.
+              // En el Figma, pestañas, botones sociales, divisor y formulario van más juntos (16px):
+              // por eso los agrupamos en "modal-acceso-contenido".
+              <div className="modal-acceso-contenido">
+                {/* Pestañas tipo "píldora" para cambiar entre los dos formularios (Figma: "Tabs de acceso desktop").
                     role="tablist"/"tab" y aria-selected: el lector de pantalla las anuncia como pestañas. */}
                 <div className="pestanas-acceso" role="tablist" aria-label="Tipo de acceso">
                   <button type="button" role="tab" aria-selected={pantalla === "ingresar"}
@@ -119,26 +124,31 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
                     onClick={() => irA("crear")}>Crear cuenta</button>
                 </div>
 
+                {/* Figma: "Botón social", uno debajo del otro. En el diseño la "G" es una letra naranja, no una imagen. */}
                 <div className="botones-sociales-modal">
-                  <button type="button" className="boton boton-secundario boton-bloque boton-social-modal"
-                    onClick={() => avisarRedSocial("Google")}>Google</button>
-                  <button type="button" className="boton boton-secundario boton-bloque boton-social-modal"
-                    onClick={() => avisarRedSocial("Facebook")}>Facebook</button>
+                  <button type="button" className="boton-social" onClick={() => avisarRedSocial("Google")}>
+                    <span className="letra-google" aria-hidden="true">G</span>
+                    Continuar con Google
+                  </button>
+                  <button type="button" className="boton-social" onClick={() => avisarRedSocial("Facebook")}>
+                    <img src={iconoFacebook} alt="" width="20" height="20" />
+                    Continuar con Facebook
+                  </button>
                 </div>
                 {/* role="status": el lector de pantalla lee el aviso cuando aparece */}
                 {aviso && <p className="aviso-modal" role="status">{aviso}</p>}
 
                 {/* Figma: "Divisor con texto" */}
                 <div className="divisor-texto"><span>O con email</span></div>
-              </>
-            )}
 
-            {/* La pantalla del medio cambia según "pantalla" */}
-            {pantalla === "ingresar" && (
-              <IniciarSesion onSesionIniciada={onSesionIniciada} onOlvidePassword={() => irA("recuperar")}></IniciarSesion>
-            )}
-            {pantalla === "crear" && (
-              <CrearCuenta onCuentaCreada={onSesionIniciada} onIrAIniciarSesion={() => irA("ingresar")}></CrearCuenta>
+                {/* El formulario cambia según la pestaña elegida */}
+                {pantalla === "ingresar" && (
+                  <IniciarSesion onSesionIniciada={onSesionIniciada} onOlvidePassword={() => irA("recuperar")}></IniciarSesion>
+                )}
+                {pantalla === "crear" && (
+                  <CrearCuenta onCuentaCreada={onSesionIniciada}></CrearCuenta>
+                )}
+              </div>
             )}
             {pantalla === "recuperar" && (
               <RecuperarPassword
@@ -147,16 +157,19 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
               ></RecuperarPassword>
             )}
             {pantalla === "enviado" && (
-              <div className="formulario-modal">
+              <>
+                {/* Círculo verde claro con el sobre (Figma: ícono "mail-check"). Es decorativo: alt="" */}
+                <div className="icono-correo-enviado">
+                  <img src={iconoCorreoEnviado} alt="" width="32" height="32" />
+                </div>
                 <button type="button" className="boton boton-primario boton-bloque boton-modal" onClick={() => irA("ingresar")}>
                   Volver a iniciar sesión
                 </button>
-                <p className="texto-legal-modal">
-                  ¿No te llegó?{" "}
-                  <button type="button" className="enlace-texto boton-como-enlace enlace-modal" onClick={reenviarLink}>Reenviar link</button>
-                </p>
+                <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-centrado" onClick={reenviarLink}>
+                  ¿No te llegó? Reenviar link
+                </button>
                 {aviso && <p className="aviso-modal" role="status">{aviso}</p>}
-              </div>
+              </>
             )}
           </div>
         </dialog>

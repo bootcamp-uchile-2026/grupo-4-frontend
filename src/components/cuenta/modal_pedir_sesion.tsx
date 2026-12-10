@@ -1,19 +1,25 @@
-// RESUMEN: modal "Inicia sesión para guardar tus favoritos" (Figma "2.1 Productos: favorito sin sesión").
-// Aparece cuando alguien SIN sesión aprieta el ♡ de un producto.
-// Sus dos botones le avisan a App qué pantalla del modal de acceso abrir: "ingresar" o "crear".
+// RESUMEN: modal chico que pide iniciar sesión, con [Iniciar sesión] y "¿No tienes cuenta? Crear cuenta".
+// Se usa en dos lugares, cada uno con su título y descripción:
+//  - App: al apretar el ♡ sin sesión (Figma "2.1 Productos: favorito sin sesión").
+//  - Header: al apretar el ícono de usuario sin sesión (Figma "8.0 Inicio: acceso a Mi cuenta sin sesión").
+// Sus dos botones avisan qué pantalla del modal de acceso abrir: "ingresar" o "crear".
 // Reutiliza los estilos del modal de acceso (modal_acceso.css).
-import { useEffect, useRef } from "react"
+import { useEffect, useId, useRef } from "react"
 import type { Pantalla } from "./modal_acceso"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
-type ModalFavoritoProps = {
+type ModalPedirSesionProps = {
+    titulo: string                               // ej: "Inicia sesión en La Sobremesa"
+    descripcion: string                          // texto chico debajo del título
     onCerrar: () => void                         // se llama con la X, la tecla Esc o al hacer clic afuera
     onElegirAcceso: (pantalla: Pantalla) => void // "ingresar" o "crear": App abre el modal de acceso
 }
 
-function ModalFavorito({ onCerrar, onElegirAcceso }: ModalFavoritoProps) {
+function ModalPedirSesion({ titulo, descripcion, onCerrar, onElegirAcceso }: ModalPedirSesionProps) {
+    // useId crea un id único: así el título no choca si hay dos de estos modales en la página.
+    const idTitulo = useId()
     // useRef nos da acceso directo al <dialog> del HTML para poder llamar a showModal().
     const refDialogo = useRef<HTMLDialogElement>(null)
 
@@ -38,7 +44,7 @@ function ModalFavorito({ onCerrar, onElegirAcceso }: ModalFavoritoProps) {
         <dialog
             ref={refDialogo}
             className="modal-acceso"
-            aria-labelledby="modal-favorito-titulo"
+            aria-labelledby={idTitulo}
             // onClose: el navegador lo llama al apretar Esc.
             onClose={onCerrar}
             onClick={clicEnDialogo}
@@ -46,15 +52,13 @@ function ModalFavorito({ onCerrar, onElegirAcceso }: ModalFavoritoProps) {
           <div className="modal-acceso-interior">
             {/* Encabezado: título + botón cerrar (X) */}
             <div className="modal-acceso-encabezado">
-              <h2 id="modal-favorito-titulo" className="modal-acceso-titulo">Inicia sesión para guardar tus favoritos</h2>
+              <h2 id={idTitulo} className="modal-acceso-titulo">{titulo}</h2>
               <button type="button" className="boton-cerrar-modal" aria-label="Cerrar" onClick={onCerrar}>
                 <img src={iconoCerrar} alt="" width="24" height="24" />
               </button>
             </div>
 
-            <p className="modal-acceso-descripcion">
-              Guarda los productos que te gustan y encuéntralos cuando quieras en Mi cuenta.
-            </p>
+            <p className="modal-acceso-descripcion">{descripcion}</p>
 
             <button type="button" className="boton boton-primario boton-bloque boton-modal" onClick={() => onElegirAcceso("ingresar")}>
               Iniciar sesión
@@ -69,4 +73,4 @@ function ModalFavorito({ onCerrar, onElegirAcceso }: ModalFavoritoProps) {
     )
 }
 
-export {ModalFavorito}
+export {ModalPedirSesion}
