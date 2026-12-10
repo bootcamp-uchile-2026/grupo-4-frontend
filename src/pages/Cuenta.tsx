@@ -45,8 +45,8 @@ function CuentaPage({ usuario, pedidos, suscripcion, onCuentaCreada, onCerrarSes
         <>
 
         <main className="contenedor contenedor-perfil">
-          {/* esAdmin: true solo si el rol del usuario es ADMIN */}
-          <MenuLateral paginaActual="resumen" esAdmin={usuario.rol === "ADMIN"} onCerrarSesion={onCerrarSesion}></MenuLateral>
+          {/* El menú recibe el usuario: muestra su nombre y email, y si es ADMIN, el enlace al panel */}
+          <MenuLateral paginaActual="resumen" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
 
           <section className="panel-contenido">
             <h1>Hola, {usuario.nombre}</h1>

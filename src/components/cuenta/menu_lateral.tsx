@@ -1,8 +1,10 @@
 // RESUMEN: menú de la izquierda en "Mi cuenta" (Figma: "Menú Mi cuenta desktop").
-// Marca en verde la página en que está el usuario y, si es ADMIN, agrega "Panel de administración".
+// Arriba saluda al usuario ("Hola, Camila" + su email). Marca en verde la página en que está
+// el usuario y, si es ADMIN, agrega "Panel de administración".
 import { Link } from "react-router"
 import "../estilos/estilos.css"
 import "./cuenta.css"
+import type { Usuario } from "../../datos/usuario"
 // Íconos descargados del Figma
 import iconoResumen from "../../assets/iconos/resumen.svg"
 import iconoPedidos from "../../assets/iconos/pedidos.svg"
@@ -22,7 +24,7 @@ const opciones = [
     { icono: iconoPedidos, texto: "Mis pedidos", enlace: "#mis-pedidos", pagina: "" },
     { icono: iconoSuscripcion, texto: "Mi suscripción", enlace: "/cuenta/suscripcion", pagina: "suscripcion" },
     { icono: iconoMisDatos, texto: "Mis datos", enlace: "#mis-datos", pagina: "" },
-    { icono: iconoFavoritos, texto: "Favoritos", enlace: "#favoritos", pagina: "" },
+    { icono: iconoFavoritos, texto: "Favoritos", enlace: "/cuenta/favoritos", pagina: "favoritos" },
 ]
 
 // Dibuja un ícono que toma el color del texto que lo rodea.
@@ -42,14 +44,22 @@ function IconoMenu({ icono }: { icono: string }) {
 }
 
 type MenuLateralProps = {
-    paginaActual: string        // "resumen" o "suscripcion": cuál opción marcar como activa
-    esAdmin: boolean            // true = mostrar el enlace al panel de administración
+    paginaActual: string        // "resumen", "suscripcion" o "favoritos": cuál opción marcar como activa
+    usuario: Usuario            // quien inició sesión: para el saludo y para saber si es ADMIN
     onCerrarSesion: () => void  // se llama al apretar "Cerrar sesión"
 }
 
-function MenuLateral({ paginaActual, esAdmin, onCerrarSesion }: MenuLateralProps) {
+function MenuLateral({ paginaActual, usuario, onCerrarSesion }: MenuLateralProps) {
+    // true solo si el rol del usuario es ADMIN (para mostrar el enlace al panel).
+    const esAdmin = usuario.rol === "ADMIN"
+
     return(
     <aside className="menu-lateral">
+      {/* Saludo de arriba del menú (Figma: "Hola, Camila" y debajo el email) */}
+      <div className="saludo-menu-lateral">
+        <p className="saludo-nombre">Hola, {usuario.nombre}</p>
+        <p className="saludo-email">{usuario.email}</p>
+      </div>
       <nav className="lista-menu-lateral" aria-label="Mi cuenta">
         {opciones.map((opcion) => {
             const esActiva = opcion.pagina !== "" && opcion.pagina === paginaActual
