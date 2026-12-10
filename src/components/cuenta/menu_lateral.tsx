@@ -23,7 +23,7 @@ const opciones = [
     { icono: iconoResumen, texto: "Resumen", enlace: "/cuenta", pagina: "resumen" },
     { icono: iconoPedidos, texto: "Mis pedidos", enlace: "#mis-pedidos", pagina: "" },
     { icono: iconoSuscripcion, texto: "Mi suscripción", enlace: "/cuenta/suscripcion", pagina: "suscripcion" },
-    { icono: iconoMisDatos, texto: "Mis datos", enlace: "#mis-datos", pagina: "" },
+    { icono: iconoMisDatos, texto: "Mis datos", enlace: "/cuenta/mis-datos", pagina: "datos" },
     { icono: iconoFavoritos, texto: "Favoritos", enlace: "/cuenta/favoritos", pagina: "favoritos" },
 ]
 
@@ -44,7 +44,7 @@ function IconoMenu({ icono }: { icono: string }) {
 }
 
 type MenuLateralProps = {
-    paginaActual: string        // "resumen", "suscripcion" o "favoritos": cuál opción marcar como activa
+    paginaActual: string        // "resumen", "suscripcion", "datos" o "favoritos": cuál opción marcar como activa
     usuario: Usuario            // quien inició sesión: para el saludo y para saber si es ADMIN
     onCerrarSesion: () => void  // se llama al apretar "Cerrar sesión"
 }

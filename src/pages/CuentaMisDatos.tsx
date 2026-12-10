@@ -1,0 +1,207 @@
+// RESUMEN: página "Mi cuenta → Mis datos" (/cuenta/mis-datos), según el Figma "C6. Mi cuenta: Mis datos".
+// Pide a la API los datos de quien inició sesión (GET /usuarios/me) y muestra Nombre, Email y Teléfono.
+// "Editar datos" abre un formulario para cambiar nombre, apellido y teléfono, y "Cambiar contraseña"
+// otro para la contraseña; los dos guardan con PATCH /usuarios/me.
+// Mientras carga muestra un esqueleto (Figma "C6.0"). Sin sesión muestra el ingreso.
+// El Figma también tiene RUT, foto de perfil, direcciones y métodos de pago, pero la API todavía
+// no los tiene, así que NO los mostramos (no inventamos datos).
+
+// useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
+import { useEffect, useState } from "react"
+import { MenuLateral } from "../components/cuenta/menu_lateral"         // menú de la izquierda
+import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"       // "Crear cuenta" o "Iniciar sesión"
+import { EditarDatos } from "../components/cuenta/editar_datos"         // formulario "Editar datos"
+import { CambiarContrasena } from "../components/cuenta/cambiar_contrasena" // formulario "Cambiar contraseña"
+import { Footer } from "../components/footer/footer"                     // pie de página
+import "../components/cuenta/cuenta.css"
+import "../components/esqueleto/esqueleto.css"
+import iconoEditar from "../assets/iconos/editar.svg"
+import { pedirMiPerfil, MENSAJE_SESION_EXPIRADA } from "../datos/api"
+import type { UsuarioApi } from "../datos/api"
+import { formatoTelefono } from "../datos/mis_datos"
+import type { Usuario } from "../datos/usuario"
+
+type CuentaMisDatosProps = {
+    usuario: Usuario | null                          // null = nadie ha iniciado sesión
+    onCuentaCreada: (usuario: Usuario) => void       // guarda el usuario en App al ingresar
+    onActualizarUsuario: (usuario: Usuario) => void  // guarda en App el nombre nuevo (para el saludo)
+    onCerrarSesion: () => void
+}
+
+function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrarSesion }: CuentaMisDatosProps) {
+    // Los datos que llegan de la API (null = todavía no llegan).
+    const [perfil, setPerfil] = useState<UsuarioApi | null>(null)
+    // Mensaje si la API falla ("" = sin error).
+    const [error, setError] = useState("")
+    // Qué formulario está abierto: "" = ninguno, "datos" = Editar datos, "contrasena" = Cambiar contraseña.
+    const [formulario, setFormulario] = useState("")
+    // Mensaje verde después de guardar ("" = ninguno).
+    const [aviso, setAviso] = useState("")
+
+    // El token de quien inició sesión ("" si nadie).
+    const token = usuario ? usuario.token : ""
+
+    // Pedimos los datos al abrir la página. [token] al final: si cambia (ej: vuelve a iniciar sesión),
+    // los pedimos de nuevo.
+    useEffect(() => {
+        // Sin sesión no hay nada que pedir.
+        if (token === "") {
+            return
+        }
+        async function cargarPerfil() {
+            try {
+                const datos = await pedirMiPerfil(token)
+                setPerfil(datos)
+                setError("")
+            } catch (error) {
+                console.error("Error:", error)
+                setError(error instanceof Error ? error.message : "No pudimos cargar tus datos.")
+            }
+        }
+        cargarPerfil()
+    }, [token])
+
+    // Sin sesión: en vez de los datos mostramos el ingreso (igual que "Mi cuenta").
+    if (!usuario) {
+        return (
+            <>
+            <main className="contenedor contenedor-principal-centrado">
+              <AccesoCuenta titulo="Inicia sesión para ver tus datos" modoInicial="ingresar" onCuentaCreada={onCuentaCreada}></AccesoCuenta>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
+    // Cargando = todavía no llegan los datos y tampoco hubo error.
+    const cargando = perfil === null && error === ""
+
+    // Se llama cuando "Editar datos" guardó bien: mostramos los datos nuevos y avisamos.
+    function datosGuardados(perfilNuevo: UsuarioApi) {
+        setPerfil(perfilNuevo)
+        setFormulario("")
+        setAviso("Tus datos se guardaron.")
+        // También los guardamos en App, así el saludo "Hola, ..." muestra el nombre nuevo.
+        // "...usuario" copia todo (email, rol, token) y cambiamos solo nombre y apellido.
+        if (usuario) {
+            onActualizarUsuario({ ...usuario, nombre: perfilNuevo.nombre, apellido: perfilNuevo.apellido })
+        }
+    }
+
+    // Se llama cuando "Cambiar contraseña" guardó bien.
+    function contrasenaCambiada() {
+        setFormulario("")
+        setAviso("Tu contraseña se cambió. Úsala la próxima vez que inicies sesión.")
+    }
+
+    // Abre un formulario (y borra el aviso anterior).
+    function abrirFormulario(cual: string) {
+        setFormulario(cual)
+        setAviso("")
+    }
+
+    return (
+        <>
+        <main className="contenedor contenedor-perfil">
+          <MenuLateral paginaActual="datos" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
+
+          <section className="panel-contenido panel-mis-datos">
+            <h1>Mis datos</h1>
+
+            {/* role="status": el lector de pantalla lee el aviso apenas aparece */}
+            {aviso !== "" && <p className="aviso-accion" role="status">{aviso}</p>}
+
+            {/* 1) Cargando: tarjeta gris (Figma "C6.0") */}
+            {cargando && (
+              <div className="seccion-mis-datos" aria-busy="true" aria-label="Cargando tus datos">
+                <span className="esqueleto esqueleto-linea" style={{ width: "140px" }}></span>
+                <div className="tarjeta-mis-datos grilla-datos-personales">
+                  <span className="esqueleto esqueleto-dato"></span>
+                  <span className="esqueleto esqueleto-dato"></span>
+                  <span className="esqueleto esqueleto-dato"></span>
+                </div>
+              </div>
+            )}
+
+            {/* 2) La sesión venció: ofrecemos volver a iniciar sesión.
+                   onCerrarSesion borra el usuario y esta página pasa a mostrar el ingreso. */}
+            {error === MENSAJE_SESION_EXPIRADA && (
+              <div className="tarjeta-mis-datos aviso-sesion">
+                <p>{error}</p>
+                <button type="button" className="boton boton-primario" onClick={onCerrarSesion}>
+                  Iniciar sesión de nuevo
+                </button>
+              </div>
+            )}
+
+            {/* 3) Otro error de la API */}
+            {error !== "" && error !== MENSAJE_SESION_EXPIRADA && (
+              <p className="texto-muted">{error}</p>
+            )}
+
+            {/* 4) Los datos */}
+            {perfil && (
+              <>
+                <div className="seccion-mis-datos">
+                  <h2 className="titulo-seccion-mis-datos">Datos personales</h2>
+
+                  {/* Con el formulario abierto, reemplaza a la tarjeta de datos */}
+                  {formulario === "datos" ? (
+                    <EditarDatos
+                      perfil={perfil}
+                      token={token}
+                      onGuardado={datosGuardados}
+                      onCancelar={() => setFormulario("")}
+                    ></EditarDatos>
+                  ) : (
+                    <>
+                      <dl className="tarjeta-mis-datos grilla-datos-personales">
+                        <div className="dato-personal">
+                          <dt>Nombre</dt>
+                          <dd>{perfil.nombre} {perfil.apellido}</dd>
+                        </div>
+                        <div className="dato-personal">
+                          <dt>Email</dt>
+                          <dd>{perfil.email}</dd>
+                        </div>
+                        <div className="dato-personal">
+                          <dt>Teléfono</dt>
+                          {/* El teléfono puede venir vacío (null) */}
+                          <dd>{perfil.telefono ? formatoTelefono(perfil.telefono) : "Sin teléfono"}</dd>
+                        </div>
+                      </dl>
+                      <button type="button" className="boton boton-secundario boton-mis-datos" onClick={() => abrirFormulario("datos")}>
+                        <img src={iconoEditar} alt="" />
+                        Editar datos
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Contraseña: separada con una línea arriba (como en el Figma) */}
+                <div className="seccion-mis-datos seccion-contrasena">
+                  {formulario === "contrasena" ? (
+                    <>
+                      <h2 className="titulo-seccion-mis-datos">Cambiar contraseña</h2>
+                      <CambiarContrasena
+                        token={token}
+                        onCambiada={contrasenaCambiada}
+                        onCancelar={() => setFormulario("")}
+                      ></CambiarContrasena>
+                    </>
+                  ) : (
+                    <button type="button" className="boton boton-secundario boton-mis-datos" onClick={() => abrirFormulario("contrasena")}>
+                      Cambiar contraseña
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+        </main>
+        <Footer></Footer>
+        </>
+    )
+}
+
+export { CuentaMisDatos }

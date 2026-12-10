@@ -499,3 +499,125 @@
     width: 100%;
   }
 }
+
+/* =========================================================
+   MIS DATOS (/cuenta/mis-datos) — Figma "C6. Mi cuenta: Mis datos"
+   ========================================================= */
+
+/* Las secciones van una debajo de otra, separadas 32px */
+.panel-mis-datos {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.panel-mis-datos h1 {
+  margin-bottom: 0;
+  color: var(--color-texto-primario);
+}
+
+/* Cada sección: título + tarjeta + botón, separados 16px */
+.seccion-mis-datos {
+  display: grid;
+  justify-items: start;   /* los botones no se estiran a todo el ancho */
+  gap: var(--space-4);
+}
+
+/* "Datos personales": 16px seminegrita café claro */
+.titulo-seccion-mis-datos {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-secundario);
+}
+
+/* Tarjeta blanca con borde (la de los datos y la de los formularios) */
+.tarjeta-mis-datos {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Grilla de datos: dos columnas (Nombre | Email, Teléfono abajo) */
+.grilla-datos-personales {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px var(--space-5);
+}
+
+/* Cada dato: etiqueta chica arriba y valor grande abajo */
+.dato-personal dt {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-terciario);
+}
+
+.dato-personal dd {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+  overflow-wrap: anywhere;   /* un email largo baja de línea en vez de salirse */
+}
+
+/* Botones "Editar datos" y "Cambiar contraseña": 44px de alto, esquinas de 12px, texto de 16px */
+.boton-mis-datos {
+  --boton-alto: var(--alto-boton-m);
+  --boton-padding-x: 20px;
+  --boton-font-size: var(--font-size-md);
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.boton-mis-datos img {
+  width: 20px;
+  height: 20px;
+}
+
+/* La contraseña va separada con una línea arriba */
+.seccion-contrasena {
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* Formularios (Editar datos y Cambiar contraseña).
+   --modal-error: el rojo de los errores (los campos vienen del modal de acceso). */
+.formulario-mis-datos {
+  --modal-error: #c83c3c;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.grilla-formulario-mis-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.botones-mis-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Esqueleto: tres bloques grises del alto de un dato */
+.esqueleto-dato {
+  height: 44px;
+}
+
+/* La sesión venció */
+.aviso-sesion {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+/* En pantallas chicas, todo en una sola columna */
+@media (max-width: 600px) {
+  .grilla-datos-personales,
+  .grilla-formulario-mis-datos {
+    grid-template-columns: 1fr;
+  }
+}

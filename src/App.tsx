@@ -18,6 +18,7 @@ import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { CuentaFavoritos } from "./pages/CuentaFavoritos"
+import { CuentaMisDatos } from "./pages/CuentaMisDatos"
 import { HomePage } from "./pages/Home"
 import { PaginaProducto } from "./pages/PDP"
 import { PaginaProductor } from "./pages/Productor"
@@ -305,6 +306,15 @@ function App() {
           onCerrarSesion={cerrarSesion}
           onCambiarSuscripcion={setSuscripcion}
         ></CuentaSuscripcion>
+      } />
+      {/* Mi cuenta → Mis datos (Figma C6): ver y editar nombre, apellido, teléfono y contraseña */}
+      <Route path="/cuenta/mis-datos" element={
+        <CuentaMisDatos
+          usuario={usuario}
+          onCuentaCreada={setUsuario}
+          onActualizarUsuario={setUsuario}
+          onCerrarSesion={cerrarSesion}
+        ></CuentaMisDatos>
       } />
       {/* Mi cuenta → Favoritos (Figma C7): la lista de productos marcados con ♡ */}
       <Route path="/cuenta/favoritos" element={
