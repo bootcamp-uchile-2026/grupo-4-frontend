@@ -1,16 +1,17 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
-// las direcciones (URL), la forma de los datos (tipos, incluidos el stock y las reseñas) y la función iniciarSesion.
+// las direcciones (URL), la forma de los datos (tipos, incluido el stock) y la función iniciarSesion.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
+// Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
 import type { Usuario } from "./usuario"
 
-// Dirección base de la API. Las fotos vienen con ruta relativa ("/uploads/...")
+// Dirección base de la API (sin "/api": esa es solo la página de Swagger). Las fotos vienen con ruta relativa ("/uploads/...")
 // y hay que pegarle esto adelante para que el navegador las encuentre.
-const URL_BASE = "http://13.184.190.150:3000"
+const URL_BASE = "https://13-184-190-150.sslip.io"
 
 // Direcciones de la API. Sin filtros = traen TODOS.
-const URL_PRODUCTOS = "http://13.184.190.150:3000/productos"
-const URL_PROVEEDORES = "http://13.184.190.150:3000/proveedores"
+const URL_PRODUCTOS = URL_BASE + "/productos"
+const URL_PROVEEDORES = URL_BASE + "/proveedores"
 
 // Forma de cada imagen de un producto (copiada de Swagger).
 type ImagenApi = {
@@ -49,7 +50,7 @@ type ProveedorApi = {
 }
 
 // Dirección de la API de categorías (sirve para pedir la lista y para crear una nueva).
-const URL_CATEGORIAS = "http://13.184.190.150:3000/categorias"
+const URL_CATEGORIAS = URL_BASE + "/categorias"
 
 // Forma de cada categoría que devuelve la API (copiada de Swagger).
 type CategoriaApi = {
@@ -59,7 +60,7 @@ type CategoriaApi = {
 
 // Dirección del stock. Se pide de a UN producto: URL_STOCK + "/" + id. Ej: ".../stock/2"
 // (la API no tiene una lista con el stock de todos).
-const URL_STOCK = "http://13.184.190.150:3000/stock"
+const URL_STOCK = URL_BASE + "/stock"
 
 // Forma del stock de un producto que devuelve la API (copiada de Swagger).
 type StockApi = {
@@ -69,24 +70,11 @@ type StockApi = {
     stockMinimo: number
 }
 
-// Dirección de las reseñas (trae TODAS; en la ficha filtramos las del producto).
-const URL_RESENAS = "http://13.184.190.150:3000/resenas"
-
-// Forma de cada reseña que devuelve la API (copiada de Swagger).
-type ResenaApi = {
-    id: number
-    clienteId: number
-    productoId: number
-    titulo: string
-    detalle: string
-    estrellas: number      // de 1 a 5
-}
-
 // Direcciones para el login y para los usuarios (esta última solo la puede usar un ADMIN).
-const URL_LOGIN = "http://13.184.190.150:3000/autenticacion/login"
-const URL_USUARIOS = "http://13.184.190.150:3000/usuarios"
+const URL_LOGIN = URL_BASE + "/autenticacion/login"
+const URL_USUARIOS = URL_BASE + "/usuarios"
 // Lista de roles que existen (solo la puede pedir un ADMIN).
-const URL_ROLES = "http://13.184.190.150:3000/roles"
+const URL_ROLES = URL_BASE + "/roles"
 
 // Forma de cada rol que devuelve GET /roles. Ej: { id: 2, nombre: "ADMIN" }
 type RolApi = {
@@ -187,10 +175,10 @@ async function reemplazarImagen(url: string, item: ProductoApi | ProveedorApi, f
 }
 
 // Direcciones para crear una cuenta y para pedir "mis datos" (de quien inició sesión).
-const URL_REGISTRO = "http://13.184.190.150:3000/registro"
-const URL_MI_PERFIL = "http://13.184.190.150:3000/usuarios/me"
+const URL_REGISTRO = URL_BASE + "/registro"
+const URL_MI_PERFIL = URL_BASE + "/usuarios/me"
 // Dirección para pedir el link de "Recuperar contraseña" (la API lo manda por correo).
-const URL_RECUPERAR_PASSWORD = "http://13.184.190.150:3000/recuperacion-password"
+const URL_RECUPERAR_PASSWORD = URL_BASE + "/recuperacion-password"
 
 // Cuánto esperamos a la API antes de rendirnos: 30000 milisegundos = 30 segundos.
 const TIEMPO_MAXIMO = 30000
@@ -294,5 +282,5 @@ async function pedirRecuperacionPassword(email: string) {
     }
 }
 
-export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, ResenaApi, UsuarioApi, RolApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_RESENAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}

@@ -1,6 +1,6 @@
 // RESUMEN: parte de arriba de la ficha de producto según el Figma "4. Ficha de producto":
-// a la izquierda la foto grande y sus miniaturas; a la derecha productor, ♡, nombre, estrellas
-// con cantidad de reseñas, precio con etiqueta de conservación, cantidad + "Agregar al carrito",
+// a la izquierda la foto grande y sus miniaturas; a la derecha productor, ♡, nombre
+// (sin estrellas ni reseñas por ahora), precio con etiqueta de conservación, cantidad + "Agregar al carrito",
 // descripción, fecha de vencimiento y el acordeón (Ingredientes, Conservación, Productor).
 // "Agregar al carrito" agrega sin cambiar de página (Flujo 5).
 // No pide nada a la API: muestra lo que le pasa la página.
@@ -9,7 +9,6 @@ import "../estilos/estilos.css"
 import { useState } from "react"
 import { Link } from "react-router"
 import { formatoPrecio } from "../carrito/formato_precio"
-import { Estrellas } from "../catalogo/estrellas"
 import { AcordeonProducto } from "../ficha_producto/acordeon_producto"
 import { URL_BASE } from "../../datos/api"
 import type { ProductoApi, ProveedorApi } from "../../datos/api"
@@ -24,14 +23,12 @@ import iconoCarritoBlanco from "../../assets/iconos/carrito-blanco.svg"
 type GaleriaImagenesProps = {
     producto: ProductoApi                 // el producto (de la API) que muestra la página
     productor: ProveedorApi | null        // su productor completo (null si no llegó)
-    valoracion: number                    // promedio de estrellas de sus reseñas (0 si no tiene)
-    cantidadResenas: number               // cuántas reseñas tiene
     esFavorito: boolean                   // true = el ♡ sale marcado
     onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App, pasando por PaginaProducto
 }
 
-function GaleriaImagenes({ producto, productor, valoracion, cantidadResenas, esFavorito, onFavorito, onAgregarAlCarrito }: GaleriaImagenesProps) {
+function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgregarAlCarrito }: GaleriaImagenesProps) {
     const nombreProveedor = productor ? productor.nombre : ""
     // El precio que se cobra: con descuento si tiene.
     const tieneDescuento = producto.descuento > 0
@@ -121,12 +118,6 @@ function GaleriaImagenes({ producto, productor, valoracion, cantidadResenas, esF
     </div>
 
     <h1 className="nombre-producto">{producto.nombre}</h1>
-
-    <div className="calificacion-ficha">
-      <Estrellas valoracion={valoracion}></Estrellas>
-      {/* "1 reseña" o "38 reseñas" */}
-      <span>{cantidadResenas === 0 ? "Sin reseñas" : cantidadResenas + (cantidadResenas === 1 ? " reseña" : " reseñas")}</span>
-    </div>
 
     <div className="precio-ficha">
       <p className="precio-producto">

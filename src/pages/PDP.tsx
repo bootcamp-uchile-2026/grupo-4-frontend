@@ -1,5 +1,6 @@
 // RESUMEN: ficha de un producto (/producto/:id) según el Figma "4. Ficha de producto".
-// Pide a la API el producto, los productores, su categoría, las reseñas y la lista de productos.
+// Pide a la API el producto, los productores, su categoría y la lista de productos.
+// (Las reseñas se sacaron: por ahora la ficha no muestra estrellas ni "N reseñas".)
 // Muestra la miga de pan, la galería con la información y compra, y "También te puede gustar".
 // Mientras carga muestra un "esqueleto" (Figma "4.0 cargando"). El ♡ sin sesión abre el modal
 // "Inicia sesión para guardar tus favoritos" (Figma "4.1"), que vive en App.
@@ -15,8 +16,8 @@ import { TarjetaProductoApi } from "../components/catalogo/catalogo"
 import { EsqueletoFichaProducto } from "../components/esqueleto/esqueleto"
 import "../components/estilos PDP/estilosPDP.css"
 import "../components/catalogo/tarjeta_producto.css"
-import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_RESENAS } from "../datos/api"
-import type { ProductoApi, ProveedorApi, ResenaApi } from "../datos/api"
+import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
+import type { ProductoApi, ProveedorApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
 import type { MarcarFavorito } from "../datos/favoritos"
 
@@ -40,8 +41,6 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
     // Nombre de la categoría para la miga de pan (la API del producto solo trae el id).
     const [nombreCategoria, setNombreCategoria] = useState("")
-    // Las reseñas de ESTE producto.
-    const [resenas, setResenas] = useState<ResenaApi[]>([])
     // Los productos de "También te puede gustar".
     const [relacionados, setRelacionados] = useState<ProductoApi[]>([])
     // El id del producto que ya terminó de cargar. Si es distinto al de la dirección, estamos cargando.
@@ -80,14 +79,6 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
                     categoria = datosCategoria.nombre
                 }
 
-                // La API trae TODAS las reseñas: nos quedamos con las de este producto.
-                let resenasProducto: ResenaApi[] = []
-                const respuestaResenas = await fetch(URL_RESENAS)
-                if (respuestaResenas.ok) {
-                    const todasLasResenas: ResenaApi[] = await respuestaResenas.json()
-                    resenasProducto = todasLasResenas.filter((resena) => resena.productoId === datos.id)
-                }
-
                 // "También te puede gustar": primero los de la misma categoría, después los demás.
                 // En los dos casos sacamos el producto que estamos viendo.
                 let otrosProductos: ProductoApi[] = []
@@ -103,7 +94,6 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
                 setProducto(datos)
                 setProveedores(listaProveedores)
                 setNombreCategoria(categoria)
-                setResenas(resenasProducto)
                 setRelacionados(otrosProductos)
                 setNoEncontrado(false)
             } catch (error) {
@@ -151,14 +141,6 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         )
     }
 
-    // Promedio de estrellas de las reseñas: sumamos todas y dividimos por cuántas son.
-    // (La API manda "valoracion" en 0, así que lo calculamos aquí. Si no hay reseñas, queda 0.)
-    let sumaEstrellas = 0
-    for (const resena of resenas) {
-        sumaEstrellas = sumaEstrellas + resena.estrellas
-    }
-    const promedio = resenas.length > 0 ? sumaEstrellas / resenas.length : producto.valoracion
-
     // Nombre del productor de una tarjeta de abajo ("" si no está).
     function nombreProveedor(idProveedor: number) {
         const proveedor = buscarProveedor(idProveedor)
@@ -175,8 +157,6 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
             key={producto.id}
             producto={producto}
             productor={buscarProveedor(producto.proveedorId)}
-            valoracion={promedio}
-            cantidadResenas={resenas.length}
             esFavorito={favoritos.includes(producto.id)}
             onFavorito={onFavorito}
             onAgregarAlCarrito={onAgregarAlCarrito}
