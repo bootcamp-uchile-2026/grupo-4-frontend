@@ -17,6 +17,7 @@ import { borradorCheckoutVacio } from "./datos/checkout"
 import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
+import { CuentaFavoritos } from "./pages/CuentaFavoritos"
 import { HomePage } from "./pages/Home"
 import { PaginaProducto } from "./pages/PDP"
 import { PaginaProductor } from "./pages/Productor"
@@ -304,6 +305,17 @@ function App() {
           onCerrarSesion={cerrarSesion}
           onCambiarSuscripcion={setSuscripcion}
         ></CuentaSuscripcion>
+      } />
+      {/* Mi cuenta → Favoritos (Figma C7): la lista de productos marcados con ♡ */}
+      <Route path="/cuenta/favoritos" element={
+        <CuentaFavoritos
+          usuario={usuario}
+          favoritos={favoritos}
+          onFavorito={marcarFavorito}
+          onAgregarAlCarrito={agregarAlCarrito}
+          onCuentaCreada={setUsuario}
+          onCerrarSesion={cerrarSesion}
+        ></CuentaFavoritos>
       } />
       {/* path="*" = "cualquier otra dirección". Va AL FINAL: React Router solo la usa
           si ninguna de las rutas de arriba coincide. Muestra la página 404. */}

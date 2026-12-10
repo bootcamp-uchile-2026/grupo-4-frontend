@@ -87,7 +87,7 @@ function CuentaSuscripcion({ usuario, suscripcion, onCuentaCreada, onCerrarSesio
     return (
         <>
         <main className="contenedor contenedor-perfil">
-          <MenuLateral paginaActual="suscripcion" esAdmin={usuario.rol === "ADMIN"} onCerrarSesion={onCerrarSesion}></MenuLateral>
+          <MenuLateral paginaActual="suscripcion" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
 
           <section className="panel-contenido panel-suscripcion">
             {/* role="status": el lector de pantalla lee el aviso apenas aparece */}

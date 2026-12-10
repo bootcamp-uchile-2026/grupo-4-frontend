@@ -334,3 +334,168 @@
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
 }
+
+/* =========================================================
+   SALUDO DEL MENÚ LATERAL — Figma "Menú Mi cuenta desktop":
+   "Hola, Camila" (18px) y debajo el email (12px).
+   ========================================================= */
+.saludo-menu-lateral {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+
+.saludo-nombre {
+  font-size: 1.125rem;          /* 18px: heading/s del Figma */
+  line-height: 24px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+.saludo-email {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+  /* Si el email es muy largo, lo cortamos con "..." para que no rompa el menú */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   FAVORITOS (/cuenta/favoritos) — Figma "C7. Mi cuenta: Favoritos"
+   ========================================================= */
+
+/* Título "Favoritos" a la izquierda y "Ver todos los productos" a la derecha */
+.encabezado-favoritos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.encabezado-favoritos h1 {
+  margin-bottom: 0;
+  color: var(--color-texto-primario);
+}
+
+.enlace-favoritos {
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-marca);
+  text-decoration: underline;
+}
+
+/* Lista de favoritos: una fila debajo de la otra, separadas 24px */
+.lista-favoritos {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada fila: foto 72px · textos · botón · ♡ */
+.fila-favorito {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.foto-favorito {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+}
+
+.foto-favorito img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;     /* llena el cuadrado sin deformar la foto */
+}
+
+/* flex: 1 = los textos ocupan todo el espacio que sobra */
+.textos-favorito {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nombre-favorito {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.nombre-favorito:hover {
+  color: var(--color-texto-marca);
+}
+
+.productor-favorito {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+.precio-favorito {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+/* Botón "Agregar al carrito" del Figma: 40px de alto, esquinas de 12px, texto de 14px */
+.fila-favorito .boton {
+  --boton-alto: 40px;
+  --boton-padding-x: var(--space-4);
+  --boton-font-size: var(--font-size-sm);
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+}
+
+/* ♡ naranjo: botón sin fondo con un área de click de 44px */
+.boton-quitar-favorito {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--alto-boton-m);
+  height: var(--alto-boton-m);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.boton-quitar-favorito:hover {
+  background-color: var(--color-primary-subtle);
+}
+
+/* Cuando todavía no hay favoritos */
+.sin-favoritos {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.sin-favoritos h2 {
+  font-size: var(--font-size-lg);
+}
+
+/* En pantallas chicas el botón baja a su propia línea, bajo los textos */
+@media (max-width: 600px) {
+  .fila-favorito {
+    flex-wrap: wrap;
+  }
+
+  .fila-favorito .boton {
+    order: 1;            /* lo mandamos al final de la fila */
+    width: 100%;
+  }
+}
