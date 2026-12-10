@@ -10,92 +10,6 @@
   margin-top: var(--space-7);
 }
 
-.titulo-checkout {
-  margin-bottom: var(--space-6);
-  font-size: var(--font-size-2xl);
-}
-
-/* Stepper de pasos */
-/* list-style: none quita los números automáticos del <ol> ("1.", "2."...).
-   Sin esto, el navegador numeraba las líneas que unen los pasos (ver explicación en pasos_checkout.tsx). */
-.pasos-checkout {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: var(--space-7);
-  list-style: none;
-}
-
-.paso {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.paso.activo {
-  color: var(--color-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
-.circulo-paso {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background-color: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-sm);
-}
-
-.paso.activo .circulo-paso {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.linea-conector {
-  flex-grow: 1;
-  height: 1px;
-  margin: 16px var(--space-2) 0;
-  background-color: var(--color-border);
-}
-
-/* Selección de modo */
-.pregunta-cuenta {
-  margin-bottom: var(--space-4);
-  font-size: var(--font-size-lg);
-}
-
-.opciones-acceso {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.tarjeta-opcion-acceso {
-  padding: var(--space-5);
-}
-
-.tarjeta-opcion-acceso strong {
-  display: block;
-  margin-bottom: var(--space-1);
-  font-weight: var(--font-weight-semibold);
-}
-
-.tarjeta-opcion-acceso p {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.tarjeta-opcion-acceso:hover {
-  border-color: var(--color-primary);
-}
-
 /* Registro / formulario */
 .seccion-registro {
   padding: var(--space-6);
@@ -135,51 +49,9 @@
   transform: translateY(-50%);
 }
 
-.separador-o {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-block: var(--space-5);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.separador-o::before,
-.separador-o::after {
-  content: "";
-  flex: 1;
-  border-top: var(--border-width) solid var(--color-border);
-}
-
-.botones-sociales {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-}
-
-.texto-login-link {
-  margin-top: var(--space-5);
-  text-align: center;
-  color: var(--color-text-muted);
-}
-
 .footer-volver-carrito {
   margin-top: var(--space-6);
   text-align: center;
-}
-
-/* Las tarjetas de acceso ahora son <button>: quitamos el estilo de botón del navegador */
-.tarjeta-opcion-acceso {
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tarjeta-opcion-acceso.seleccionada {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-subtle);
 }
 
 /* Compra como invitado: resumen del pedido */
@@ -211,14 +83,6 @@
   text-align: center;
 }
 
-/* RESPONSIVE */
-@media (max-width: 600px) {
-  .opciones-acceso,
-  .botones-sociales {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Mensaje de error que muestra Zod debajo de cada campo */
 .mensaje-error {
     color: #c0392b;
@@ -233,4 +97,235 @@
   border: none;
   padding: 0;
   cursor: pointer;   /* la "manito" al pasar el mouse */
+}
+
+/* =========================================================
+   FLUJO 7 — CHECKOUT (Figma "7. Checkout: Datos")
+   ========================================================= */
+
+/* Colores del Figma que solo usa el checkout */
+.pagina-checkout {
+  --checkout-casilla: #559674;        /* background/brand: borde y fondo de la casilla */
+  --checkout-enlace: #002a14;         /* action/content-secundary/pressed: link "Iniciar sesión" */
+}
+
+/* ---------- Página: formulario a la izquierda, "Resumen del pedido" a la derecha ---------- */
+.pagina-checkout {
+  display: grid;
+  grid-template-columns: 1fr 420px;    /* "1fr" = todo el espacio que sobra */
+  align-items: start;                  /* el resumen no se estira hasta abajo */
+  gap: var(--space-8);                 /* 64px entre columnas */
+  padding-block: var(--space-7) var(--space-8);
+}
+
+.columna-checkout,
+.formulario-datos-checkout,
+.campos-datos-checkout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);                 /* 24px entre bloques */
+  min-width: 0;                        /* deja que la columna se achique sin desbordarse */
+}
+
+/* ---------- Indicador de pasos: 1 Datos — 2 Entrega — 3 Pago ---------- */
+/* list-style: none quita los números automáticos del <ol> ("1.", "2."...) */
+.pasos-checkout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);                 /* 16px */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso-checkout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);                 /* 8px entre círculo y nombre */
+  font-size: var(--font-size-sm);      /* pasos que faltan: 14px */
+  font-weight: var(--font-weight-bold);
+  line-height: 20px;
+  color: var(--color-texto-terciario);
+}
+
+.circulo-paso-checkout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-borde-tarjeta);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-texto-terciario);
+}
+
+/* Paso actual y pasos hechos: círculo verde relleno y nombre en café oscuro */
+.paso-checkout.actual,
+.paso-checkout.hecho {
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.16px;
+  color: var(--color-texto-primario);
+}
+
+.paso-checkout.actual .circulo-paso-checkout,
+.paso-checkout.hecho .circulo-paso-checkout {
+  background-color: var(--color-accion-primaria);
+  border-color: var(--color-accion-primaria);
+  color: var(--color-texto-sobre-marca);
+}
+
+/* La línea entre pasos */
+.conector-paso-checkout {
+  width: 80px;
+  height: 2px;
+  background-color: var(--color-borde-suave);
+}
+
+/* ---------- Título del paso ---------- */
+.titulo-paso-checkout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);                 /* 4px */
+}
+
+.titulo-paso-checkout h1 {
+  margin: 0;
+  font-size: var(--font-size-2xl);     /* Heading/l: 32px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
+}
+
+.titulo-paso-checkout p {
+  margin: 0;
+  font-size: var(--font-size-md);      /* Body/l: 16px */
+  line-height: 24px;
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Aviso verde "Estás comprando como invitado" ---------- */
+.aviso-invitado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);                 /* 12px entre ícono y textos */
+  padding: var(--space-4);
+  background-color: var(--color-fondo-resaltes);
+  border: 1px solid var(--color-texto-marca);
+  border-radius: var(--radius-lg);     /* 12px */
+}
+
+.aviso-invitado img {
+  flex-shrink: 0;                      /* el ícono no se aplasta si el texto es largo */
+}
+
+.aviso-invitado-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.aviso-invitado-textos strong {
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--color-texto-marca);
+}
+
+.aviso-invitado-textos p {
+  margin: 0;
+  font-size: var(--font-size-sm);      /* Body/m: 14px */
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
+.aviso-invitado-sesion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+
+/* Link "Iniciar sesión": es un <button>, así que le quitamos el estilo de botón del navegador.
+   min-height 44px = área de click cómoda (igual que en el Figma). */
+.enlace-iniciar-sesion {
+  min-height: var(--alto-boton-m);
+  padding: var(--space-1) var(--space-2);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--checkout-enlace);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.enlace-iniciar-sesion:hover {
+  color: var(--color-texto-marca);
+}
+
+.enlace-iniciar-sesion:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+/* ---------- Formulario "Datos de contacto" ---------- */
+.campos-datos-checkout h2 {
+  margin: 0;
+  font-size: var(--font-size-xl);      /* Heading/m: 24px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 30px;
+  letter-spacing: -0.15px;
+  color: var(--color-texto-primario);
+}
+
+/* Casilla "Crear una cuenta con estos datos (opcional)" (Figma: componente Checkbox).
+   appearance: none quita la casilla del navegador para dibujar la nuestra. */
+.casilla-checkout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-primario);
+  cursor: pointer;
+}
+
+.casilla-checkout input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--checkout-casilla);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* :checked = la casilla marcada: fondo verde con el ✓ crema al centro */
+.casilla-checkout input:checked {
+  background: var(--checkout-casilla) url("../../assets/iconos/check-casilla.svg") center / 18px no-repeat;
+}
+
+.casilla-checkout input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Botón "Continuar con la compra" (Figma: Button L, 52px de alto y texto de 18px) */
+.boton-continuar-checkout {
+  --boton-alto: 52px;
+  --boton-padding-x: var(--space-5);
+  --boton-font-size: 1.125rem;
+  align-self: flex-start;              /* ancho según el texto, no toda la columna */
+  border-radius: var(--radius-lg);
+  background-color: var(--color-accion-primaria);
+  color: var(--color-texto-boton-primario);
 }

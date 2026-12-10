@@ -2,8 +2,10 @@
    y de la tarjeta AccesoCuenta que lo abre. Medidas y colores sacados del UI KIT en Figma
    (componentes "Modal", "Input texto", "Contraseña" y "Divisor con texto"). */
 
-/* Colores del Figma que solo usa el modal */
-.modal-acceso {
+/* Colores del Figma que usa el modal. También van en .campo-modal porque el checkout
+   usa estos mismos campos fuera del modal (y ahí no existe .modal-acceso). */
+.modal-acceso,
+.campo-modal {
   --modal-fondo: #fffefd;          /* color/beige/50 */
   --modal-texto-titulo: #422307;   /* text/primary */
   --modal-texto-secundario: #684f39; /* text/secondary */

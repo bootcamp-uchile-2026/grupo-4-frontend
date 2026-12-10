@@ -1,82 +1,91 @@
-// RESUMEN: página de pago (/checkout), paso 1 "Datos".
-// Con sesión muestra el formulario de compra; sin sesión deja elegir entre
-// iniciar sesión (o crear cuenta) y comprar como invitado.
+// RESUMEN: página /checkout, paso 1 "Datos" (Figma Flujo 7: "7. Checkout: Datos").
+// Izquierda: indicador de pasos y el formulario de datos de contacto.
+// Derecha: "Resumen del pedido" (la misma caja del carrito, sin el botón).
+// Sin sesión se compra como invitado; el link "Iniciar sesión" abre el modal de acceso.
 
-// useState permite que la página recuerde qué opción eligió el usuario.
+// useState permite que la página recuerde si el modal de acceso está abierto.
 import { useState } from "react"
-// Link es como un <a>, pero cambia de página sin recargar el navegador.
-import { Link } from "react-router"
+// Navigate cambia de página apenas se dibuja. useNavigate da una función para cambiar de página.
+import { Navigate, useNavigate } from "react-router"
 
-// Componentes que arman la página. Cada uno es una parte de la pantalla.
-import { PasosCheckout } from "../components/checkout/pasos_checkout"     // pasos 1-2-3-4
-import { OpcionesAcceso } from "../components/checkout/opciones_acceso"   // "¿Tienes cuenta?"
-import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"         // "Crear cuenta" o "Iniciar sesión"
-import { FormularioCompra } from "../components/checkout/formulario_compra" // datos de entrega y confirmar
-import { Footer } from "../components/footer/footer"                      // pie de página
-import type { Pedido, Producto } from "../datos/carrito"                  // forma de producto y pedido
-import type { Usuario } from "../datos/usuario"                           // forma del usuario
+import { PasosCheckout } from "../components/checkout/pasos_checkout"           // 1 Datos — 2 Entrega — 3 Pago
+import { FormularioDatos } from "../components/checkout/formulario_datos"       // nombre, email y teléfono
+import { ResumenCompra } from "../components/carrito/resumen_compra"           // caja "Resumen del pedido"
+import { ModalAcceso } from "../components/cuenta/modal_acceso"                // ventana "Iniciar sesión"
+import { Footer } from "../components/footer/footer"                           // pie de página
+import type { Producto } from "../datos/carrito"
+import type { BorradorCheckout } from "../datos/checkout"
+import type { Usuario } from "../datos/usuario"
 
-// La página recibe desde App.tsx el carrito, el usuario y las funciones para cambiarlos.
+// La página recibe desde App.tsx el carrito, el usuario, el borrador y las funciones para cambiarlos.
 type CheckoutPageProps = {
     productos: Producto[]
-    usuario: Usuario | null                       // null = nadie ha creado cuenta todavía
-    onCuentaCreada: (usuario: Usuario) => void    // guarda el usuario nuevo en App
-    onCompraFinalizada: (pedido: Pedido) => void  // recibe el pedido recién comprado
+    usuario: Usuario | null                                // null = nadie ha iniciado sesión
+    onSesionIniciada: (usuario: Usuario) => void           // guarda el usuario en App
+    borrador: BorradorCheckout                             // lo que lleva escrito en el checkout
+    onCambiarBorrador: (borrador: BorradorCheckout) => void
 }
 
-function CheckoutPage({ productos, usuario, onCuentaCreada, onCompraFinalizada }: CheckoutPageProps){
-    // "cuenta" = mostrar el formulario de crear cuenta (empieza así).
-    // "invitado" = mostrar el formulario para comprar sin cuenta.
-    const [opcion, setOpcion] = useState("cuenta")
-    // Cuántas veces apretó la tarjeta "Iniciar sesión". Sirve para abrir el modal SOLO al apretarla
-    // (no apenas entra a la página) y para que se abra de nuevo si la aprieta otra vez.
-    const [vecesElegidaCuenta, setVecesElegidaCuenta] = useState(0)
+function CheckoutPage({ productos, usuario, onSesionIniciada, borrador, onCambiarBorrador }: CheckoutPageProps){
+    // true = se ve el modal "Iniciar sesión".
+    const [modalAbierto, setModalAbierto] = useState(false)
+    const navegar = useNavigate()
 
-    function elegirOpcion(nueva: string) {
-        setOpcion(nueva)
-        if (nueva === "cuenta") {
-            setVecesElegidaCuenta(vecesElegidaCuenta + 1)
-        }
+    // Con el carrito vacío no hay nada que comprar: volvemos al carrito (ahí se ve "Tu carrito aún está vacío").
+    // "replace" = esta página no queda en el historial (el botón "atrás" no vuelve a ella).
+    if (productos.length === 0) {
+        return <Navigate to="/carrito" replace />
+    }
+
+    // Si tiene sesión y todavía no escribe nada, llenamos nombre y email con los de su cuenta.
+    // (No lo guardamos aún: se guarda en el borrador apenas cambie cualquier campo.)
+    let datos = borrador
+    if (usuario && borrador.nombre === "" && borrador.email === "") {
+        datos = { ...borrador, nombre: usuario.nombre + " " + usuario.apellido, email: usuario.email }
+    }
+
+    // Se llama cuando inicia sesión desde el modal.
+    function sesionIniciada(nuevoUsuario: Usuario) {
+        onSesionIniciada(nuevoUsuario)
+        // Completamos con los datos de su cuenta solo los campos que dejó vacíos (no borramos lo que escribió).
+        onCambiarBorrador({
+            ...borrador,
+            nombre: borrador.nombre !== "" ? borrador.nombre : nuevoUsuario.nombre + " " + nuevoUsuario.apellido,
+            email: borrador.email !== "" ? borrador.email : nuevoUsuario.email,
+        })
+        setModalAbierto(false)
     }
 
     return(
         <>
-
-        <main className="contenedor contenedor-principal-centrado">
-          <section className="seccion-checkout">
-            <h1 className="titulo-checkout">Checkout</h1>
-
+        <main className="contenedor pagina-checkout">
+          <section className="columna-checkout">
             {/* Le decimos al componente que estamos en el paso 1 (Datos) */}
             <PasosCheckout pasoActual={1}></PasosCheckout>
 
-            {/* CASO A: ya tiene cuenta → va directo al formulario de compra con sus datos */}
-            {usuario && (
-              <>
-                <h2 className="pregunta-cuenta">Hola, {usuario.nombre} 👋</h2>
-                <FormularioCompra productos={productos} usuario={usuario} onCompraFinalizada={onCompraFinalizada}></FormularioCompra>
-              </>
-            )}
-
-            {/* CASO B: no tiene cuenta → elige entre crear cuenta o comprar como invitado */}
-            {!usuario && (
-              <>
-                <OpcionesAcceso opcionElegida={opcion} onElegir={elegirOpcion}></OpcionesAcceso>
-
-                {/* Al ingresar (o crear la cuenta), App guarda el usuario y esta página pasa al CASO A.
-                    Al apretar la tarjeta "Iniciar sesión" se abre el modal (key cambia → la tarjeta se reinicia). */}
-                {opcion === "cuenta" && <AccesoCuenta key={vecesElegidaCuenta} titulo="Ingresa para seguir con tu compra" modoInicial="ingresar" abrirAlInicio={vecesElegidaCuenta > 0} onCuentaCreada={onCuentaCreada}></AccesoCuenta>}
-                {opcion === "invitado" && <FormularioCompra productos={productos} usuario={null} onCompraFinalizada={onCompraFinalizada}></FormularioCompra>}
-              </>
-            )}
-
-            <div className="footer-volver-carrito">
-              <Link to="/carrito" className="boton boton-terciario">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                Volver al carrito
-              </Link>
-            </div>
+            <FormularioDatos
+              usuario={usuario}
+              datos={datos}
+              onCambiarDatos={onCambiarBorrador}
+              onIniciarSesion={() => setModalAbierto(true)}
+              onContinuar={() => {
+                  onCambiarBorrador(datos)        // por si eran los datos sacados de su cuenta
+                  navegar("/checkout/entrega")
+              }}
+            ></FormularioDatos>
           </section>
+
+          <ResumenCompra productos={productos} titulo="Resumen del pedido" mostrarBoton={false}></ResumenCompra>
         </main>
+
+        {/* El modal solo existe mientras está abierto */}
+        {modalAbierto && (
+          <ModalAcceso
+            pantallaInicial="ingresar"
+            onCerrar={() => setModalAbierto(false)}
+            onSesionIniciada={sesionIniciada}
+          ></ModalAcceso>
+        )}
 
         <Footer></Footer>
         </>

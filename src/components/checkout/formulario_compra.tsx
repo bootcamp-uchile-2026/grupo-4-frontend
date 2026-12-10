@@ -1,38 +1,31 @@
+// RESUMEN (PROVISORIO): paso 2 del checkout mientras no está el paso "Entrega" del Figma (PR B del Flujo 7).
+// Pide solo la dirección (nombre, email y teléfono ya vienen del paso 1 "Datos") y confirma la compra.
 import { useState } from "react"
 import { Link } from "react-router"
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 import type { Pedido, Producto } from "../../datos/carrito"
 import { fechaEnDias } from "../../datos/fechas"
-import type { Usuario } from "../../datos/usuario"
+import type { BorradorCheckout } from "../../datos/checkout"
 import { formatoPrecio } from "../carrito/formato_precio"
 import "../estilos/estilos.css"
 import "./checkout.css"
 
 type FormularioCompraProps = {
     productos: Producto[]           // lo que hay en el carrito
-    usuario: Usuario | null         // el usuario con cuenta, o null si compra como invitado
+    datos: BorradorCheckout         // nombre, email y teléfono del paso 1
     onCompraFinalizada: (pedido: Pedido) => void  // le entrega el pedido a App (lo guarda y vacía el carrito)
 }
 
 // "Esquema" de Zod: son las reglas que debe cumplir cada campo del formulario.
 // z.object({...}) dice: "esto es un objeto con estos campos".
+// (nombre, email y teléfono ya los revisó el paso 1, ver datos/checkout.ts)
 const esquemaCompra = z.object({
-    // nombre: texto, sin espacios sobrantes (.trim), con al menos 3 letras.
-    nombre: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres"),
-    // email: texto que tenga forma de correo (algo@algo.cl).
-    email: z.email("Ingresa un correo válido, por ejemplo tu@email.com"),
-    // telefono: debe calzar con el patrón de un celular chileno: +56 9 1234 5678.
-    // El "regex" es un patrón: \+? = un "+" opcional, \s? = un espacio opcional, \d{4} = 4 números.
-    telefono: z.string().trim().regex(/^\+?56\s?9\s?\d{4}\s?\d{4}$/, "Ingresa un celular válido: +56 9 1234 5678"),
     // direccion: texto con al menos 5 caracteres.
     direccion: z.string().trim().min(5, "Ingresa información mas detallada  de tu dirección"),
 })
 
 // Tipo para guardar los mensajes de error. El "?" significa que cada campo puede no tener error.
 type ErroresFormulario = {
-    nombre?: string
-    email?: string
-    telefono?: string
     direccion?: string
 }
 
@@ -42,13 +35,8 @@ function numeroAlAzar() {
 }
 
 // Formulario de compra. Sirve para el invitado y para el usuario con cuenta.
-function FormularioCompra({ productos, usuario, onCompraFinalizada }: FormularioCompraProps) {
-    // Un estado por cada campo del formulario.
-    // Si hay usuario, nombre y email empiezan ya escritos con sus datos.
-    // Si no hay (invitado), empiezan vacíos ("").
-    const [nombre, setNombre] = useState(usuario ? usuario.nombre : "")
-    const [email, setEmail] = useState(usuario ? usuario.email : "")
-    const [telefono, setTelefono] = useState("")
+function FormularioCompra({ productos, datos, onCompraFinalizada }: FormularioCompraProps) {
+    const { nombre, email } = datos  // sacamos nombre y email del borrador para escribir menos
     const [direccion, setDireccion] = useState("")
 
     // Aquí guardamos los mensajes de error de Zod. Empieza vacío ({}) = sin errores.
@@ -71,7 +59,7 @@ function FormularioCompra({ productos, usuario, onCompraFinalizada }: Formulario
 
         // Le pasamos a Zod los datos escritos. safeParse NO lanza error: devuelve un resultado
         // con "success" = true (todo bien) o false (algo falló).
-        const resultado = esquemaCompra.safeParse({ nombre, email, telefono, direccion })
+        const resultado = esquemaCompra.safeParse({ direccion })
 
         if (!resultado.success) {
             // Si falló, armamos un objeto con un mensaje por cada campo malo.
@@ -97,9 +85,9 @@ function FormularioCompra({ productos, usuario, onCompraFinalizada }: Formulario
             entrega: fechaEnDias(3) + " – " + fechaEnDias(5),     // llega entre 3 y 5 días más
             productos: productos,
             total: total,
-            nombre: resultado.data.nombre,         // usamos los datos ya revisados por Zod
-            email: resultado.data.email,
-            direccion: resultado.data.direccion,
+            nombre: nombre.trim(),
+            email: email.trim(),
+            direccion: resultado.data.direccion,   // usamos la dirección ya revisada por Zod
         }
 
         setNumeroPedido(pedido.numero)  // para mostrarlo en el mensaje de éxito
@@ -137,7 +125,7 @@ function FormularioCompra({ productos, usuario, onCompraFinalizada }: Formulario
     return(
       <div className="tarjeta-base seccion-registro">
         {/* El título cambia según si tiene cuenta o no */}
-        <h2>{usuario ? "Completa tu compra" : "Comprar como invitado"}</h2>
+        <h2>Dirección de entrega</h2>
 
         {/* Resumen de lo que se va a comprar */}
         <ul className="resumen-invitado">
@@ -156,30 +144,6 @@ function FormularioCompra({ productos, usuario, onCompraFinalizada }: Formulario
         {/* noValidate apaga la validación del navegador, para que la haga Zod */}
         <form onSubmit={confirmarCompra} noValidate>
           {/* value = lo que muestra el input. onChange = qué hacer cuando el usuario escribe. */}
-          <div className="campo-form">
-            <label htmlFor="invitado-nombre">Nombre completo</label>
-            <input id="invitado-nombre" type="text" className="campo"
-              value={nombre} onChange={(evento) => setNombre(evento.target.value)} />
-            {/* Si hay error en este campo, lo mostramos debajo del input */}
-            {errores.nombre && <p className="mensaje-error">{errores.nombre}</p>}
-          </div>
-
-          <div className="campo-form">
-            <label htmlFor="invitado-email">Correo electrónico</label>
-            <input id="invitado-email" type="email" className="campo" placeholder="tu@email.com"
-              value={email} onChange={(evento) => setEmail(evento.target.value)} />
-            {/* Si hay error en este campo, lo mostramos debajo del input */}
-            {errores.email && <p className="mensaje-error">{errores.email}</p>}
-          </div>
-
-          <div className="campo-form">
-            <label htmlFor="invitado-telefono">Teléfono</label>
-            <input id="invitado-telefono" type="tel" className="campo" placeholder="+56 9 1234 5678"
-              value={telefono} onChange={(evento) => setTelefono(evento.target.value)} />
-            {/* Si hay error en este campo, lo mostramos debajo del input */}
-            {errores.telefono && <p className="mensaje-error">{errores.telefono}</p>}
-          </div>
-
           <div className="campo-form">
             <label htmlFor="invitado-direccion">Dirección de entrega</label>
             <input id="invitado-direccion" type="text" className="campo" placeholder="Calle, número, comuna"
