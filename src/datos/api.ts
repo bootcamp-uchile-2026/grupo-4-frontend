@@ -233,6 +233,10 @@ async function leerMensajeError(respuesta: Response) {
     return "Error " + respuesta.status
 }
 
+// Texto del Figma (8.2) cuando el email o la contraseña están mal.
+// Lo exportamos para que el formulario sepa que es ESTE error y marque los dos campos en rojo.
+const MENSAJE_CREDENCIALES = "El email o la contraseña no coinciden. Inténtalo de nuevo o recupera tu contraseña."
+
 // Inicia sesión y trae los datos de quien ingresó.
 // La usan "Iniciar sesión" y "Crear cuenta" (después de registrarse, entra solo).
 // Si algo falla, lanza un error (throw) que el formulario muestra en pantalla.
@@ -245,7 +249,7 @@ async function iniciarSesion(email: string, password: string) {
     })
     if (respuestaLogin.status === 401) {
         // Texto del Figma: no decimos cuál de los dos está mal (así nadie adivina qué emails existen).
-        throw new Error("El email o la contraseña no coinciden. Revisa e intenta de nuevo.")
+        throw new Error(MENSAJE_CREDENCIALES)
     }
     if (!respuestaLogin.ok) {
         throw new Error("La solicitud no fue exitosa")
@@ -291,4 +295,4 @@ async function pedirRecuperacionPassword(email: string) {
 }
 
 export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, ResenaApi, UsuarioApi, RolApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_RESENAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_RESENAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}

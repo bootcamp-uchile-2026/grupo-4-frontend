@@ -54,7 +54,7 @@ body:has(.modal-acceso[open]) {
 .modal-acceso-textos {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-5);   /* 24px entre título y descripción (Figma) */
 }
 
 .modal-acceso-titulo {
@@ -92,44 +92,98 @@ body:has(.modal-acceso[open]) {
   outline-offset: 1px;
 }
 
-/* ---------- Pestañas Iniciar sesión | Crear cuenta ---------- */
+/* Pestañas, botones sociales, divisor y formulario: en el Figma van separados por 16px
+   (más juntos que los 24px del resto del modal) */
+.modal-acceso-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---------- Pestañas Iniciar sesión | Crear cuenta (Figma: "Tabs de acceso desktop") ----------
+   Una "píldora" beige con las dos pestañas adentro; la elegida se rellena de verde. */
 .pestanas-acceso {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--modal-borde);
+  gap: var(--space-1);   /* 4px */
+  padding: var(--space-1);
+  background-color: #fcfbf1;   /* background/subtle */
+  border: 1px solid var(--modal-borde);
+  border-radius: var(--radius-lg);   /* 12px */
 }
 
 .pestana-acceso {
-  min-height: var(--alto-boton-m);
-  margin-bottom: -1px;   /* la raya verde tapa la línea gris de abajo */
+  min-height: 38px;
+  padding: var(--space-2) var(--space-4);   /* 8px arriba/abajo, 16px a los lados */
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-md);   /* 8px */
   font: inherit;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);   /* Label/s: 14px */
   font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
   color: var(--modal-texto-secundario);
   cursor: pointer;
 }
-.pestana-acceso:hover { color: var(--color-texto-marca); }
+.pestana-acceso:hover { background-color: var(--color-fondo-resaltes); }
 .pestana-acceso.activa {
-  color: var(--color-texto-marca);
-  border-bottom-color: var(--color-texto-marca);
+  background-color: var(--color-texto-marca);   /* action/primary/default: #016330 */
+  color: #fcfaee;                               /* action/content-primary/default */
 }
 .pestana-acceso:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 1px;
 }
 
-/* ---------- Botones de redes sociales y divisor ---------- */
+/* ---------- Botones de redes sociales (Figma: "Botón social") ---------- */
 .botones-sociales-modal {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;   /* uno debajo del otro */
+  gap: var(--space-4);
 }
 
-.modal-acceso .boton-social-modal {
-  --boton-alto: 48px;
+.boton-social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--alto-boton-m);   /* 44px */
+  padding: 0 20px;
+  background-color: var(--modal-fondo);
+  border: 1px solid #b2b1a6;   /* border/default */
+  border-radius: var(--radius-lg);   /* 12px */
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--modal-texto-titulo);
+  cursor: pointer;
+}
+.boton-social:hover { background-color: var(--color-fondo-resaltes); }
+.boton-social:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* La "G" de Google: en el Figma es una letra naranja en negrita (action/accent) */
+.letra-google {
+  font-size: 1.125rem;   /* 18px */
+  font-weight: var(--font-weight-bold);
+  line-height: 22px;
+  color: #cf3f0b;
+}
+
+/* "Revisa tu correo": círculo verde claro de 80px con el sobre al medio */
+.icono-correo-enviado {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-fondo-resaltes);
 }
 
 /* Figma: "Divisor con texto" (línea — texto — línea) */
@@ -257,6 +311,12 @@ body:has(.modal-acceso[open]) {
   text-decoration: underline;
 }
 .modal-acceso .enlace-centrado { align-self: center; }
+.modal-acceso .enlace-derecha { align-self: flex-end; }   /* "¿Olvidaste tu contraseña?" */
+
+/* En el Figma el botón principal queda un poco más separado del último campo (24px en vez de 16px) */
+.formulario-modal > .boton-modal {
+  margin-top: var(--space-2);
+}
 
 /* Botón principal del modal: 52px de alto y texto de 18px (Figma: Button L) */
 .modal-acceso .boton-modal {

@@ -33,7 +33,7 @@ function RecuperarPassword({ onLinkEnviado, onVolver }: RecuperarPasswordProps) 
 
     return (
         <form className="formulario-modal" onSubmit={enviarFormulario}>
-            <CampoTexto id="recuperar-email" etiqueta="Email" tipo="email" placeholder="tu@email.com"
+            <CampoTexto id="recuperar-email" etiqueta="Email" tipo="email" placeholder="email@ejemplo.com"
                 autoComplete="email" valor={email} onCambiar={setEmail} error={error}></CampoTexto>
 
             <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>

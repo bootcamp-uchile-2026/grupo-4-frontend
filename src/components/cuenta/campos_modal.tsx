@@ -15,11 +15,13 @@ type CampoTextoProps = {
     placeholder?: string                // el "?" significa que es opcional
     autoComplete?: string               // le ayuda al navegador a autocompletar
     error?: string                      // "" o sin error = se ve normal
+    marcarError?: boolean               // true = borde rojo aunque el mensaje vaya en otro campo
 }
 
-function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error }: CampoTextoProps) {
+function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error, marcarError }: CampoTextoProps) {
     // Si hay error, sumamos la clase "con-error" (pinta todo en rojo en el CSS).
-    const clase = error ? "campo-modal con-error" : "campo-modal"
+    const hayError = Boolean(error) || marcarError === true
+    const clase = hayError ? "campo-modal con-error" : "campo-modal"
     return (
         <div className={clase}>
             <label htmlFor={id}>{etiqueta}</label>
@@ -33,7 +35,7 @@ function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoCom
                     autoComplete={autoComplete}
                     onChange={(evento) => onCambiar(evento.target.value)}
                     // aria-invalid y aria-describedby: el lector de pantalla avisa que hay error y lo lee
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={hayError ? true : undefined}
                     aria-describedby={error ? id + "-error" : undefined}
                 />
             </div>
@@ -48,13 +50,16 @@ type CampoContrasenaProps = {
     valor: string
     onCambiar: (valor: string) => void
     autoComplete: string   // "current-password" para ingresar, "new-password" para crear
+    placeholder?: string   // si no se pasa, se ven puntitos "••••••••"
     error?: string
+    marcarError?: boolean  // true = borde rojo aunque el mensaje vaya en otro lado
 }
 
-function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, error }: CampoContrasenaProps) {
+function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError }: CampoContrasenaProps) {
     // true = se ve la contraseña, false = se ve con puntitos.
     const [visible, setVisible] = useState(false)
-    const clase = error ? "campo-modal con-error" : "campo-modal"
+    const hayError = Boolean(error) || marcarError === true
+    const clase = hayError ? "campo-modal con-error" : "campo-modal"
     return (
         <div className={clase}>
             <label htmlFor={id}>{etiqueta}</label>
@@ -64,10 +69,10 @@ function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, error }
                     type={visible ? "text" : "password"}
                     required
                     value={valor}
-                    placeholder="••••••••"
+                    placeholder={placeholder}
                     autoComplete={autoComplete}
                     onChange={(evento) => onCambiar(evento.target.value)}
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={hayError ? true : undefined}
                     aria-describedby={error ? id + "-error" : undefined}
                 />
                 {/* Ojo abierto = "ver contraseña". Ojo tachado = "ocultarla" (igual que en el Figma). */}

@@ -2,7 +2,7 @@
 // Al enviarlo llama a iniciarSesion (api.ts), que pide el token y los datos a la API,
 // y le entrega el usuario a App. Sirve para todos los roles: CLIENTE, ADMIN y PROVEEDOR.
 import { useState } from "react"
-import { iniciarSesion } from "../../datos/api"
+import { iniciarSesion, MENSAJE_CREDENCIALES } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
 import { CampoTexto, CampoContrasena } from "./campos_modal"
 import "../estilos/estilos.css"
@@ -21,6 +21,9 @@ function IniciarSesion({ onSesionIniciada, onOlvidePassword }: IniciarSesionProp
     const [enviando, setEnviando] = useState(false)
     // Mensaje de error para mostrar en pantalla. "" = no hay error.
     const [mensaje, setMensaje] = useState("")
+    // true = el error es "email o contraseña no coinciden": marcamos los dos campos en rojo (Figma 8.2).
+    // Si el error es otro (ej: el servidor no responde), los campos no tienen la culpa y quedan normales.
+    const erroresEnCampos = mensaje === MENSAJE_CREDENCIALES
 
     // Se ejecuta al apretar "Iniciar sesión". Es async porque espera a la API.
     async function enviarFormulario(evento: React.FormEvent<HTMLFormElement>) {
@@ -40,19 +43,21 @@ function IniciarSesion({ onSesionIniciada, onOlvidePassword }: IniciarSesionProp
 
     return (
         <form className="formulario-modal" onSubmit={enviarFormulario}>
-            <CampoTexto id="login-email" etiqueta="Email" tipo="email" placeholder="tu@email.com"
-                autoComplete="email" valor={email} onCambiar={setEmail}></CampoTexto>
+            {/* Error de credenciales: el email queda en rojo y el mensaje va debajo de la contraseña */}
+            <CampoTexto id="login-email" etiqueta="Email" tipo="email" placeholder="email@ejemplo.com"
+                autoComplete="email" valor={email} onCambiar={setEmail} marcarError={erroresEnCampos}></CampoTexto>
 
             <CampoContrasena id="login-password" etiqueta="Contraseña" autoComplete="current-password"
-                valor={password} onCambiar={setPassword}></CampoContrasena>
+                valor={password} onCambiar={setPassword} error={erroresEnCampos ? mensaje : ""}></CampoContrasena>
 
-            {/* Es un botón (no un enlace) porque no cambia de página: solo cambia la pantalla del modal */}
-            <button type="button" className="enlace-texto boton-como-enlace enlace-modal" onClick={onOlvidePassword}>
+            {/* Otros errores (sin conexión, servidor lento...). role="alert" = el lector de pantalla lo lee apenas aparece. */}
+            {mensaje && !erroresEnCampos && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
+
+            {/* Es un botón (no un enlace) porque no cambia de página: solo cambia la pantalla del modal.
+                En el Figma va a la derecha (enlace-derecha). */}
+            <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-derecha" onClick={onOlvidePassword}>
                 ¿Olvidaste tu contraseña?
             </button>
-
-            {/* Solo se muestra si hay un error. role="alert" = el lector de pantalla lo lee apenas aparece. */}
-            {mensaje && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
 
             <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>
                 {enviando ? "Ingresando..." : "Iniciar sesión"}

@@ -33,7 +33,7 @@ import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
 import { Encabezado } from "./components/Header/header"
-import { ModalFavorito } from "./components/cuenta/modal_favorito"
+import { ModalPedirSesion } from "./components/cuenta/modal_pedir_sesion"
 import { ModalAcceso } from "./components/cuenta/modal_acceso"
 import type { Pantalla } from "./components/cuenta/modal_acceso"
 import { AvisoCarrito } from "./components/carrito/aviso_carrito"
@@ -296,7 +296,12 @@ function App() {
 
     {/* Modal "Inicia sesión para guardar tus favoritos": solo existe mientras está abierto */}
     {modalFavorito && (
-      <ModalFavorito onCerrar={cerrarModalesFavorito} onElegirAcceso={elegirAcceso}></ModalFavorito>
+      <ModalPedirSesion
+        titulo="Inicia sesión para guardar tus favoritos"
+        descripcion="Guarda los productos que te gustan y encuéntralos cuando quieras en Mi cuenta."
+        onCerrar={cerrarModalesFavorito}
+        onElegirAcceso={elegirAcceso}
+      ></ModalPedirSesion>
     )}
     {/* Modal de acceso que se abre desde el de favoritos (el del ícono de usuario vive en el header) */}
     {pantallaAcceso !== null && (

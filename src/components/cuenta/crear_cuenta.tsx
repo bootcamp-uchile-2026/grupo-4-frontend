@@ -10,13 +10,12 @@ import "./modal_acceso.css"
 
 type CrearCuentaProps = {
     onCuentaCreada: (usuario: Usuario) => void  // le entrega el usuario nuevo a App
-    onIrAIniciarSesion: () => void              // cambia a "Iniciar sesión" (si el email ya existe)
 }
 
 // Largo mínimo de la contraseña (lo pide la API).
 const LARGO_MINIMO = 8
 
-function CrearCuenta({ onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
+function CrearCuenta({ onCuentaCreada }: CrearCuentaProps) {
     // Un estado por cada campo del formulario (la API pide todos, también el teléfono).
     const [nombre, setNombre] = useState("")
     const [apellido, setApellido] = useState("")
@@ -75,7 +74,7 @@ function CrearCuenta({ onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
             })
             // 409 = "conflicto": ya hay una cuenta con ese email. Lo marcamos en el campo Email.
             if (respuesta.status === 409) {
-                setErrorEmail("Ya existe una cuenta con este email")
+                setErrorEmail("Este email ya tiene una cuenta. Inicia sesión o usa otro email.")
                 setEnviando(false)
                 return
             }
@@ -112,24 +111,17 @@ function CrearCuenta({ onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
               valor={apellido} onCambiar={setApellido}></CampoTexto>
           </div>
 
-          <CampoTexto id="cuenta-email" etiqueta="Email" tipo="email" placeholder="tu@email.com" autoComplete="email"
+          <CampoTexto id="cuenta-email" etiqueta="Email" tipo="email" placeholder="email@ejemplo.com" autoComplete="email"
             valor={email} onCambiar={setEmail} error={errorEmail}></CampoTexto>
-
-          {/* Si el email ya existe, le ofrecemos ir directo a iniciar sesión */}
-          {errorEmail && (
-            <button type="button" className="enlace-texto boton-como-enlace enlace-modal" onClick={onIrAIniciarSesion}>
-              Iniciar sesión con este email
-            </button>
-          )}
 
           {/* type="tel": en el celular abre el teclado de números */}
           <CampoTexto id="cuenta-telefono" etiqueta="Teléfono" tipo="tel" placeholder="+56912345678" autoComplete="tel"
             valor={telefono} onCambiar={setTelefono}></CampoTexto>
 
-          <CampoContrasena id="cuenta-password" etiqueta="Contraseña (mínimo 8 caracteres)" autoComplete="new-password"
+          <CampoContrasena id="cuenta-password" etiqueta="Contraseña" placeholder="Mínimo 8 caracteres" autoComplete="new-password"
             valor={password} onCambiar={setPassword} error={errorPassword}></CampoContrasena>
 
-          <CampoContrasena id="cuenta-confirmar" etiqueta="Repetir contraseña" autoComplete="new-password"
+          <CampoContrasena id="cuenta-confirmar" etiqueta="Confirmar contraseña" autoComplete="new-password"
             valor={confirmarPassword} onCambiar={setConfirmarPassword} error={errorConfirmar}></CampoContrasena>
 
           {/* Solo se muestra si hay un error general. role="alert" = el lector de pantalla lo lee apenas aparece. */}
@@ -140,7 +132,7 @@ function CrearCuenta({ onCuentaCreada, onIrAIniciarSesion }: CrearCuentaProps) {
           </button>
 
           <p className="texto-legal-modal">
-            Al crear tu cuenta aceptas nuestros Términos y condiciones y la Política de privacidad.
+            Al crear una cuenta aceptas los Términos y condiciones y la Política de privacidad de La Sobremesa.
           </p>
         </form>
     )
