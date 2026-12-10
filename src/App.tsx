@@ -12,6 +12,9 @@ import type { BorradorSuscripcion, Suscripcion } from "./datos/suscripcion"
 import type { Usuario } from "./datos/usuario"
 import { CarritoPage } from "./pages/Carrito"
 import { CheckoutPage } from "./pages/Checkout"
+import { CheckoutEntrega } from "./pages/CheckoutEntrega"
+import { borradorCheckoutVacio } from "./datos/checkout"
+import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { HomePage } from "./pages/Home"
@@ -82,6 +85,10 @@ function App() {
   // El borrador de la suscripción: lo que va eligiendo en los pasos Personaliza → Entregas → Pago.
   // Vive aquí (y no en cada paso) para que los 3 pasos lo compartan y no se pierda al avanzar o volver.
   const [borrador, setBorrador] = useEstadoGuardado<BorradorSuscripcion>("sobremesa-suscripcion-borrador", borradorVacio)
+
+  // El borrador del checkout: lo que va escribiendo en los pasos Datos → Entrega → Pago.
+  // Igual que el de la suscripción: vive aquí para que los pasos lo compartan y no se pierda al avanzar o volver.
+  const [borradorCheckout, setBorradorCheckout] = useEstadoGuardado<BorradorCheckout>("sobremesa-checkout-borrador", borradorCheckoutVacio)
 
   // Los productos favoritos: una lista de ids. Ej: [3, 8]
   // Se guardan en el navegador porque la API todavía no tiene favoritos por usuario (ver datos/favoritos.ts).
@@ -232,13 +239,22 @@ function App() {
         <Route path="usuarios" element={<AdminUsuarios token={token}></AdminUsuarios>} />
       </Route>
       <Route path="/carrito" element={<CarritoPage productos={productos} setProductos={setProductos}></CarritoPage>} />
+      {/* Los pasos del checkout (Flujo 7). Comparten el borrador del checkout. */}
       <Route path="/checkout" element={
         <CheckoutPage
           productos={productos}
           usuario={usuario}
-          onCuentaCreada={setUsuario}
-          onCompraFinalizada={finalizarCompra}
+          onSesionIniciada={setUsuario}
+          borrador={borradorCheckout}
+          onCambiarBorrador={setBorradorCheckout}
         ></CheckoutPage>
+      } />
+      <Route path="/checkout/entrega" element={
+        <CheckoutEntrega
+          productos={productos}
+          borrador={borradorCheckout}
+          onCompraFinalizada={finalizarCompra}
+        ></CheckoutEntrega>
       } />
       <Route path="/suscripcion" element={
         <SuscripcionPage

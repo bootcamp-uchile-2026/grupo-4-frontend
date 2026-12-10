@@ -1,6 +1,6 @@
 // RESUMEN: los campos de los formularios del modal de acceso (Figma: "Input texto" y "Contraseña").
 // Cada campo tiene etiqueta, caja y, si hay error, el borde y el texto en rojo con un "⚠".
-// Los usan Iniciar sesión, Crear cuenta y Recuperar contraseña.
+// Los usan Iniciar sesión, Crear cuenta y Recuperar contraseña, y el paso Datos del checkout.
 import { useState } from "react"
 import iconoVer from "../../assets/iconos/ver-contrasena.svg"
 import iconoOcultar from "../../assets/iconos/ocultar-contrasena.svg"
@@ -16,9 +16,10 @@ type CampoTextoProps = {
     autoComplete?: string               // le ayuda al navegador a autocompletar
     error?: string                      // "" o sin error = se ve normal
     marcarError?: boolean               // true = borde rojo aunque el mensaje vaya en otro campo
+    iconoError?: boolean                // false = el mensaje de error va sin "⚠" (así está en el checkout)
 }
 
-function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error, marcarError }: CampoTextoProps) {
+function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error, marcarError, iconoError = true }: CampoTextoProps) {
     // Si hay error, sumamos la clase "con-error" (pinta todo en rojo en el CSS).
     const hayError = Boolean(error) || marcarError === true
     const clase = hayError ? "campo-modal con-error" : "campo-modal"
@@ -39,7 +40,7 @@ function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoCom
                     aria-describedby={error ? id + "-error" : undefined}
                 />
             </div>
-            {error && <p id={id + "-error"} className="campo-modal-error">⚠ {error}</p>}
+            {error && <p id={id + "-error"} className="campo-modal-error">{iconoError ? "⚠ " : ""}{error}</p>}
         </div>
     )
 }
