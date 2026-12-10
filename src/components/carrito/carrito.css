@@ -1,186 +1,368 @@
 /* =========================================================
-   CARRITO — estilos propios de la página.
-   Tokens, base, botones, encabezado y pie vienen de
-   ../estilos/estilos.css. Usar siempre var(--token).
+   CARRITO — estilos de la página /carrito (Figma Flujo 6: "6. Carrito" y "6b. Carrito vacío").
+   Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css.
+   Los colores del Figma ya están como tokens (var(--color-...)).
    ========================================================= */
 
-/* LAYOUTS */
-.contenedor-principal-dos-columnas {
+/* ---------- Página con productos: lista a la izquierda, resumen a la derecha ---------- */
+.pagina-carrito {
   display: grid;
-  grid-template-columns: 1fr 340px;
-  align-items: start;
-  gap: var(--space-6);
-  margin-top: var(--space-7);
+  grid-template-columns: 1fr 400px;   /* "1fr" = todo el espacio que sobra */
+  align-items: start;                 /* el resumen no se estira hasta abajo */
+  gap: var(--space-6);                /* 32px entre columnas */
+  padding-block: var(--space-6) var(--space-8);
 }
 
-/* --- VISTA: CARRITO.HTML --- */
-
-.titulo-seccion {
-  margin-bottom: var(--space-5);
-  font-size: var(--font-size-2xl);
-}
-
-.contador-productos {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
-}
-
-/* Tarjeta producto */
-.tarjeta-producto-carrito {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-}
-
-.foto-carrito {
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-md);
-}
-
-.info-producto {
+.productos-carrito {
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);   /* 24px entre título, tarjetas y link */
+  min-width: 0;          /* deja que la columna se achique si un nombre es muy largo */
 }
 
-.encabezado-producto {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.encabezado-producto h2 {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-}
-
-.encabezado-producto h2 a:hover {
-  color: var(--color-primary);
-}
-
-.marca-autor,
-.meta-info {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.meta-info {
-  margin-top: var(--space-1);
-}
-
-.encabezado-producto .precio {
-  font-size: var(--font-size-md);
+/* "Tu carrito (1)": Heading/l (32px semibold) */
+.titulo-carrito {
+  margin: 0;
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
 }
 
-.acciones-producto {
+.seguir-comprando {
+  align-self: flex-start;
+}
+
+/* ---------- Tarjeta de un producto (Figma "Ítem de carrito desktop") ---------- */
+.item-carrito {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-top: auto;
-  padding-top: var(--space-3);
-}
-
-.control-cantidad {
-  display: flex;
-  align-items: center;
-  background-color: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.input-cantidad {
-  width: 32px;
-  border: none;
-  background: transparent;
-  text-align: center;
-}
-
-/* Resumen de compra lateral */
-.columna-lateral {
-  position: sticky;
-  top: 88px;
-}
-
-.tarjeta-resumen-compra {
-  display: grid;
-  gap: var(--space-3);
+  gap: var(--space-5);
   padding: var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);   /* 12px */
 }
 
-.tarjeta-resumen-compra h2 {
-  font-size: var(--font-size-lg);
+.foto-item-carrito {
+  flex-shrink: 0;   /* la foto nunca se achica */
+  width: 144px;
+  height: 144px;
+  border-radius: 18px;
+  overflow: hidden;   /* recorta la foto con las esquinas redondeadas */
+  background-color: var(--color-esqueleto);   /* se ve si el producto no tiene foto */
+}
+.foto-item-carrito img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;   /* llena el cuadro sin deformarse */
 }
 
-.linea-resumen {
+.detalle-item-carrito {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);   /* 8px */
+  min-width: 0;
 }
 
-.monto-subtexto {
+/* Nombre: Label/l (18px medium) */
+.nombre-item-carrito {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
+  letter-spacing: -0.18px;
+}
+.nombre-item-carrito a {
+  color: var(--color-texto-primario);
+  text-decoration: none;
+}
+.nombre-item-carrito a:hover { text-decoration: underline; }
+
+/* Productor: Body/s (12px) */
+.productor-item-carrito {
+  margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  text-align: right;
+  line-height: 16px;
+  color: var(--color-texto-secundario);
 }
 
-.divisor-resumen {
-  border: 0;
-  border-top: var(--border-width) solid var(--color-border);
+/* Figma "Chip de conservación": píldora celeste con el copo de nieve */
+.chip-conservacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-info-suave);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-info);
 }
 
-.linea-resumen.total {
+.controles-item-carrito {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);   /* 16px */
+}
+
+/* Figma "Selector de cantidad" tamaño S: botones redondos de 40px */
+.selector-cantidad-carrito {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.boton-cantidad-carrito {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--color-accion-primaria);
+  border-radius: var(--radius-full);
+  color: var(--color-accion-primaria);   /* el ícono toma este color (ver .icono-boton-cantidad) */
+  cursor: pointer;
+}
+.boton-cantidad-carrito:hover:not(:disabled) { background-color: var(--color-fondo-resaltes); }
+.boton-cantidad-carrito:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* Desactivado (con 1 unidad, el "−"): borde e ícono grises */
+.boton-cantidad-carrito:disabled {
+  border-color: var(--color-texto-desactivado);
+  color: var(--color-texto-desactivado);
+  cursor: not-allowed;
+}
+
+/* El ícono − o +: un cuadro pintado con "currentColor" (el color del botón) y recortado con la máscara */
+.icono-boton-cantidad {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+/* Número: Label/m (16px semibold, verde) */
+.numero-cantidad-carrito {
+  width: 24px;
+  text-align: center;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  color: var(--color-accion-primaria);
 }
 
-.nota-seguridad {
-  text-align: center;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+/* "🗑 Eliminar": botón terciario (sin borde) */
+.boton-eliminar-carrito {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  background: none;
+  border: none;
+  border-radius: var(--radius-lg);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.12px;
+  color: var(--color-texto-primario);
+  cursor: pointer;
+}
+.boton-eliminar-carrito:hover { background-color: var(--color-fondo-resaltes); }
+.boton-eliminar-carrito:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
-/* Sugerencias de productos */
-.seccion-interes {
-  margin-top: var(--space-7);
+/* Precio: Heading/s (18px medium) */
+.precio-item-carrito {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+  color: var(--color-texto-primario);
 }
 
-.seccion-interes h2 {
-  margin-bottom: var(--space-4);
-  font-size: var(--font-size-lg);
+/* ---------- Caja "Resumen" (Figma "Resumen del pedido/Desktop") ---------- */
+.resumen-carrito {
+  position: sticky;   /* al bajar por una lista larga, el resumen se queda a la vista */
+  top: 96px;          /* debajo del header */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);   /* 16px */
+  padding: var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
 }
 
-.grid-sugerencias {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+/* "Resumen": Heading/m (24px semibold) */
+.titulo-resumen-carrito {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 30px;
+  letter-spacing: -0.15px;
+  color: var(--color-texto-primario);
+}
+
+.lista-resumen-carrito {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;   /* sin viñetas */
+}
+
+.fila-producto-resumen {
+  display: flex;
+  align-items: center;
   gap: var(--space-4);
 }
 
-.tarjeta-sugerencia {
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-md);
+.miniatura-resumen {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-esqueleto);
+}
+.miniatura-resumen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* RESPONSIVE */
-@media (max-width: 900px) {
-  .contenedor-principal-dos-columnas {
-    grid-template-columns: 1fr;
-  }
-
-  .columna-lateral {
-    position: static;
-  }
-
-  .grid-sugerencias {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.detalle-resumen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-@media (max-width: 600px) {
-  .tarjeta-producto-carrito {
-    grid-template-columns: 80px 1fr;
-  }
+.nombre-resumen,
+.precio-resumen {
+  font-size: var(--font-size-sm);   /* Label/s: 14px medium */
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-texto-primario);
+}
+
+.cantidad-resumen {
+  font-size: var(--font-size-xs);   /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+.divisor-resumen-carrito {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--color-borde-suave);
+}
+
+/* Subtotal y Envío: Body/m (14px), texto a los dos lados */
+.linea-resumen-carrito {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
+/* Total: "Total" en 18px y el monto en 24px semibold */
+.total-resumen-carrito {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-texto-primario);
+}
+.total-resumen-carrito span {
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
+}
+.total-resumen-carrito strong {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 30px;
+}
+
+.nota-impuestos {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--color-texto-terciario);
+}
+
+/* Botones verdes grandes del carrito (Figma Button L: 52px, texto 18px, esquinas de 12px) */
+.boton-checkout,
+.boton-explorar {
+  --boton-alto: 52px;
+  --boton-padding-x: var(--space-5);
+  --boton-font-size: 1.125rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-accion-primaria);
+  color: var(--color-texto-boton-primario);
+}
+
+/* ---------- Carrito vacío (Figma "6b. Carrito vacío") ---------- */
+.carrito-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: 96px;
+  text-align: center;
+}
+
+.icono-carrito-vacio {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-fondo-resaltes);
+}
+
+.titulo-carrito-vacio {
+  margin: 0;
+  font-size: var(--font-size-2xl);   /* Heading/l: 32px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
+}
+
+.texto-carrito-vacio {
+  max-width: 440px;
+  margin: 0;
+  font-size: var(--font-size-md);   /* Body/l: 16px */
+  line-height: 24px;
+  color: var(--color-texto-secundario);
+}
+
+/* En el Figma hay 8px extra antes del botón */
+.carrito-vacio .boton-explorar {
+  margin-top: var(--space-2);
 }

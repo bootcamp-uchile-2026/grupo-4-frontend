@@ -10,7 +10,10 @@ type Producto = {
     nombre: string
     productor: string   // el nombre del productor, ya escrito
     precio: number      // precio final (con descuento si tiene)
-    meta: string        // ej: "❄️ Refrigerado"
+    meta: string        // ej: "❄️ Refrigerado" (texto viejo con emoji; lo dejamos por los carritos ya guardados)
+    // Cómo se conserva, sin emoji: "Ambiente", "Refrigerado" o "Congelado". Lo usa el chip del carrito.
+    // El "?" lo hace opcional: los carritos guardados ANTES de este cambio no lo tienen (ver conservacionDe).
+    conservacion?: string
     imagen: string      // dirección de la foto principal
     cantidad: number
 }
@@ -52,11 +55,23 @@ function aProductoCarrito(producto: ProductoApi, nombreProveedor: string, cantid
         productor: nombreProveedor,
         precio: Math.round(precio),       // Math.round redondea: 2327,5 → 2328 (no hay medio peso)
         meta: icono + " " + producto.tipoConservacion,
+        conservacion: producto.tipoConservacion,
         imagen: fotoPrincipal(producto),
         cantidad: cantidad,
     }
     return nuevo
 }
 
+// Devuelve cómo se conserva un producto del carrito: "Ambiente", "Refrigerado" o "Congelado".
+// Los productos agregados antes de este cambio solo tienen "meta" (ej: "❄️ Refrigerado"):
+// en ese caso sacamos el emoji y nos quedamos con la palabra (la última del texto).
+function conservacionDe(producto: Producto) {
+    if (producto.conservacion) {
+        return producto.conservacion
+    }
+    const palabras = producto.meta.trim().split(" ")
+    return palabras[palabras.length - 1]
+}
+
 export type {Producto, Pedido, AgregarAlCarrito}
-export {aProductoCarrito}
+export {aProductoCarrito, conservacionDe}
