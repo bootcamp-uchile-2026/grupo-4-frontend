@@ -22,6 +22,7 @@ import { Footer } from "../components/footer/footer"                            
 import { borradorVacio, buscarPlanLocal, fotosPlanes, planes } from "../datos/suscripcion"
 import type { BorradorSuscripcion, Plan, Suscripcion } from "../datos/suscripcion"
 import type { Usuario } from "../datos/usuario"
+import { URL_BASE } from "../datos/api"                                         // dirección base del servidor
 
 // id de la sección de planes: lo usa el botón "Elegir mi plan" para llegar hasta ella.
 const ID_PLANES = "planes"
@@ -29,7 +30,7 @@ const ID_PLANES = "planes"
 const ID_PASO = "paso-suscripcion"
 
 // Dirección de la API de suscripciones (la que se ve en Swagger).
-const URL_SUSCRIPCIONES = "http://13.184.190.150:3000/suscripciones"
+const URL_SUSCRIPCIONES = URL_BASE + "/suscripciones"
 
 // Forma de cada suscripción que devuelve la API (copiada de Swagger).
 type SuscripcionApi = {

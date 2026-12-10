@@ -42,8 +42,8 @@ Abre http://localhost:5173 en el navegador.
 ## 🔌 API (backend)
 
 El frontend consume la API **LaSobremesa API**.
-URL base: http://13.184.190.150:3000/
-Documentación Swagger: http://13.184.190.150:3000/api
+URL base: https://13-184-190-150.sslip.io/
+Documentación Swagger: https://13-184-190-150.sslip.io/api
 
 | Página      | Endpoint                             | Cómo se usa                              |
 |-------------|--------------------------------------|------------------------------------------|
