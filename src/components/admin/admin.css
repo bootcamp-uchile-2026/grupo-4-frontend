@@ -1,6 +1,6 @@
 /* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
-   Arriba: el Resumen del panel (A1). Después: la página Productos (A2) con su barra de herramientas,
-   las acciones de la tabla, su esqueleto y el modal de producto. Abajo: Categorías, Productores y Usuarios
+   Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2) y Categorías (A3), que comparten
+   la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. Abajo: Productores y Usuarios
    (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
 
 /* ===== RESUMEN DEL PANEL (A1) ===== */
@@ -149,7 +149,7 @@
     }
 }
 
-/* ===== PRODUCTOS (A2) ===== */
+/* ===== PRODUCTOS (A2) Y CATEGORÍAS (A3) ===== */
 
 /* Buscador + Categoría + "Nuevo producto" en una fila, alineados abajo (la Categoría tiene etiqueta arriba) */
 .barra-herramientas-admin {
@@ -245,7 +245,7 @@
     margin-top: 0;
 }
 
-/* Esqueleto de Productos (A2.0): barra de herramientas y 10 filas grises */
+/* Esqueleto de Productos y Categorías (A2.0 y A3.0): barra de herramientas y filas grises */
 .esqueleto-barra-admin {
     display: flex;
     gap: var(--space-4);
@@ -286,10 +286,10 @@
     border-radius: var(--radius-lg);
 }
 
-/* ----- Modal "Nuevo / Editar producto" (A2.1, A2.2 y A2.1b) ----- */
+/* ----- Modales "Nuevo / Editar" del panel (Productos A2.1, A2.2 y A2.1b; Categorías A3.1, A3.2 y A3.1b) ----- */
 
-/* Más ancho que los modales de acceso: 640px */
-.modal-acceso.modal-producto {
+/* Más anchos que los modales de acceso: 640px */
+.modal-acceso.modal-admin {
     width: 640px;
 }
 
@@ -298,7 +298,7 @@
     grid-template-columns: repeat(3, 1fr);
 }
 
-.modal-producto .fila-campos-modal {
+.modal-admin .fila-campos-modal {
     gap: var(--space-4);
 }
 
@@ -372,11 +372,11 @@
 /* Celular: los campos del modal van uno debajo del otro y los botones ocupan todo el ancho */
 @media (max-width: 600px) {
     .fila-campos-modal.fila-tres-campos,
-    .modal-producto .fila-campos-modal {
+    .modal-admin .fila-campos-modal {
         grid-template-columns: 1fr;
     }
 
-    .modal-producto .modal-acceso-interior {
+    .modal-admin .modal-acceso-interior {
         padding: var(--space-5);
     }
 
@@ -394,10 +394,10 @@
     }
 }
 
-/* ===== CATEGORÍAS, PRODUCTORES Y USUARIOS (diseño anterior) ===== */
+/* ===== PRODUCTORES Y USUARIOS (diseño anterior) ===== */
 
-/* Estas reglas dicen "section" para aplicarse solo a esas 4 páginas (cada una es un <section>)
-   y no a las tablas nuevas del Resumen. */
+/* Estas reglas dicen "section" para aplicarse solo a esas 2 páginas (cada una es un <section>)
+   y no a las tablas nuevas (Resumen, Productos y Categorías). */
 
 /* Espacio entre las tablas y los formularios */
 .panel-admin section {

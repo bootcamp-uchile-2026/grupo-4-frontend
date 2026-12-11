@@ -240,7 +240,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
     return (
         <dialog
             ref={refDialogo}
-            className="modal-acceso modal-producto"
+            className="modal-acceso modal-admin"
             aria-labelledby={idTitulo}
             onClose={onCerrar}
             onClick={clicEnDialogo}
