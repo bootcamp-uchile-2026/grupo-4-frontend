@@ -55,9 +55,10 @@ type CampoContrasenaProps = {
     placeholder?: string   // si no se pasa, se ven puntitos "••••••••"
     error?: string
     marcarError?: boolean  // true = borde rojo aunque el mensaje vaya en otro lado
+    iconoError?: boolean   // false = el mensaje de error va sin "⚠" (así está en el panel de administración)
 }
 
-function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError }: CampoContrasenaProps) {
+function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError, iconoError = true }: CampoContrasenaProps) {
     // true = se ve la contraseña, false = se ve con puntitos.
     const [visible, setVisible] = useState(false)
     const hayError = Boolean(error) || marcarError === true
@@ -87,7 +88,7 @@ function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeho
                     <img src={visible ? iconoOcultar : iconoVer} alt="" width="20" height="20" />
                 </button>
             </div>
-            {error && <p id={id + "-error"} className="campo-modal-error">⚠ {error}</p>}
+            {error && <p id={id + "-error"} className="campo-modal-error">{iconoError ? "⚠ " : ""}{error}</p>}
         </div>
     )
 }

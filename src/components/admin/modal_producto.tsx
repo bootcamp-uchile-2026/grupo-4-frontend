@@ -3,16 +3,17 @@
 // - Sin producto = crea uno (POST /productos). Con producto = lo edita (PATCH /productos/{id}).
 // - Después guarda el stock (PATCH o POST /stock) y, si se eligió, la foto (POST /productos/{id}/imagenes).
 // - Antes de enviar revisa los campos con Zod (admin_productos.ts) y marca en rojo los que fallan.
+// - El cuadro de la foto es el componente ZonaFoto (zona_foto.tsx).
 // Diferencias con el Figma (por la API): "Formato o peso" no existe en la API, así que en su lugar
 // va "Ingredientes", que la API pide obligatorio. Por lo mismo, "Descripción" también es obligatoria.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
+import { ZonaFoto } from "./zona_foto"
 import { URL_PRODUCTOS, URL_STOCK, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock } from "../../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../../datos/api"
 import { productoVacio, CONSERVACIONES, validarProducto } from "../../datos/admin_productos"
 import type { FormularioProducto, ErroresProducto } from "../../datos/admin_productos"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
-import iconoImagen from "../../assets/iconos/imagen-mas.svg"
 import "../estilos/estilos.css"
 import "../cuenta/modal_acceso.css"
 import "./admin.css"
@@ -47,7 +48,6 @@ function formularioDesde(producto: ProductoApi | null): FormularioProducto {
 
 function ModalProducto({ producto, proveedores, categorias, token, onGuardado, onCerrar }: ModalProductoProps) {
     const idTitulo = useId()      // une el <dialog> con su título
-    const idFoto = useId()        // une el botón "Seleccionar archivo" con su <input type="file">
     const refDialogo = useRef<HTMLDialogElement>(null)
 
     const [formulario, setFormulario] = useState<FormularioProducto>(formularioDesde(producto))
@@ -55,7 +55,6 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
     // La foto elegida desde el computador. null = no se elige foto nueva.
     // (File es el tipo que usa el navegador para un archivo. No está en los PDFs del curso.)
     const [foto, setFoto] = useState<File | null>(null)
-    const [errorFoto, setErrorFoto] = useState("")
     const [guardando, setGuardando] = useState(false)
     const [errorGeneral, setErrorGeneral] = useState("")
 
@@ -99,32 +98,6 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
     // [campo] entre corchetes = "el campo que diga esta variable" (nombre, precio...).
     function cambiarCampo(campo: keyof FormularioProducto, valor: string) {
         setFormulario({ ...formulario, [campo]: valor })
-    }
-
-    // Revisa y guarda la foto elegida. Solo JPG o PNG (como dice el Figma).
-    function elegirFoto(archivo: File) {
-        if (archivo.type !== "image/jpeg" && archivo.type !== "image/png") {
-            setErrorFoto("La foto debe ser JPG o PNG")
-            return
-        }
-        setErrorFoto("")
-        setFoto(archivo)
-    }
-
-    // Arrastrar y soltar una foto en el cuadro punteado.
-    // (onDragOver y onDrop no están en los PDFs del curso.)
-    // preventDefault en onDragOver le dice al navegador "aquí se puede soltar";
-    // sin él, el navegador abriría la foto en otra pestaña.
-    function arrastrarEncima(evento: React.DragEvent<HTMLDivElement>) {
-        evento.preventDefault()
-    }
-
-    function soltarFoto(evento: React.DragEvent<HTMLDivElement>) {
-        evento.preventDefault()
-        const archivo = evento.dataTransfer.files[0]   // el primer archivo que se soltó
-        if (archivo) {
-            elegirFoto(archivo)
-        }
     }
 
     async function guardar(evento: React.FormEvent<HTMLFormElement>) {
@@ -258,33 +231,13 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
 
             <div className="formulario-modal">
               {/* Cuadro punteado para la foto: se puede soltar una foto encima o elegirla con el botón */}
-              <div className="zona-foto-admin" onDragOver={arrastrarEncima} onDrop={soltarFoto}>
-                {/* Al editar se ve la foto actual (si no se eligió otra). Si no, el ícono del Figma. */}
-                {fotoActual && !foto
-                  ? <img src={fotoActual} alt={"Foto actual de " + formulario.nombre} className="foto-actual-admin" />
-                  : <img src={iconoImagen} alt="" width="32" height="32" />}
-                <p className="titulo-zona-foto">Foto del producto</p>
-                {/* Si ya eligió una, mostramos su nombre y peso (size viene en bytes: / 1024 = KB) */}
-                {foto
-                  ? <p className="texto-zona-foto">{foto.name} ({Math.round(foto.size / 1024)} KB)</p>
-                  : <p className="texto-zona-foto">Arrastra una imagen o selecciónala · JPG o PNG, mínimo 800 × 800 px</p>}
-                {/* El <input type="file"> va escondido (sr-only) pero sigue funcionando con el teclado.
-                    El <label> con htmlFor es el "botón" que se ve: al hacerle clic abre el explorador de archivos. */}
-                <input
-                  id={idFoto}
-                  type="file"
-                  className="sr-only"
-                  accept="image/jpeg, image/png"
-                  onChange={(evento) => {
-                    // files es la lista de archivos elegidos: tomamos el primero ([0]).
-                    if (evento.target.files && evento.target.files[0]) {
-                      elegirFoto(evento.target.files[0])
-                    }
-                  }}
-                />
-                <label htmlFor={idFoto} className="boton boton-secundario">Seleccionar archivo</label>
-                {errorFoto && <p className="campo-modal-error">{errorFoto}</p>}
-              </div>
+              <ZonaFoto
+                titulo="Foto del producto"
+                texto="Arrastra una imagen o selecciónala · JPG o PNG, mínimo 800 × 800 px"
+                fotoActual={fotoActual}
+                foto={foto}
+                onElegir={setFoto}
+              ></ZonaFoto>
 
               <CampoTexto id="producto-nombre" etiqueta="Nombre del producto *" tipo="text"
                 valor={formulario.nombre} onCambiar={(valor) => cambiarCampo("nombre", valor)}

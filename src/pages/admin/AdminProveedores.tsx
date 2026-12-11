@@ -1,300 +1,302 @@
-// RESUMEN: sección /admin/proveedores: listar, crear, editar (incluida su foto) y eliminar productores.
+// RESUMEN: página Productores del panel de administración (/admin/proveedores, Figma Flujo 9 A4).
+// - Lista los productores (foto redonda, nombre, email y teléfono) con un buscador por nombre o email.
+// - "+ Nuevo productor" y "Editar" abren el modal de productor (A4.1 / A4.2).
+// - "Eliminar" abre un modal para confirmar (A4.3) y después hace DELETE /proveedores/{id}.
+// - Mientras carga muestra un esqueleto (A4.0).
+// Diferencia con el Figma: el texto de eliminar no dice qué pasa con sus productos ("quedarán sin
+// productor asignado"), porque no sabemos si la API los borra o los deja. Solo dice cuántos tiene.
 import { useEffect, useState } from "react"
-import { URL_PROVEEDORES, fotoPrincipal, subirImagen, reemplazarImagen } from "../../datos/api"
-import type { ProveedorApi } from "../../datos/api"
-import "../../components/checkout/checkout.css"
+import { ModalProveedor } from "../../components/admin/modal_proveedor"
+import { ModalConfirmar } from "../../components/admin/modal_confirmar"
+import { URL_PROVEEDORES, URL_PRODUCTOS, fetchConLimite, leerMensajeError, fotoPrincipal } from "../../datos/api"
+import type { ProveedorApi, ProductoApi } from "../../datos/api"
+import { formatoTelefono } from "../../datos/mis_datos"   // "+56912345678" → "+56 9 1234 5678"
+import iconoLupa from "../../assets/iconos/lupa.svg"
+import iconoMas from "../../assets/iconos/mas-crema.svg"
+import iconoEditar from "../../assets/iconos/editar-16.svg"
+import iconoBasurero from "../../assets/iconos/basurero.svg"
+import "../../components/cuenta/cuenta.css"
+import "../../components/esqueleto/esqueleto.css"
+import "../../components/admin/admin.css"
 
 type AdminProveedoresProps = {
     token: string
 }
 
-// El formulario vacío. Sirve para CREAR y también para EDITAR.
-const formularioVacio = {
-    nombre: "",               // nombre del negocio, ej: "Mermeladas del Valle"
-    nombreResponsable: "",    // la persona a cargo
-    apellido: "",
-    descripcion: "",
-    email: "",
-    telefono: "",
-    password: "",             // al crear un productor, la API también le crea su cuenta
-}
+// Para dibujar 5 filas grises en el esqueleto (map necesita una lista).
+const FILAS_ESQUELETO = [1, 2, 3, 4, 5]
 
-// Sección /admin/proveedores: listar, crear, editar y eliminar productores.
-// Sigue la misma receta que AdminUsuarios.
 function AdminProveedores({ token }: AdminProveedoresProps) {
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
-    const [formulario, setFormulario] = useState(formularioVacio)
-    // null = el formulario está CREANDO. Un número = está EDITANDO el productor con ese id.
-    const [editandoId, setEditandoId] = useState<number | null>(null)
-    const [mensaje, setMensaje] = useState("")
-    // true = el formulario está abierto (acordeón, igual que en Productos).
-    const [mostrarFormulario, setMostrarFormulario] = useState(false)
-    // La foto elegida en el formulario. null = no se sube / no se cambia la foto.
-    // (File es el tipo que usa el navegador para un archivo. No está en los PDFs del curso.)
-    const [fotoNueva, setFotoNueva] = useState<File | null>(null)
+    // Los productos solo sirven para contar cuántos tiene cada productor (en el texto de eliminar).
+    const [productos, setProductos] = useState<ProductoApi[]>([])
+    const [cargando, setCargando] = useState(true)
+    const [error, setError] = useState("")
+    const [aviso, setAviso] = useState("")
+    const [busqueda, setBusqueda] = useState("")
 
-    // READ: /proveedores es pública, no necesita token.
+    // Modal de productor: abierto o cerrado, y cuál se edita (null = "Nuevo productor").
+    const [modalAbierto, setModalAbierto] = useState(false)
+    const [proveedorEditado, setProveedorEditado] = useState<ProveedorApi | null>(null)
+
+    // Modal de eliminar: el productor a eliminar (null = cerrado).
+    const [proveedorAEliminar, setProveedorAEliminar] = useState<ProveedorApi | null>(null)
+    const [eliminando, setEliminando] = useState(false)
+    const [errorEliminar, setErrorEliminar] = useState("")
+
+    // READ: productores y productos (los dos son públicos, no necesitan token).
     useEffect(() => {
-        async function cargarProveedores() {
+        async function cargarDatos() {
             try {
-                const respuesta = await fetch(URL_PROVEEDORES)
-                if (!respuesta.ok) {
+                const respuestaProveedores = await fetch(URL_PROVEEDORES)
+                const respuestaProductos = await fetch(URL_PRODUCTOS)
+                if (!respuestaProveedores.ok || !respuestaProductos.ok) {
                     throw new Error("La solicitud no fue exitosa")
                 }
-                const datos = await respuesta.json()
-                setProveedores(datos)
-            } catch (error) {
-                console.error("Error:", error)
-                setMensaje("No pudimos cargar los productores. " + error)
+                setProveedores(await respuestaProveedores.json())
+                setProductos(await respuestaProductos.json())
+            } catch (errorCarga) {
+                console.error("Error:", errorCarga)
+                setError("No pudimos cargar los productores. Intenta de nuevo en unos minutos.")
             }
+            setCargando(false)
         }
-        cargarProveedores()
+        cargarDatos()
     }, [])
 
-    // CREATE y UPDATE: el mismo formulario hace las dos cosas.
-    async function guardar(evento: React.FormEvent<HTMLFormElement>) {
-        evento.preventDefault()
-        // Guardamos el <form> ahora: después de un "await" React ya no lo deja leer desde el evento.
-        // (Se llama formularioHtml para no confundirlo con el estado "formulario", que guarda los textos.)
-        const formularioHtml = evento.currentTarget
-        setMensaje("")
-
-        // Si estamos editando: PATCH a /proveedores/ID. Si estamos creando: POST a /proveedores.
-        let url = URL_PROVEEDORES
-        let metodo = "POST"
-        if (editandoId !== null) {
-            url = URL_PROVEEDORES + "/" + editandoId
-            metodo = "PATCH"
+    // Cuenta cuántos productos son de ese productor.
+    function cantidadProductos(proveedorId: number) {
+        let cantidad = 0
+        for (const producto of productos) {
+            if (producto.proveedorId === proveedorId) {
+                cantidad = cantidad + 1
+            }
         }
-
-        // Los campos vacíos van como undefined → JSON.stringify los deja FUERA (= no se cambian).
-        const datos = {
-            nombre: formulario.nombre || undefined,
-            nombreResponsable: formulario.nombreResponsable || undefined,
-            apellido: formulario.apellido || undefined,
-            descripcion: formulario.descripcion || undefined,
-            email: formulario.email || undefined,
-            telefono: formulario.telefono || undefined,
-            password: formulario.password || undefined,
-        }
-
-        try {
-            const respuesta = await fetch(url, {
-                method: metodo,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                },
-                body: JSON.stringify(datos),
-            })
-            if (respuesta.status === 401) {
-                throw new Error("Tu sesión expiró (dura 15 minutos). Cierra sesión y vuelve a ingresar.")
-            }
-            if (!respuesta.ok) {
-                const datosError = await respuesta.json()
-                throw new Error("Error " + respuesta.status + ": " + datosError.message)
-            }
-            const proveedorGuardado: ProveedorApi = await respuesta.json()
-
-            // FOTO (opcional). Si falla, el productor YA quedó guardado: solo avisamos.
-            let textoFoto = ""
-            if (fotoNueva) {
-                try {
-                    if (editandoId === null) {
-                        // Productor nuevo: solo subimos la foto.
-                        const imagen = await subirImagen(URL_PROVEEDORES, proveedorGuardado.id, fotoNueva, token)
-                        proveedorGuardado.imagenes = [imagen]
-                    } else {
-                        // Productor existente: subimos la nueva y borramos las anteriores.
-                        const resultado = await reemplazarImagen(URL_PROVEEDORES, proveedorGuardado, fotoNueva, token)
-                        proveedorGuardado.imagenes = [resultado.nueva]
-                        textoFoto = resultado.aviso
-                    }
-                    textoFoto = " Foto guardada." + textoFoto
-                } catch (errorFoto) {
-                    console.error("Error al subir la foto:", errorFoto)
-                    textoFoto = " Pero la foto no se pudo subir. " + errorFoto
-                }
-            }
-
-            if (editandoId === null) {
-                setProveedores([...proveedores, proveedorGuardado])
-                setMensaje("Productor creado." + textoFoto)
-            } else {
-                setProveedores(proveedores.map((p) => (p.id === editandoId ? proveedorGuardado : p)))
-                setMensaje("Productor actualizado." + textoFoto)
-                setMostrarFormulario(false)   // terminó de editar: cerramos el formulario
-            }
-            setFormulario(formularioVacio)
-            setEditandoId(null)
-            setFotoNueva(null)
-            formularioHtml.reset()   // limpia también el campo de archivo (React no puede vaciarlo con un estado)
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos guardar. " + error)
-        }
+        return cantidad
     }
 
-    // La lista de la API no trae nombreResponsable ni apellido: quedan vacíos (= no se cambian).
-    function empezarEdicion(proveedor: ProveedorApi) {
-        setEditandoId(proveedor.id)
-        setFotoNueva(null)            // empieza sin foto nueva elegida
-        setMostrarFormulario(true)    // abrimos el acordeón para que se vea el formulario
-        setFormulario({
-            ...formularioVacio,
-            nombre: proveedor.nombre,
-            descripcion: proveedor.descripcion,
-            email: proveedor.email,
-            telefono: proveedor.telefono,
-        })
+    function abrirNuevo() {
+        setAviso("")
+        setProveedorEditado(null)
+        setModalAbierto(true)
     }
 
-    function cancelarEdicion() {
-        setEditandoId(null)
-        setFormulario(formularioVacio)
-        setFotoNueva(null)
-        setMostrarFormulario(false)
+    function abrirEditar(proveedor: ProveedorApi) {
+        setAviso("")
+        setProveedorEditado(proveedor)
+        setModalAbierto(true)
     }
 
-    // Botón del acordeón: si está abierto lo cierra (y cancela la edición si había una); si está cerrado lo abre.
-    function alternarFormulario() {
-        if (mostrarFormulario) {
-            cancelarEdicion()
+    // El modal avisa que guardó: actualizamos la tabla y lo cerramos.
+    function proveedorGuardado(guardado: ProveedorApi, avisoExtra: string) {
+        if (proveedorEditado === null) {
+            setProveedores([...proveedores, guardado])
+            setAviso("Creaste a «" + guardado.nombre + "»." + avisoExtra)
         } else {
-            setMostrarFormulario(true)
+            setProveedores(proveedores.map((p) => (p.id === guardado.id ? guardado : p)))
+            setAviso("Guardaste los cambios de «" + guardado.nombre + "»." + avisoExtra)
         }
+        setModalAbierto(false)
     }
 
-    // DELETE
-    async function eliminar(proveedor: ProveedorApi) {
-        if (!confirm("¿Eliminar a " + proveedor.nombre + "?")) {
+    function abrirEliminar(proveedor: ProveedorApi) {
+        setAviso("")
+        setErrorEliminar("")
+        setProveedorAEliminar(proveedor)
+    }
+
+    // DELETE: se llama desde el botón "Eliminar productor" del modal de confirmar.
+    async function eliminarProveedor() {
+        if (proveedorAEliminar === null) {
             return
         }
+        setEliminando(true)
+        setErrorEliminar("")
         try {
-            const respuesta = await fetch(URL_PROVEEDORES + "/" + proveedor.id, {
+            const respuesta = await fetchConLimite(URL_PROVEEDORES + "/" + proveedorAEliminar.id, {
                 method: "DELETE",
                 headers: { "Authorization": "Bearer " + token },
             })
-            if (!respuesta.ok) {
-                throw new Error("Error " + respuesta.status)
+            if (respuesta.status === 401) {
+                throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para eliminar.")
             }
-            setProveedores(proveedores.filter((p) => p.id !== proveedor.id))
-            setMensaje("Productor eliminado.")
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos eliminar. " + error)
+            if (!respuesta.ok) {
+                throw new Error(await leerMensajeError(respuesta))
+            }
+            setProveedores(proveedores.filter((p) => p.id !== proveedorAEliminar.id))
+            setAviso("Eliminaste a «" + proveedorAEliminar.nombre + "».")
+            setProveedorAEliminar(null)
+        } catch (errorBorrar) {
+            console.error("Error:", errorBorrar)
+            if (errorBorrar instanceof Error) {
+                setErrorEliminar(errorBorrar.message)
+            } else {
+                setErrorEliminar(String(errorBorrar))
+            }
         }
+        setEliminando(false)
+    }
+
+    // BUSCAR: por nombre o email (sin importar mayúsculas).
+    const textoBuscado = busqueda.trim().toLowerCase()
+    const proveedoresEncontrados = proveedores.filter((proveedor) => {
+        const enNombre = proveedor.nombre.toLowerCase().includes(textoBuscado)
+        const enEmail = proveedor.email.toLowerCase().includes(textoBuscado)
+        return enNombre || enEmail
+    })
+
+    // "5 productores" (o "1 productor").
+    let textoCantidad = proveedoresEncontrados.length + " productores"
+    if (proveedoresEncontrados.length === 1) {
+        textoCantidad = "1 productor"
+    }
+
+    // Texto del modal de eliminar (Figma A4.3).
+    let descripcionEliminar = ""
+    if (proveedorAEliminar !== null) {
+        const cantidad = cantidadProductos(proveedorAEliminar.id)
+        descripcionEliminar = "Vas a eliminar «" + proveedorAEliminar.nombre + "»."
+        if (cantidad === 1) {
+            descripcionEliminar = descripcionEliminar + " Tiene 1 producto en la tienda."
+        } else if (cantidad > 1) {
+            descripcionEliminar = descripcionEliminar + " Tiene " + cantidad + " productos en la tienda."
+        }
+        descripcionEliminar = descripcionEliminar + " Esta acción no se puede deshacer."
+    }
+
+    const titulo = (
+        <div className="titulo-panel-admin">
+            <p className="antetitulo-panel-admin">PANEL DE ADMINISTRACIÓN</p>
+            <h1>Productores</h1>
+            <p className="bajada-panel-admin">Gestiona los productores, sus datos de contacto y su perfil en la tienda.</p>
+        </div>
+    )
+
+    // Mientras carga: el esqueleto (barra de herramientas y 5 filas grises).
+    if (cargando) {
+        return (
+            <div className="resumen-admin" aria-busy="true">
+                {titulo}
+                <p className="sr-only">Cargando productores...</p>
+                <div className="esqueleto-barra-admin" aria-hidden="true">
+                    <span className="esqueleto esqueleto-buscador-admin"></span>
+                    <span className="esqueleto esqueleto-boton-admin"></span>
+                </div>
+                <div aria-hidden="true">
+                    {FILAS_ESQUELETO.map((numero) => (
+                        <div key={numero} className="esqueleto-fila-admin">
+                            <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                            <span className="esqueleto esqueleto-foto-admin esqueleto-foto-redonda"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                            <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )
+    }
+
+    if (error) {
+        return (
+            <div className="resumen-admin">
+                {titulo}
+                <p className="mensaje-error-admin" role="alert">{error}</p>
+            </div>
+        )
     }
 
     return (
-        <section>
-            <h2>Productores</h2>
-            {mensaje && <p className="texto-muted">{mensaje}</p>}
+        <div className="resumen-admin">
+            {titulo}
 
-            <table>
-                <thead>
-                    <tr><th>Id</th><th>Foto</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Acciones</th></tr>
-                </thead>
-                <tbody>
-                    {proveedores.map((proveedor) => (
-                        <tr key={proveedor.id}>
-                            <td>{proveedor.id}</td>
-                            <td className="celda-foto-admin">
-                                {/* Miniatura de la foto principal, o "Sin foto" */}
-                                {fotoPrincipal(proveedor)
-                                    ? <img src={fotoPrincipal(proveedor)} alt="" className="miniatura-admin" />
-                                    : <span className="texto-muted">Sin foto</span>}
-                            </td>
-                            <td>{proveedor.nombre}</td>
-                            <td>{proveedor.email}</td>
-                            <td>{proveedor.telefono}</td>
-                            <td>
-                                <button type="button" className="boton boton-secundario boton-sm" onClick={() => empezarEdicion(proveedor)}>Editar</button>
-                                <button type="button" className="boton boton-terciario boton-sm" onClick={() => eliminar(proveedor)}>Eliminar</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-
-            {/* CREATE y EDIT tipo acordeón: el botón abre y cierra el formulario.
-                "Editar" en la tabla también lo abre, ya lleno con los datos. */}
-            <button type="button" className="boton boton-primario"
-                aria-expanded={mostrarFormulario}
-                onClick={alternarFormulario}>
-                {mostrarFormulario ? "▲ Cerrar formulario" : "▼ Ingresar nuevo productor"}
-            </button>
-
-            {/* Solo se dibuja si está abierto */}
-            {mostrarFormulario && (
-                <div className="acordeon-admin">
-                    <div className="tarjeta-base">
-                        <h3>{editandoId === null ? "Nuevo productor" : "Editar productor " + editandoId}</h3>
-                        <form onSubmit={guardar}>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-nombre">Nombre del negocio</label>
-                                <input id="proveedor-nombre" type="text" className="campo" required={editandoId === null}
-                                    value={formulario.nombre}
-                                    onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-responsable">Nombre del responsable</label>
-                                <input id="proveedor-responsable" type="text" className="campo" required={editandoId === null}
-                                    value={formulario.nombreResponsable}
-                                    onChange={(evento) => setFormulario({ ...formulario, nombreResponsable: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-apellido">Apellido del responsable</label>
-                                <input id="proveedor-apellido" type="text" className="campo" required={editandoId === null}
-                                    value={formulario.apellido}
-                                    onChange={(evento) => setFormulario({ ...formulario, apellido: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-descripcion">Descripción</label>
-                                <textarea id="proveedor-descripcion" className="campo" required={editandoId === null}
-                                    value={formulario.descripcion}
-                                    onChange={(evento) => setFormulario({ ...formulario, descripcion: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-email">Email</label>
-                                <input id="proveedor-email" type="email" className="campo" required={editandoId === null}
-                                    value={formulario.email}
-                                    onChange={(evento) => setFormulario({ ...formulario, email: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-telefono">Teléfono</label>
-                                <input id="proveedor-telefono" type="tel" className="campo" placeholder="+56912345678" required={editandoId === null}
-                                    value={formulario.telefono}
-                                    onChange={(evento) => setFormulario({ ...formulario, telefono: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-password">
-                                    {editandoId === null ? "Contraseña de su cuenta" : "Nueva contraseña (vacía = no cambiar)"}
-                                </label>
-                                <input id="proveedor-password" type="password" className="campo" minLength={8} required={editandoId === null}
-                                    value={formulario.password}
-                                    onChange={(evento) => setFormulario({ ...formulario, password: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="proveedor-foto">
-                                    {editandoId === null ? "Foto (opcional)" : "Cambiar foto (vacía = no cambiar)"}
-                                </label>
-                                {/* type="file": abre el explorador de archivos. accept: solo fotos jpg, png o webp */}
-                                <input id="proveedor-foto" type="file" className="campo"
-                                    accept="image/jpeg, image/png, image/webp"
-                                    onChange={(evento) => setFotoNueva(evento.target.files ? evento.target.files[0] : null)} />
-                            </div>
-                            <button type="submit" className="boton boton-primario">
-                                {editandoId === null ? "Crear productor" : "Guardar cambios"}
-                            </button>
-                            {editandoId !== null && (
-                                <button type="button" className="boton boton-terciario" onClick={cancelarEdicion}>Cancelar</button>
-                            )}
-                        </form>
-                    </div>
+            <div className="barra-herramientas-admin">
+                <div className="buscador-panel-admin">
+                    <label htmlFor="buscar-productor" className="sr-only">Buscar productores</label>
+                    <img src={iconoLupa} alt="" width="20" height="20" />
+                    <input id="buscar-productor" type="search" placeholder="Busca por nombre o email"
+                        value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
                 </div>
+                <button type="button" className="boton boton-primario boton-mis-datos" onClick={abrirNuevo}>
+                    <img src={iconoMas} alt="" width="20" height="20" />
+                    Nuevo productor
+                </button>
+            </div>
+
+            <p className="cantidad-admin" role="status">{textoCantidad}</p>
+            {aviso && <p className="aviso-admin" role="status">{aviso}</p>}
+
+            <div className="tabla-admin-deslizable">
+                <table className="tabla-admin">
+                    <thead>
+                        <tr>
+                            <th className="columna-numero">Id</th>
+                            <th className="columna-foto-redonda">Foto</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Teléfono</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {proveedoresEncontrados.map((proveedor) => (
+                            <tr key={proveedor.id}>
+                                <td className="columna-numero">{proveedor.id}</td>
+                                <td className="columna-foto-redonda">
+                                    {/* Foto redonda de 40px (Figma). Si no tiene, se ve el círculo gris. */}
+                                    <div className="foto-tabla-admin foto-redonda-admin">
+                                        {fotoPrincipal(proveedor) && <img src={fotoPrincipal(proveedor)} alt="" />}
+                                    </div>
+                                </td>
+                                <td className="nombre-tabla-admin">{proveedor.nombre}</td>
+                                <td>{proveedor.email}</td>
+                                <td className="columna-sin-corte">{formatoTelefono(proveedor.telefono)}</td>
+                                <td>
+                                    <div className="acciones-tabla-admin">
+                                        <button type="button" className="boton boton-secundario"
+                                            aria-label={"Editar " + proveedor.nombre} onClick={() => abrirEditar(proveedor)}>
+                                            <img src={iconoEditar} alt="" width="16" height="16" />
+                                            Editar
+                                        </button>
+                                        <button type="button" className="boton boton-terciario boton-eliminar-admin"
+                                            aria-label={"Eliminar " + proveedor.nombre} onClick={() => abrirEliminar(proveedor)}>
+                                            <img src={iconoBasurero} alt="" width="16" height="16" />
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        {proveedoresEncontrados.length === 0 && (
+                            <tr>
+                                <td colSpan={6} className="tabla-admin-vacia">No encontramos productores con esa búsqueda.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {modalAbierto && (
+                <ModalProveedor
+                    proveedor={proveedorEditado}
+                    token={token}
+                    onGuardado={proveedorGuardado}
+                    onCerrar={() => setModalAbierto(false)}
+                ></ModalProveedor>
             )}
-        </section>
+
+            {proveedorAEliminar !== null && (
+                <ModalConfirmar
+                    titulo="¿Eliminar este productor?"
+                    descripcion={descripcionEliminar}
+                    textoBoton="Eliminar productor"
+                    procesando={eliminando}
+                    error={errorEliminar}
+                    onConfirmar={eliminarProveedor}
+                    onCerrar={() => setProveedorAEliminar(null)}
+                ></ModalConfirmar>
+            )}
+        </div>
     )
 }
 

@@ -1,6 +1,6 @@
 /* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
-   Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2) y Categorías (A3), que comparten
-   la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. Abajo: Productores y Usuarios
+   Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2), Categorías (A3) y Productores (A4),
+   que comparten la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. Abajo: Usuarios
    (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
 
 /* ===== RESUMEN DEL PANEL (A1) ===== */
@@ -149,7 +149,7 @@
     }
 }
 
-/* ===== PRODUCTOS (A2) Y CATEGORÍAS (A3) ===== */
+/* ===== PRODUCTOS (A2), CATEGORÍAS (A3) Y PRODUCTORES (A4) ===== */
 
 /* Buscador + Categoría + "Nuevo producto" en una fila, alineados abajo (la Categoría tiene etiqueta arriba) */
 .barra-herramientas-admin {
@@ -245,7 +245,18 @@
     margin-top: 0;
 }
 
-/* Esqueleto de Productos y Categorías (A2.0 y A3.0): barra de herramientas y filas grises */
+/* Productores: foto redonda de 40px en la tabla (en Productos es cuadrada de 56px) */
+.tabla-admin .columna-foto-redonda {
+    width: 40px;
+}
+
+.foto-tabla-admin.foto-redonda-admin {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+}
+
+/* Esqueleto de Productos, Categorías y Productores (A2.0, A3.0 y A4.0): barra de herramientas y filas grises */
 .esqueleto-barra-admin {
     display: flex;
     gap: var(--space-4);
@@ -280,13 +291,19 @@
     height: 56px;
 }
 
+.esqueleto-foto-admin.esqueleto-foto-redonda {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+}
+
 .esqueleto-boton-fila-admin {
     width: 160px;
     height: 40px;
     border-radius: var(--radius-lg);
 }
 
-/* ----- Modales "Nuevo / Editar" del panel (Productos A2.1, A2.2 y A2.1b; Categorías A3.1, A3.2 y A3.1b) ----- */
+/* ----- Modales "Nuevo / Editar" del panel (Productos A2.1-A2.1b, Categorías A3.1-A3.1b y Productores A4.1-A4.1b) ----- */
 
 /* Más anchos que los modales de acceso: 640px */
 .modal-acceso.modal-admin {
@@ -389,15 +406,21 @@
     }
 
     .esqueleto-fila-admin .esqueleto-media,
-    .esqueleto-boton-fila-admin {
+    .esqueleto-foto-admin.esqueleto-foto-redonda {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+}
+
+.esqueleto-boton-fila-admin {
         display: none;
     }
 }
 
-/* ===== PRODUCTORES Y USUARIOS (diseño anterior) ===== */
+/* ===== USUARIOS (diseño anterior) ===== */
 
-/* Estas reglas dicen "section" para aplicarse solo a esas 2 páginas (cada una es un <section>)
-   y no a las tablas nuevas (Resumen, Productos y Categorías). */
+/* Estas reglas dicen "section" para aplicarse solo a esa página (es un <section>)
+   y no a las tablas nuevas (Resumen, Productos, Categorías y Productores). */
 
 /* Espacio entre las tablas y los formularios */
 .panel-admin section {
@@ -428,20 +451,6 @@
 /* Margen interior para los formularios del panel (sin esto el texto queda pegado al borde) */
 .panel-admin section .tarjeta-base {
     padding: 1.5rem;
-}
-
-/* ===== Productores ===== */
-/* Columna "Foto": miniatura cuadrada y, al editar, el botón para elegir otra foto debajo */
-.celda-foto-admin {
-    min-width: 72px;
-}
-
-.miniatura-admin {
-    display: block;
-    width: 56px;
-    height: 56px;
-    object-fit: cover;        /* llena el cuadrado sin deformar la foto */
-    border-radius: 6px;
 }
 
 /* El formulario que se abre debajo del botón "Ingresar nuevo ..." */
