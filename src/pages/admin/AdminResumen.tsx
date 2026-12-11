@@ -2,51 +2,60 @@
 // Muestra 4 indicadores (productos, productores, usuarios y pedidos de este mes),
 // el ranking de los productos más comprados y los últimos usuarios registrados.
 // Todo viene de la API. Mientras carga muestra un esqueleto (Figma "A1.0 cargando").
-// Las acciones Editar / Eliminar de las tablas llegan en las partes de Productos y Usuarios.
+// Las dos tablas tienen "Editar" y "Eliminar": abren los mismos modales de las páginas
+// Productos y Usuarios (ModalProducto, ModalUsuario y ModalConfirmar).
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import { formatoPrecio } from "../../components/carrito/formato_precio"   // convierte 5000 en "$5.000"
+import { ModalProducto } from "../../components/admin/modal_producto"
+import { ModalUsuario } from "../../components/admin/modal_usuario"
+import { ModalConfirmar } from "../../components/admin/modal_confirmar"
 import "../../components/cuenta/cuenta.css"
 import "../../components/esqueleto/esqueleto.css"
 import "../../components/admin/admin.css"
-import { URL_PRODUCTOS, URL_PROVEEDORES, URL_USUARIOS, URL_PEDIDOS, URL_TOP_VENTAS, fotoPrincipal } from "../../datos/api"
-import type { ProductoApi, ProveedorApi, UsuarioApi, PedidoApi } from "../../datos/api"
+import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_USUARIOS, URL_PEDIDOS, URL_TOP_VENTAS, fetchConLimite, leerMensajeError, fotoPrincipal } from "../../datos/api"
+import type { ProductoApi, ProveedorApi, CategoriaApi, UsuarioApi, PedidoApi } from "../../datos/api"
+import { textoRol, claseRol } from "../../datos/admin_usuarios"   // "ADMIN" → "Administrador" y el color de su etiqueta
 // Íconos verdes de 24px descargados del Figma
 import iconoPaquete from "../../assets/iconos/paquete-verde.svg"
 import iconoTienda from "../../assets/iconos/tienda-verde.svg"
 import iconoUsuario from "../../assets/iconos/usuario-verde.svg"
 import iconoBolsa from "../../assets/iconos/bolsa-verde.svg"
+import iconoEditar from "../../assets/iconos/editar-16.svg"
+import iconoBasurero from "../../assets/iconos/basurero.svg"
 
 // Cuántas filas mostrar en cada tabla (el Figma muestra 5 productos y 3 usuarios).
 const CANTIDAD_RANKING = 5
 const CANTIDAD_USUARIOS = 3
 
 type AdminResumenProps = {
-    token: string    // para pedir /usuarios (solo lo puede ver un ADMIN)
-    nombre: string   // nombre del ADMIN, para el saludo
+    token: string        // para pedir /usuarios (solo lo puede ver un ADMIN)
+    nombre: string       // nombre del ADMIN, para el saludo
+    emailActual: string  // email del ADMIN: no puede eliminar su propia cuenta ni cambiar su rol
 }
 
-// Nombre del rol para mostrar en la etiqueta. Ej: "ADMIN" → "Administrador"
-function textoRol(rol: string) {
-    if (rol === "ADMIN") {
-        return "Administrador"
-    }
-    if (rol === "PROVEEDOR") {
-        return "Productor"
-    }
-    return "Cliente"
-}
-
-function AdminResumen({ token, nombre }: AdminResumenProps) {
+function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
     const [productos, setProductos] = useState<ProductoApi[]>([])
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
+    const [categorias, setCategorias] = useState<CategoriaApi[]>([])   // para el modal de producto
     const [usuarios, setUsuarios] = useState<UsuarioApi[]>([])
     const [pedidos, setPedidos] = useState<PedidoApi[]>([])
     const [masVendidos, setMasVendidos] = useState<ProductoApi[]>([])
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState("")
+    // Mensaje después de guardar o eliminar. "" = sin mensaje.
+    const [aviso, setAviso] = useState("")
+
+    // Modales de Editar: el producto o usuario que se edita (null = cerrado).
+    const [productoEditado, setProductoEditado] = useState<ProductoApi | null>(null)
+    const [usuarioEditado, setUsuarioEditado] = useState<UsuarioApi | null>(null)
+    // Modales de Eliminar: el producto o usuario a eliminar (null = cerrado).
+    const [productoAEliminar, setProductoAEliminar] = useState<ProductoApi | null>(null)
+    const [usuarioAEliminar, setUsuarioAEliminar] = useState<UsuarioApi | null>(null)
+    const [eliminando, setEliminando] = useState(false)
+    const [errorEliminar, setErrorEliminar] = useState("")
 
     // Al abrir la página pedimos todo a la API, uno después del otro.
     useEffect(() => {
@@ -54,6 +63,7 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
             try {
                 const respuestaProductos = await fetch(URL_PRODUCTOS)
                 const respuestaProveedores = await fetch(URL_PROVEEDORES)
+                const respuestaCategorias = await fetch(URL_CATEGORIAS)
                 const respuestaPedidos = await fetch(URL_PEDIDOS)
                 const respuestaRanking = await fetch(URL_TOP_VENTAS + "?limite=" + CANTIDAD_RANKING)
                 // /usuarios está protegida: va con el token del ADMIN.
@@ -65,12 +75,13 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
                 if (respuestaUsuarios.status === 401) {
                     throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para ver el panel.")
                 }
-                if (!respuestaProductos.ok || !respuestaProveedores.ok || !respuestaPedidos.ok || !respuestaRanking.ok || !respuestaUsuarios.ok) {
+                if (!respuestaProductos.ok || !respuestaProveedores.ok || !respuestaCategorias.ok || !respuestaPedidos.ok || !respuestaRanking.ok || !respuestaUsuarios.ok) {
                     throw new Error("No pudimos cargar el resumen. Intenta de nuevo en unos minutos.")
                 }
 
                 setProductos(await respuestaProductos.json())
                 setProveedores(await respuestaProveedores.json())
+                setCategorias(await respuestaCategorias.json())
                 setPedidos(await respuestaPedidos.json())
                 setMasVendidos(await respuestaRanking.json())
                 setUsuarios(await respuestaUsuarios.json())
@@ -88,6 +99,101 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
         }
         cargarResumen()
     }, [token])
+
+    // ----- Editar -----
+
+    function abrirEditarProducto(producto: ProductoApi) {
+        setAviso("")
+        setProductoEditado(producto)
+    }
+
+    function abrirEditarUsuario(usuario: UsuarioApi) {
+        setAviso("")
+        setUsuarioEditado(usuario)
+    }
+
+    // El producto se muestra en dos listas (todos y el ranking): lo cambiamos en las dos.
+    function productoGuardado(guardado: ProductoApi, avisoExtra: string) {
+        setProductos(productos.map((p) => (p.id === guardado.id ? guardado : p)))
+        setMasVendidos(masVendidos.map((p) => (p.id === guardado.id ? guardado : p)))
+        setAviso("Guardaste los cambios de «" + guardado.nombre + "»." + avisoExtra)
+        setProductoEditado(null)
+    }
+
+    function usuarioGuardado(guardado: UsuarioApi, avisoExtra: string) {
+        setUsuarios(usuarios.map((u) => (u.id === guardado.id ? guardado : u)))
+        setAviso("Guardaste los cambios de «" + guardado.nombre + " " + guardado.apellido + "»." + avisoExtra)
+        setUsuarioEditado(null)
+    }
+
+    // ----- Eliminar -----
+
+    function abrirEliminarProducto(producto: ProductoApi) {
+        setAviso("")
+        setErrorEliminar("")
+        setProductoAEliminar(producto)
+    }
+
+    function abrirEliminarUsuario(usuario: UsuarioApi) {
+        setAviso("")
+        setErrorEliminar("")
+        setUsuarioAEliminar(usuario)
+    }
+
+    // Hace el DELETE. Devuelve true si salió bien; si no, muestra el error en el modal y devuelve false.
+    async function borrar(url: string) {
+        setEliminando(true)
+        setErrorEliminar("")
+        let salioBien = false
+        try {
+            const respuesta = await fetchConLimite(url, {
+                method: "DELETE",
+                headers: { "Authorization": "Bearer " + token },
+            })
+            if (respuesta.status === 401) {
+                throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para eliminar.")
+            }
+            if (!respuesta.ok) {
+                throw new Error(await leerMensajeError(respuesta))
+            }
+            salioBien = true
+        } catch (errorBorrar) {
+            console.error("Error:", errorBorrar)
+            if (errorBorrar instanceof Error) {
+                setErrorEliminar(errorBorrar.message)
+            } else {
+                setErrorEliminar(String(errorBorrar))
+            }
+        }
+        setEliminando(false)
+        return salioBien
+    }
+
+    async function eliminarProducto() {
+        if (productoAEliminar === null) {
+            return
+        }
+        const salioBien = await borrar(URL_PRODUCTOS + "/" + productoAEliminar.id)
+        if (salioBien) {
+            // filter: nos quedamos con todos MENOS el eliminado (en las dos listas).
+            setProductos(productos.filter((p) => p.id !== productoAEliminar.id))
+            setMasVendidos(masVendidos.filter((p) => p.id !== productoAEliminar.id))
+            setAviso("Eliminaste «" + productoAEliminar.nombre + "».")
+            setProductoAEliminar(null)
+        }
+    }
+
+    async function eliminarUsuario() {
+        if (usuarioAEliminar === null) {
+            return
+        }
+        const salioBien = await borrar(URL_USUARIOS + "/" + usuarioAEliminar.id)
+        if (salioBien) {
+            setUsuarios(usuarios.filter((u) => u.id !== usuarioAEliminar.id))
+            setAviso("Eliminaste la cuenta de «" + usuarioAEliminar.nombre + " " + usuarioAEliminar.apellido + "».")
+            setUsuarioAEliminar(null)
+        }
+    }
 
     // Encabezado de la página: se ve también mientras carga.
     const encabezado = (
@@ -169,9 +275,28 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
         }
     }
 
+    // Textos de los modales de eliminar (los mismos de las páginas Productos y Usuarios).
+    let descripcionEliminarProducto = ""
+    if (productoAEliminar !== null) {
+        descripcionEliminarProducto = "Vas a eliminar «" + productoAEliminar.nombre + "»"
+        const productor = nombreProveedor(productoAEliminar.proveedorId)
+        if (productor) {
+            descripcionEliminarProducto = descripcionEliminarProducto + " de " + productor
+        }
+        descripcionEliminarProducto = descripcionEliminarProducto + ". Dejará de mostrarse en la tienda y esta acción no se puede deshacer."
+    }
+    let descripcionEliminarUsuario = ""
+    if (usuarioAEliminar !== null) {
+        descripcionEliminarUsuario = "Vas a eliminar a «" + usuarioAEliminar.nombre + " " + usuarioAEliminar.apellido + "» ("
+            + usuarioAEliminar.email + "). Perderá el acceso a su cuenta y esta acción no se puede deshacer."
+    }
+
     return (
       <div className="resumen-admin">
         {encabezado}
+
+        {/* role="status": el lector de pantalla avisa el mensaje sin mover el foco */}
+        {aviso && <p className="aviso-admin" role="status">{aviso}</p>}
 
         {/* 4 indicadores */}
         <div className="indicadores-admin">
@@ -224,6 +349,7 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
                     <th>Productor</th>
                     <th>Precio</th>
                     <th>Vendidos</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -239,7 +365,21 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
                       <td className="nombre-tabla-admin">{producto.nombre}</td>
                       <td>{nombreProveedor(producto.proveedorId)}</td>
                       <td>{formatoPrecio(producto.precio)}</td>
-                      <td>{unidadesVendidas(producto.id)} u.</td>
+                      <td className="columna-sin-corte">{unidadesVendidas(producto.id)} u.</td>
+                      <td>
+                        <div className="acciones-tabla-admin">
+                          <button type="button" className="boton boton-secundario"
+                            aria-label={"Editar " + producto.nombre} onClick={() => abrirEditarProducto(producto)}>
+                            <img src={iconoEditar} alt="" width="16" height="16" />
+                            Editar
+                          </button>
+                          <button type="button" className="boton boton-terciario boton-eliminar-admin"
+                            aria-label={"Eliminar " + producto.nombre} onClick={() => abrirEliminarProducto(producto)}>
+                            <img src={iconoBasurero} alt="" width="16" height="16" />
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -265,6 +405,7 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
                   <th>Nombre</th>
                   <th>Email</th>
                   <th>Rol</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -274,10 +415,28 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
                     <td className="nombre-tabla-admin">{usuario.nombre} {usuario.apellido}</td>
                     <td>{usuario.email}</td>
                     <td>
-                      {/* badge-estado: la etiqueta con punto de Mi cuenta. Azul para ADMIN, crema para el resto. */}
-                      <span className={usuario.rol === "ADMIN" ? "badge-estado badge-admin" : "badge-estado badge-preparacion"}>
+                      {/* La etiqueta con punto: azul = Administrador, verde = Productor, crema = Cliente */}
+                      <span className={claseRol(usuario.rol)}>
                         {textoRol(usuario.rol)}
                       </span>
+                    </td>
+                    <td>
+                      <div className="acciones-tabla-admin">
+                        <button type="button" className="boton boton-secundario"
+                          aria-label={"Editar " + usuario.nombre + " " + usuario.apellido} onClick={() => abrirEditarUsuario(usuario)}>
+                          <img src={iconoEditar} alt="" width="16" height="16" />
+                          Editar
+                        </button>
+                        {/* Tu propia cuenta no se puede eliminar (te quedarías sin acceso al panel) */}
+                        <button type="button" className="boton boton-terciario boton-eliminar-admin"
+                          aria-label={"Eliminar " + usuario.nombre + " " + usuario.apellido}
+                          disabled={usuario.email === emailActual}
+                          title={usuario.email === emailActual ? "No puedes eliminar tu propia cuenta" : undefined}
+                          onClick={() => abrirEliminarUsuario(usuario)}>
+                          <img src={iconoBasurero} alt="" width="16" height="16" />
+                          Eliminar
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -287,6 +446,52 @@ function AdminResumen({ token, nombre }: AdminResumenProps) {
 
           <Link to="/admin/usuarios" className="boton boton-secundario boton-mis-datos">Ver todos los usuarios</Link>
         </div>
+
+        {/* Los modales solo se dibujan mientras están abiertos */}
+        {productoEditado !== null && (
+          <ModalProducto
+            producto={productoEditado}
+            proveedores={proveedores}
+            categorias={categorias}
+            token={token}
+            onGuardado={productoGuardado}
+            onCerrar={() => setProductoEditado(null)}
+          ></ModalProducto>
+        )}
+
+        {usuarioEditado !== null && (
+          <ModalUsuario
+            usuario={usuarioEditado}
+            esUnoMismo={usuarioEditado.email === emailActual}
+            token={token}
+            onGuardado={usuarioGuardado}
+            onCerrar={() => setUsuarioEditado(null)}
+          ></ModalUsuario>
+        )}
+
+        {productoAEliminar !== null && (
+          <ModalConfirmar
+            titulo="¿Eliminar este producto?"
+            descripcion={descripcionEliminarProducto}
+            textoBoton="Eliminar producto"
+            procesando={eliminando}
+            error={errorEliminar}
+            onConfirmar={eliminarProducto}
+            onCerrar={() => setProductoAEliminar(null)}
+          ></ModalConfirmar>
+        )}
+
+        {usuarioAEliminar !== null && (
+          <ModalConfirmar
+            titulo="¿Eliminar este usuario?"
+            descripcion={descripcionEliminarUsuario}
+            textoBoton="Eliminar usuario"
+            procesando={eliminando}
+            error={errorEliminar}
+            onConfirmar={eliminarUsuario}
+            onCerrar={() => setUsuarioAEliminar(null)}
+          ></ModalConfirmar>
+        )}
       </div>
     )
 }

@@ -1,7 +1,6 @@
 /* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
-   Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2), Categorías (A3) y Productores (A4),
-   que comparten la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. Abajo: Usuarios
-   (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
+   Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2), Categorías (A3), Productores (A4)
+   y Usuarios (A5), que comparten la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. */
 
 /* ===== RESUMEN DEL PANEL (A1) ===== */
 
@@ -149,7 +148,7 @@
     }
 }
 
-/* ===== PRODUCTOS (A2), CATEGORÍAS (A3) Y PRODUCTORES (A4) ===== */
+/* ===== PRODUCTOS (A2), CATEGORÍAS (A3), PRODUCTORES (A4) Y USUARIOS (A5) ===== */
 
 /* Buscador + Categoría + "Nuevo producto" en una fila, alineados abajo (la Categoría tiene etiqueta arriba) */
 .barra-herramientas-admin {
@@ -256,7 +255,7 @@
     border-radius: var(--radius-full);
 }
 
-/* Esqueleto de Productos, Categorías y Productores (A2.0, A3.0 y A4.0): barra de herramientas y filas grises */
+/* Esqueleto de Productos, Categorías, Productores y Usuarios (A2.0 a A5.0): barra de herramientas y filas grises */
 .esqueleto-barra-admin {
     display: flex;
     gap: var(--space-4);
@@ -303,7 +302,7 @@
     border-radius: var(--radius-lg);
 }
 
-/* ----- Modales "Nuevo / Editar" del panel (Productos A2.1-A2.1b, Categorías A3.1-A3.1b y Productores A4.1-A4.1b) ----- */
+/* ----- Modales "Nuevo / Editar" del panel (Productos, Categorías, Productores y Usuarios) ----- */
 
 /* Más anchos que los modales de acceso: 640px */
 .modal-acceso.modal-admin {
@@ -364,6 +363,13 @@
     border-radius: var(--radius-md);
 }
 
+/* Nota chica debajo de un campo (ej: "No puedes cambiar el rol de tu propia cuenta.") */
+.nota-campo-admin {
+    margin-top: calc(-1 * var(--space-2));   /* más pegada al campo que la separación normal */
+    font-size: var(--font-size-xs);
+    color: var(--color-texto-secundario);
+}
+
 /* Cancelar y Guardar a la derecha */
 .acciones-modal-admin {
     display: flex;
@@ -415,45 +421,4 @@
 .esqueleto-boton-fila-admin {
         display: none;
     }
-}
-
-/* ===== USUARIOS (diseño anterior) ===== */
-
-/* Estas reglas dicen "section" para aplicarse solo a esa página (es un <section>)
-   y no a las tablas nuevas (Resumen, Productos, Categorías y Productores). */
-
-/* Espacio entre las tablas y los formularios */
-.panel-admin section {
-    margin-top: 1.5rem;
-}
-
-/* Tablas del panel: ocupan todo el ancho y se pueden deslizar en el celular */
-.panel-admin section table {
-    width: 100%;
-    border-collapse: collapse;   /* une los bordes de las celdas */
-    margin-bottom: 1.5rem;
-    display: block;
-    overflow-x: auto;            /* si no cabe, aparece una barra para deslizar */
-}
-
-.panel-admin section th,
-.panel-admin section td {
-    text-align: left;
-    padding: 0.5rem;
-    border-bottom: 1px solid #e5e0d5;
-}
-
-/* Separación entre los botones "Editar" y "Eliminar" */
-.panel-admin section td button {
-    margin-right: 0.25rem;
-}
-
-/* Margen interior para los formularios del panel (sin esto el texto queda pegado al borde) */
-.panel-admin section .tarjeta-base {
-    padding: 1.5rem;
-}
-
-/* El formulario que se abre debajo del botón "Ingresar nuevo ..." */
-.acordeon-admin {
-    margin-top: 1rem;
 }

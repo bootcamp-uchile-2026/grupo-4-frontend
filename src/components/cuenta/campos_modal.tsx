@@ -99,12 +99,13 @@ type CampoSelectProps = {
     valor: string                        // el value de la opción elegida ("" = ninguna)
     onCambiar: (valor: string) => void
     error?: string
+    deshabilitado?: boolean              // true = se ve pero no se puede cambiar (ej: tu propio rol)
     children: React.ReactNode            // las <option> van entre <CampoSelect> y </CampoSelect>
 }
 
 // Menú desplegable con el mismo aspecto que los otros campos (Figma "Dropdown selector desktop").
 // Los mensajes de error van sin "⚠" (así están en el panel de administración).
-function CampoSelect({ id, etiqueta, valor, onCambiar, error, children }: CampoSelectProps) {
+function CampoSelect({ id, etiqueta, valor, onCambiar, error, deshabilitado, children }: CampoSelectProps) {
     const hayError = Boolean(error)
     const clase = hayError ? "campo-modal con-error" : "campo-modal"
     return (
@@ -114,6 +115,7 @@ function CampoSelect({ id, etiqueta, valor, onCambiar, error, children }: CampoS
                 <select
                     id={id}
                     value={valor}
+                    disabled={deshabilitado}
                     onChange={(evento) => onCambiar(evento.target.value)}
                     aria-invalid={hayError ? true : undefined}
                     aria-describedby={error ? id + "-error" : undefined}

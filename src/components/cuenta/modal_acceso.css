@@ -391,3 +391,11 @@ body:has(.modal-acceso[open]) {
   display: flex;
   gap: var(--space-3);
 }
+
+/* Menú desplegable deshabilitado: fondo gris claro y sin manito */
+.campo-modal-caja:has(select:disabled) {
+  background-color: var(--color-borde-suave);
+}
+.campo-modal-caja select:disabled {
+  cursor: not-allowed;
+}

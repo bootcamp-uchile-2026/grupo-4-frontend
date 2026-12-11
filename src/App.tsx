@@ -239,11 +239,11 @@ function App() {
           RutaAdmin revisa el rol. Las rutas de adentro se dibujan en su <Outlet /> */}
       <Route path="/admin" element={<RutaAdmin usuario={usuario} onCerrarSesion={cerrarSesion}></RutaAdmin>}>
         {/* "index" = la página que se ve en /admin sin nada más: el Resumen del panel */}
-        <Route index element={<AdminResumen token={token} nombre={usuario ? usuario.nombre : ""}></AdminResumen>} />
+        <Route index element={<AdminResumen token={token} nombre={usuario ? usuario.nombre : ""} emailActual={usuario ? usuario.email : ""}></AdminResumen>} />
         <Route path="productos" element={<AdminProductos token={token}></AdminProductos>} />
         <Route path="categorias" element={<AdminCategorias token={token}></AdminCategorias>} />
         <Route path="proveedores" element={<AdminProveedores token={token}></AdminProveedores>} />
-        <Route path="usuarios" element={<AdminUsuarios token={token}></AdminUsuarios>} />
+        <Route path="usuarios" element={<AdminUsuarios token={token} emailActual={usuario ? usuario.email : ""}></AdminUsuarios>} />
       </Route>
       <Route path="/carrito" element={<CarritoPage productos={productos} setProductos={setProductos}></CarritoPage>} />
       {/* Los pasos del checkout (Flujo 7). Comparten el borrador del checkout. */}
