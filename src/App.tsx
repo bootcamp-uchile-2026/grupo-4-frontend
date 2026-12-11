@@ -217,7 +217,7 @@ function App() {
   return (
     <>
     {/* El header se dibuja UNA vez, aquí, para todas las páginas (las páginas ya no lo traen).
-        Le pasamos el usuario (para "Administrar" y el ícono de cuenta) y setUsuario (para el modal de acceso). */}
+        Le pasamos el usuario (para el ícono de cuenta) y setUsuario (para el modal de acceso). */}
     <Encabezado usuario={usuario} onSesionIniciada={setUsuario} productosCarrito={productos}></Encabezado>
 
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
