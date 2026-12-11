@@ -1,6 +1,7 @@
 // RESUMEN: el "borrador" del checkout (Flujo 7) y las reglas para revisar los datos de contacto.
 // El borrador guarda lo que el comprador va llenando en los pasos Datos → Entrega → Pago,
 // así no se pierde al avanzar, volver o recargar la página (igual que el borrador de la suscripción).
+// soloDigitosTelefono también la usa "Mis datos" (Mi cuenta) para revisar el teléfono.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 
 type BorradorCheckout = {
@@ -69,5 +70,5 @@ function validarDatosContacto(nombre: string, email: string, telefono: string): 
     return errores
 }
 
-export { borradorCheckoutVacio, validarDatosContacto }
+export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono }
 export type { BorradorCheckout, ErroresDatosContacto }

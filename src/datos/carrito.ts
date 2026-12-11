@@ -28,6 +28,9 @@ type Pedido = {
     nombre: string
     email: string
     direccion: string
+    // Día de la compra, ej: "22 ago 2026". Lo muestra "Pedidos recientes" en Mi cuenta.
+    // El "?" lo hace opcional: los pedidos guardados ANTES de este cambio no lo tienen.
+    fecha?: string
 }
 
 // Forma de la función "agregar al carrito" que App pasa a las páginas.

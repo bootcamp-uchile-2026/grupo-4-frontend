@@ -1,5 +1,6 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
-// las direcciones (URL), la forma de los datos (tipos, incluido el stock) y la función iniciarSesion.
+// las direcciones (URL), la forma de los datos (tipos, incluido el stock), la función iniciarSesion
+// y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil).
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -265,6 +266,54 @@ async function iniciarSesion(email: string, password: string) {
     return usuario
 }
 
+// ===== MIS DATOS (Mi cuenta → Mis datos) =====
+
+// Texto que mostramos cuando la API responde 401: el token ("pulsera") ya venció (dura 15 minutos).
+// Lo exportamos para que la página sepa que es ESTE error y ofrezca volver a iniciar sesión.
+const MENSAJE_SESION_EXPIRADA = "Tu sesión expiró. Vuelve a iniciar sesión para ver tus datos."
+
+// Pide "mis datos" (nombre, apellido, email, teléfono y rol) de quien inició sesión.
+async function pedirMiPerfil(token: string) {
+    const respuesta = await fetchConLimite(URL_MI_PERFIL, {
+        headers: { "Authorization": "Bearer " + token },
+    })
+    if (respuesta.status === 401) {
+        throw new Error(MENSAJE_SESION_EXPIRADA)
+    }
+    if (!respuesta.ok) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+    const perfil: UsuarioApi = await respuesta.json()
+    return perfil
+}
+
+// Lo que se puede cambiar de "mis datos" (Swagger: UpdateMiPerfilDto).
+// Todos llevan "?" porque mandamos solo lo que cambia: los datos O la contraseña.
+type CambiosMiPerfil = {
+    nombre?: string
+    apellido?: string
+    telefono?: string
+    password?: string
+}
+
+// Guarda los cambios de "mis datos" con PATCH (cambia solo lo que mandamos).
+// Devuelve el perfil ya actualizado.
+async function actualizarMiPerfil(token: string, cambios: CambiosMiPerfil) {
+    const respuesta = await fetchConLimite(URL_MI_PERFIL, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(cambios),
+    })
+    if (respuesta.status === 401) {
+        throw new Error(MENSAJE_SESION_EXPIRADA)
+    }
+    if (!respuesta.ok) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+    const perfil: UsuarioApi = await respuesta.json()
+    return perfil
+}
+
 // Pide a la API que mande un correo con el link para crear una contraseña nueva.
 // Si algo falla, lanza un error (throw) con un texto que el formulario muestra.
 async function pedirRecuperacionPassword(email: string) {
@@ -282,5 +331,5 @@ async function pedirRecuperacionPassword(email: string) {
     }
 }
 
-export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
