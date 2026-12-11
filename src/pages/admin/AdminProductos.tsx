@@ -1,9 +1,24 @@
+// RESUMEN: página Productos del panel de administración (/admin/productos, Figma Flujo 9 A2).
+// - Lista los productos en una tabla de 10 por página, con buscador (nombre o productor)
+//   y filtro por categoría.
+// - "+ Nuevo producto" y "Editar" abren el modal de producto (A2.1 / A2.2).
+// - "Eliminar" abre un modal para confirmar (A2.3) y después hace DELETE /productos/{id}.
+// - Mientras carga muestra un esqueleto (A2.0).
 import { useEffect, useState } from "react"
-import { CrearProducto } from "../../components/productos/crear_producto"
-import { formatoPrecio } from "../../components/carrito/formato_precio"
-import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, fotoPrincipal, reemplazarImagen } from "../../datos/api"
+import { ModalProducto } from "../../components/admin/modal_producto"
+import { ModalConfirmar } from "../../components/admin/modal_confirmar"
+import { CampoSelect } from "../../components/cuenta/campos_modal"
+import { Paginacion } from "../../components/catalogo/paginacion"
+import { formatoPrecio } from "../../components/carrito/formato_precio"   // convierte 5000 en "$5.000"
+import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, fetchConLimite, leerMensajeError, fotoPrincipal } from "../../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../../datos/api"
-import "../../components/checkout/checkout.css"
+import iconoLupa from "../../assets/iconos/lupa.svg"
+import iconoMas from "../../assets/iconos/mas-crema.svg"
+import iconoEditar from "../../assets/iconos/editar-16.svg"
+import iconoBasurero from "../../assets/iconos/basurero.svg"
+import "../../components/cuenta/cuenta.css"
+import "../../components/esqueleto/esqueleto.css"
+import "../../components/admin/admin.css"
 
 type AdminProductosProps = {
     token: string
@@ -12,272 +27,334 @@ type AdminProductosProps = {
 // Cuántos productos se muestran en cada página de la tabla.
 const PRODUCTOS_POR_PAGINA = 10
 
-// RESUMEN: sección /admin/productos: listar (con buscador y páginas), crear, editar
-// (precio, descuento y foto) y eliminar productos.
+// Para dibujar 10 filas grises en el esqueleto (map necesita una lista).
+const FILAS_ESQUELETO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
 function AdminProductos({ token }: AdminProductosProps) {
     const [productos, setProductos] = useState<ProductoApi[]>([])
-    const [proveedores, setProveedores] = useState<ProveedorApi[]>([])   // para el formulario de crear
-    const [categorias, setCategorias] = useState<CategoriaApi[]>([])     // para el selector "Categoría"
-    const [mensaje, setMensaje] = useState("")
-    // Edición rápida: qué producto se está editando y los valores nuevos.
-    const [editandoId, setEditandoId] = useState<number | null>(null)
-    const [precioNuevo, setPrecioNuevo] = useState("")
-    const [descuentoNuevo, setDescuentoNuevo] = useState("")
-    // La foto nueva elegida al editar. null = no se cambia la foto.
-    // (File es el tipo que usa el navegador para un archivo. No está en los PDFs del curso.)
-    const [fotoNueva, setFotoNueva] = useState<File | null>(null)
-    // true mientras se guarda (para apagar el botón "Guardar" y no enviar dos veces).
-    const [guardando, setGuardando] = useState(false)
-    // Lo que se escribe en el buscador. "" = mostrar todos.
+    const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
+    const [categorias, setCategorias] = useState<CategoriaApi[]>([])
+    const [cargando, setCargando] = useState(true)
+    const [error, setError] = useState("")
+    // Mensaje después de guardar o eliminar (ej: "Guardaste «Queso de cabra»."). "" = sin mensaje.
+    const [aviso, setAviso] = useState("")
+
+    // Buscador, filtro y página.
     const [busqueda, setBusqueda] = useState("")
-    // La página de la tabla que se está viendo (empieza en la 1).
+    const [categoriaElegida, setCategoriaElegida] = useState("")   // "" = Todas
     const [pagina, setPagina] = useState(1)
-    // true = el formulario "Nuevo producto" está abierto (acordeón).
-    const [mostrarFormulario, setMostrarFormulario] = useState(false)
+
+    // Modal de producto: abierto o cerrado, y cuál se edita (null = "Nuevo producto").
+    const [modalAbierto, setModalAbierto] = useState(false)
+    const [productoEditado, setProductoEditado] = useState<ProductoApi | null>(null)
+
+    // Modal de eliminar: el producto a eliminar (null = cerrado).
+    const [productoAEliminar, setProductoAEliminar] = useState<ProductoApi | null>(null)
+    const [eliminando, setEliminando] = useState(false)
+    const [errorEliminar, setErrorEliminar] = useState("")
 
     // READ: productos, proveedores y categorías (los tres son públicos).
     useEffect(() => {
         async function cargarDatos() {
             try {
                 const respuestaProductos = await fetch(URL_PRODUCTOS)
-                if (!respuestaProductos.ok) {
-                    throw new Error("La solicitud no fue exitosa")
-                }
-                const datosProductos = await respuestaProductos.json()
-
                 const respuestaProveedores = await fetch(URL_PROVEEDORES)
-                if (!respuestaProveedores.ok) {
-                    throw new Error("La solicitud no fue exitosa")
-                }
-                const datosProveedores = await respuestaProveedores.json()
-
                 const respuestaCategorias = await fetch(URL_CATEGORIAS)
-                if (!respuestaCategorias.ok) {
+                if (!respuestaProductos.ok || !respuestaProveedores.ok || !respuestaCategorias.ok) {
                     throw new Error("La solicitud no fue exitosa")
                 }
-                const datosCategorias = await respuestaCategorias.json()
-
-                setProductos(datosProductos)
-                setProveedores(datosProveedores)
-                setCategorias(datosCategorias)
-            } catch (error) {
-                console.error("Error:", error)
-                setMensaje("No pudimos cargar los productos. " + error)
+                setProductos(await respuestaProductos.json())
+                setProveedores(await respuestaProveedores.json())
+                setCategorias(await respuestaCategorias.json())
+            } catch (errorCarga) {
+                console.error("Error:", errorCarga)
+                setError("No pudimos cargar los productos. Intenta de nuevo en unos minutos.")
             }
+            setCargando(false)
         }
         cargarDatos()
     }, [])
 
-    function empezarEdicion(producto: ProductoApi) {
-        setEditandoId(producto.id)
-        setPrecioNuevo(String(producto.precio))         // el <input> trabaja con texto
-        setDescuentoNuevo(String(producto.descuento))
-        setFotoNueva(null)                              // empieza sin foto nueva elegida
-    }
-
-    function cancelarEdicion() {
-        setEditandoId(null)
-        setFotoNueva(null)
-    }
-
-    // UPDATE: solo enviamos lo que cambia (PATCH = "cambiar una parte").
-    // Si además se eligió una foto, después la subimos y borramos la anterior.
-    async function guardarEdicion(id: number) {
-        setGuardando(true)
-        try {
-            const respuesta = await fetch(URL_PRODUCTOS + "/" + id, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                },
-                body: JSON.stringify({ precio: Number(precioNuevo), descuento: Number(descuentoNuevo) }),
-            })
-            if (respuesta.status === 401) {
-                throw new Error("Tu sesión expiró (dura 15 minutos). Cierra sesión y vuelve a ingresar.")
-            }
-            if (!respuesta.ok) {
-                const datosError = await respuesta.json()
-                throw new Error("Error " + respuesta.status + ": " + datosError.message)
-            }
-            // La API devuelve el producto ya actualizado (con el precioDescuento recalculado).
-            const productoActualizado: ProductoApi = await respuesta.json()
-
-            // Si eligió una foto nueva, la cambiamos. Si falla, el precio y el descuento YA quedaron guardados.
-            let textoFoto = ""
-            if (fotoNueva) {
-                try {
-                    const resultado = await reemplazarImagen(URL_PRODUCTOS, productoActualizado, fotoNueva, token)
-                    // Ahora el producto tiene una sola foto: la nueva.
-                    productoActualizado.imagenes = [resultado.nueva]
-                    textoFoto = " Foto cambiada." + resultado.aviso
-                } catch (errorFoto) {
-                    console.error("Error al cambiar la foto:", errorFoto)
-                    textoFoto = " Pero la foto no se pudo cambiar. " + errorFoto
-                }
-            }
-
-            setProductos(productos.map((p) => (p.id === id ? productoActualizado : p)))
-            setEditandoId(null)
-            setFotoNueva(null)
-            setMensaje("Producto " + id + " actualizado." + textoFoto)
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos actualizar. " + error)
+    // Busca el nombre del productor de un producto ("" si no lo encuentra).
+    function nombreProductor(proveedorId: number) {
+        const proveedor = proveedores.find((p) => p.id === proveedorId)
+        if (proveedor) {
+            return proveedor.nombre
         }
-        setGuardando(false)
+        return ""
     }
 
-    // DELETE
-    async function eliminar(producto: ProductoApi) {
-        // confirm muestra una ventanita del navegador con "Aceptar" / "Cancelar".
-        if (!confirm("¿Eliminar " + producto.nombre + "?")) {
-            return
-        }
-        try {
-            const respuesta = await fetch(URL_PRODUCTOS + "/" + producto.id, {
-                method: "DELETE",
-                headers: { "Authorization": "Bearer " + token },
-            })
-            if (!respuesta.ok) {
-                throw new Error("Error " + respuesta.status)
-            }
-            // filter: nos quedamos con todos MENOS el eliminado.
-            setProductos(productos.filter((p) => p.id !== producto.id))
-            setMensaje("Producto eliminado.")
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos eliminar. " + error)
-        }
-    }
-
-    // Al escribir en el buscador volvemos a la página 1
-    // (si estabas en la página 3, puede que la búsqueda tenga menos páginas).
+    // Al buscar o filtrar volvemos a la página 1 (puede que haya menos páginas).
     function cambiarBusqueda(texto: string) {
         setBusqueda(texto)
         setPagina(1)
     }
 
-    // 1) BUSCAR (tipo LIKE): nos quedamos con los productos cuyo nombre CONTIENE lo escrito.
-    //    toLowerCase pasa todo a minúsculas, así "QUESO", "queso" y "Queso" encuentran lo mismo.
-    const productosEncontrados = productos.filter((producto) =>
-        producto.nombre.toLowerCase().includes(busqueda.toLowerCase())
-    )
+    function cambiarCategoria(categoriaId: string) {
+        setCategoriaElegida(categoriaId)
+        setPagina(1)
+    }
 
-    // 2) PAGINAR: cuántas páginas hay en total (Math.ceil redondea hacia arriba: 12 / 10 = 1,2 → 2).
-    //    Si no hay resultados, igual decimos que hay 1 página.
+    function abrirNuevo() {
+        setAviso("")
+        setProductoEditado(null)
+        setModalAbierto(true)
+    }
+
+    function abrirEditar(producto: ProductoApi) {
+        setAviso("")
+        setProductoEditado(producto)
+        setModalAbierto(true)
+    }
+
+    // El modal avisa que guardó: actualizamos la tabla y lo cerramos.
+    function productoGuardado(guardado: ProductoApi, avisoExtra: string) {
+        if (productoEditado === null) {
+            // Nuevo: lo sumamos al final de la lista ([...lista, nuevo] = copia + el nuevo).
+            setProductos([...productos, guardado])
+            setAviso("Creaste «" + guardado.nombre + "»." + avisoExtra)
+        } else {
+            // Editado: map cambia solo el que tiene el mismo id y deja los demás igual.
+            setProductos(productos.map((p) => (p.id === guardado.id ? guardado : p)))
+            setAviso("Guardaste los cambios de «" + guardado.nombre + "»." + avisoExtra)
+        }
+        setModalAbierto(false)
+    }
+
+    function abrirEliminar(producto: ProductoApi) {
+        setAviso("")
+        setErrorEliminar("")
+        setProductoAEliminar(producto)
+    }
+
+    // DELETE: se llama desde el botón "Eliminar producto" del modal de confirmar.
+    async function eliminarProducto() {
+        if (productoAEliminar === null) {
+            return
+        }
+        setEliminando(true)
+        setErrorEliminar("")
+        try {
+            const respuesta = await fetchConLimite(URL_PRODUCTOS + "/" + productoAEliminar.id, {
+                method: "DELETE",
+                headers: { "Authorization": "Bearer " + token },
+            })
+            if (respuesta.status === 401) {
+                throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para eliminar.")
+            }
+            if (!respuesta.ok) {
+                throw new Error(await leerMensajeError(respuesta))
+            }
+            // filter: nos quedamos con todos MENOS el eliminado.
+            setProductos(productos.filter((p) => p.id !== productoAEliminar.id))
+            setAviso("Eliminaste «" + productoAEliminar.nombre + "».")
+            setProductoAEliminar(null)
+        } catch (errorBorrar) {
+            console.error("Error:", errorBorrar)
+            if (errorBorrar instanceof Error) {
+                setErrorEliminar(errorBorrar.message)
+            } else {
+                setErrorEliminar(String(errorBorrar))
+            }
+        }
+        setEliminando(false)
+    }
+
+    // 1) FILTRAR: por categoría (si se eligió una) y por lo escrito en el buscador.
+    //    toLowerCase pasa todo a minúsculas: "QUESO", "queso" y "Queso" encuentran lo mismo.
+    const textoBuscado = busqueda.trim().toLowerCase()
+    const productosEncontrados = productos.filter((producto) => {
+        if (categoriaElegida !== "" && producto.categoriaId !== Number(categoriaElegida)) {
+            return false
+        }
+        const enNombre = producto.nombre.toLowerCase().includes(textoBuscado)
+        const enProductor = nombreProductor(producto.proveedorId).toLowerCase().includes(textoBuscado)
+        return enNombre || enProductor
+    })
+
+    // 2) PAGINAR: Math.ceil redondea hacia arriba (15 / 10 = 1,5 → 2 páginas). Mínimo 1 página.
     const totalPaginas = Math.max(1, Math.ceil(productosEncontrados.length / PRODUCTOS_POR_PAGINA))
-    // Si borraste el último producto de la última página, esa página ya no existe:
-    // Math.min nos deja en la última que sí existe.
+    // Si se eliminó el último de la última página, esa página ya no existe: Math.min nos deja en la última.
     const paginaActual = Math.min(pagina, totalPaginas)
-    // slice(desde, hasta) corta un pedazo de la lista. Página 1 → del 0 al 10, página 2 → del 10 al 20...
     const inicio = (paginaActual - 1) * PRODUCTOS_POR_PAGINA
+    // slice(desde, hasta) corta un pedazo de la lista. Página 1 → del 0 al 10, página 2 → del 10 al 20...
     const productosDeLaPagina = productosEncontrados.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
 
-    return (
-        <section>
-            <h2>Productos</h2>
-            {mensaje && <p className="texto-muted">{mensaje}</p>}
+    // "15 productos · mostrando 1 a 10" (Figma). Sin resultados: solo "0 productos".
+    let textoCantidad = productosEncontrados.length + " productos"
+    if (productosDeLaPagina.length > 0) {
+        textoCantidad = textoCantidad + " · mostrando " + (inicio + 1) + " a " + (inicio + productosDeLaPagina.length)
+    }
 
-            {/* Buscador */}
-            {/* campo-form: la misma clase de los otros formularios (etiqueta arriba, cuadro abajo) */}
-            <div className="campo-form buscador-admin">
-                <label htmlFor="buscar-producto">Buscar producto</label>
-                <input id="buscar-producto" type="search" className="campo" placeholder="Ej: queso, miel, mermelada..."
-                    value={busqueda} onChange={(evento) => cambiarBusqueda(evento.target.value)} />
-                <p className="texto-muted">
-                    {productosEncontrados.length} de {productos.length} productos
-                </p>
-            </div>
+    // Texto del modal de eliminar (Figma A2.3).
+    let descripcionEliminar = ""
+    if (productoAEliminar !== null) {
+        const productor = nombreProductor(productoAEliminar.proveedorId)
+        descripcionEliminar = "Vas a eliminar «" + productoAEliminar.nombre + "»"
+        if (productor) {
+            descripcionEliminar = descripcionEliminar + " de " + productor
+        }
+        descripcionEliminar = descripcionEliminar + ". Dejará de mostrarse en la tienda y esta acción no se puede deshacer."
+    }
 
-            {/* Si la búsqueda no encuentra nada, avisamos */}
-            {productos.length > 0 && productosEncontrados.length === 0 && (
-                <p className="texto-muted">No hay productos que contengan "{busqueda}".</p>
-            )}
+    // El título va siempre (también mientras carga).
+    const titulo = (
+        <div className="titulo-panel-admin">
+            <p className="antetitulo-panel-admin">PANEL DE ADMINISTRACIÓN</p>
+            <h1>Productos</h1>
+            <p className="bajada-panel-admin">Administra el catálogo: precios, fotos y disponibilidad de cada producto.</p>
+        </div>
+    )
 
-            <table>
-                <thead>
-                    <tr><th>Id</th><th>Foto</th><th>Nombre</th><th>Precio</th><th>Descuento</th><th>Acciones</th></tr>
-                </thead>
-                <tbody>
-                    {/* Solo dibujamos los productos de la página actual */}
-                    {productosDeLaPagina.map((producto) => (
-                        <tr key={producto.id}>
-                            <td>{producto.id}</td>
-                            <td className="celda-foto-admin">
-                                {/* Miniatura de la foto principal, o "Sin foto" */}
-                                {fotoPrincipal(producto)
-                                    ? <img src={fotoPrincipal(producto)} alt="" className="miniatura-admin" />
-                                    : <span className="texto-muted">Sin foto</span>}
-                                {/* Solo en la fila que se está editando: el botón para elegir otra foto.
-                                    accept: solo deja elegir fotos jpg, png o webp. */}
-                                {editandoId === producto.id && (
-                                    <input type="file" className="campo-foto-admin" aria-label="Foto nueva"
-                                        accept="image/jpeg, image/png, image/webp"
-                                        onChange={(evento) => setFotoNueva(evento.target.files ? evento.target.files[0] : null)} />
-                                )}
-                            </td>
-                            <td>{producto.nombre}</td>
-                            {/* Si esta fila se está editando, mostramos inputs; si no, el texto */}
-                            {editandoId === producto.id ? (
-                                <>
-                                <td><input type="number" className="campo" min={0} aria-label="Precio nuevo" value={precioNuevo}
-                                    onChange={(evento) => setPrecioNuevo(evento.target.value)} /></td>
-                                <td><input type="number" className="campo" min={0} max={100} aria-label="Descuento nuevo" value={descuentoNuevo}
-                                    onChange={(evento) => setDescuentoNuevo(evento.target.value)} /></td>
-                                <td>
-                                    <button type="button" className="boton boton-primario boton-sm" disabled={guardando}
-                                        onClick={() => guardarEdicion(producto.id)}>{guardando ? "Guardando..." : "Guardar"}</button>
-                                    <button type="button" className="boton boton-terciario boton-sm" onClick={cancelarEdicion}>Cancelar</button>
-                                </td>
-                                </>
-                            ) : (
-                                <>
-                                <td>{formatoPrecio(producto.precio)}</td>
-                                <td>{producto.descuento}%</td>
-                                <td>
-                                    <button type="button" className="boton boton-secundario boton-sm" onClick={() => empezarEdicion(producto)}>Editar</button>
-                                    <button type="button" className="boton boton-terciario boton-sm" onClick={() => eliminar(producto)}>Eliminar</button>
-                                </td>
-                                </>
-                            )}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-
-            {/* Paginación: "disabled" apaga el botón cuando no hay página anterior o siguiente */}
-            <div className="paginacion-admin">
-                <button type="button" className="boton boton-secundario boton-sm"
-                    disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>
-                    ← Anterior
-                </button>
-                <span>Página {paginaActual} de {totalPaginas}</span>
-                <button type="button" className="boton boton-secundario boton-sm"
-                    disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}>
-                    Siguiente →
-                </button>
-            </div>
-
-            {/* CREATE tipo acordeón: el botón abre y cierra el formulario */}
-            <button type="button" className="boton boton-primario"
-                aria-expanded={mostrarFormulario}
-                onClick={() => setMostrarFormulario(!mostrarFormulario)}>
-                {mostrarFormulario ? "▲ Cerrar formulario" : "▼ Ingresar nuevo producto"}
-            </button>
-
-            {/* Solo se dibuja si está abierto */}
-            {mostrarFormulario && (
-                <div className="acordeon-admin">
-                    <CrearProducto
-                        proveedores={proveedores}
-                        categorias={categorias}
-                        token={token}
-                        onProductoCreado={(productoNuevo) => setProductos([...productos, productoNuevo])}
-                    ></CrearProducto>
+    // Mientras carga: el esqueleto (barra de herramientas y 10 filas grises).
+    if (cargando) {
+        return (
+            <div className="resumen-admin" aria-busy="true">
+                {titulo}
+                <p className="sr-only">Cargando productos...</p>
+                <div className="esqueleto-barra-admin" aria-hidden="true">
+                    <span className="esqueleto esqueleto-buscador-admin"></span>
+                    <span className="esqueleto esqueleto-boton-admin"></span>
                 </div>
+                <div aria-hidden="true">
+                    {FILAS_ESQUELETO.map((numero) => (
+                        <div key={numero} className="esqueleto-fila-admin">
+                            <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                            <span className="esqueleto esqueleto-foto-admin"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                            <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )
+    }
+
+    if (error) {
+        return (
+            <div className="resumen-admin">
+                {titulo}
+                <p className="mensaje-error-admin" role="alert">{error}</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="resumen-admin">
+            {titulo}
+
+            {/* Barra de herramientas: buscador, filtro de categoría y "+ Nuevo producto" */}
+            <div className="barra-herramientas-admin">
+                <div className="buscador-panel-admin">
+                    {/* La etiqueta no se ve (sr-only) pero el lector de pantalla la lee */}
+                    <label htmlFor="buscar-producto" className="sr-only">Buscar productos</label>
+                    <img src={iconoLupa} alt="" width="20" height="20" />
+                    <input id="buscar-producto" type="search" placeholder="Busca por nombre o productor"
+                        value={busqueda} onChange={(evento) => cambiarBusqueda(evento.target.value)} />
+                </div>
+                <div className="filtro-categoria-admin">
+                    <CampoSelect id="filtro-categoria" etiqueta="Categoría"
+                        valor={categoriaElegida} onCambiar={cambiarCategoria}>
+                        <option value="">Todas</option>
+                        {categorias.map((categoria) => (
+                            <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+                        ))}
+                    </CampoSelect>
+                </div>
+                <button type="button" className="boton boton-primario boton-mis-datos" onClick={abrirNuevo}>
+                    <img src={iconoMas} alt="" width="20" height="20" />
+                    Nuevo producto
+                </button>
+            </div>
+
+            {/* role="status": el lector de pantalla avisa el mensaje sin mover el foco */}
+            <p className="cantidad-admin" role="status">{textoCantidad}</p>
+            {aviso && <p className="aviso-admin" role="status">{aviso}</p>}
+
+            <div className="tabla-admin-deslizable">
+                <table className="tabla-admin">
+                    <thead>
+                        <tr>
+                            <th className="columna-numero">Id</th>
+                            <th className="columna-foto">Foto</th>
+                            <th>Nombre</th>
+                            <th>Productor</th>
+                            <th>Precio</th>
+                            <th>Descuento</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {productosDeLaPagina.map((producto) => (
+                            <tr key={producto.id}>
+                                <td className="columna-numero">{producto.id}</td>
+                                <td className="columna-foto">
+                                    <div className="foto-tabla-admin">
+                                        {fotoPrincipal(producto) && <img src={fotoPrincipal(producto)} alt="" />}
+                                    </div>
+                                </td>
+                                <td className="nombre-tabla-admin">{producto.nombre}</td>
+                                <td className="columna-sin-corte">{nombreProductor(producto.proveedorId)}</td>
+                                <td className="columna-sin-corte">{formatoPrecio(producto.precio)}</td>
+                                {/* Sin descuento se ve una raya "—" (Figma) */}
+                                <td className="columna-sin-corte">{producto.descuento > 0 ? producto.descuento + "%" : "—"}</td>
+                                <td>
+                                    <div className="acciones-tabla-admin">
+                                        {/* aria-label: el lector dice "Editar Queso de cabra" y no solo "Editar" */}
+                                        <button type="button" className="boton boton-secundario"
+                                            aria-label={"Editar " + producto.nombre} onClick={() => abrirEditar(producto)}>
+                                            <img src={iconoEditar} alt="" width="16" height="16" />
+                                            Editar
+                                        </button>
+                                        <button type="button" className="boton boton-terciario boton-eliminar-admin"
+                                            aria-label={"Eliminar " + producto.nombre} onClick={() => abrirEliminar(producto)}>
+                                            <img src={iconoBasurero} alt="" width="16" height="16" />
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        {/* Si la búsqueda no encuentra nada, una fila con el aviso (colSpan = ocupa las 7 columnas) */}
+                        {productosDeLaPagina.length === 0 && (
+                            <tr>
+                                <td colSpan={7} className="tabla-admin-vacia">No encontramos productos con esa búsqueda.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {/* La paginación solo si hay más de una página */}
+            {totalPaginas > 1 && (
+                <Paginacion pagina={paginaActual} totalPaginas={totalPaginas} onCambiarPagina={setPagina}></Paginacion>
             )}
-        </section>
+
+            {/* Los modales solo se dibujan mientras están abiertos */}
+            {modalAbierto && (
+                <ModalProducto
+                    producto={productoEditado}
+                    proveedores={proveedores}
+                    categorias={categorias}
+                    token={token}
+                    onGuardado={productoGuardado}
+                    onCerrar={() => setModalAbierto(false)}
+                ></ModalProducto>
+            )}
+
+            {productoAEliminar !== null && (
+                <ModalConfirmar
+                    titulo="¿Eliminar este producto?"
+                    descripcion={descripcionEliminar}
+                    textoBoton="Eliminar producto"
+                    procesando={eliminando}
+                    error={errorEliminar}
+                    onConfirmar={eliminarProducto}
+                    onCerrar={() => setProductoAEliminar(null)}
+                ></ModalConfirmar>
+            )}
+        </div>
     )
 }
 

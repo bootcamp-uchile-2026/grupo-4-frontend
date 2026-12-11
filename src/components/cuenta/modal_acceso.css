@@ -1,6 +1,7 @@
 /* RESUMEN: estilos del modal de acceso (Iniciar sesión, Crear cuenta, Recuperar contraseña)
    y de la tarjeta AccesoCuenta que lo abre. Medidas y colores sacados del UI KIT en Figma
-   (componentes "Modal", "Input texto", "Contraseña" y "Divisor con texto"). */
+   (componentes "Modal", "Input texto", "Contraseña" y "Divisor con texto").
+   También el menú desplegable de CampoSelect, que usan los modales del panel de administración. */
 
 /* Colores del Figma que usa el modal. También van en .campo-modal porque el checkout
    usa estos mismos campos fuera del modal (y ahí no existe .modal-acceso). */
@@ -272,6 +273,25 @@ body:has(.modal-acceso[open]) {
 }
 .campo-modal-caja input::placeholder {
   color: var(--modal-texto-secundario);
+}
+
+/* El menú desplegable (CampoSelect) ocupa toda la caja. appearance: none quita la flecha
+   del navegador para usar la del Figma (chevron café de 20px, a la derecha). */
+.campo-modal-caja select {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0 calc(-1 * var(--space-4));   /* llega hasta los bordes de la caja: así todo es clickeable */
+  padding: 0 44px 0 var(--space-4);
+  background: transparent url("../../assets/iconos/chevron-abajo-cafe.svg") no-repeat right var(--space-4) center;
+  border: none;
+  outline: none;   /* el foco ya lo muestra la caja */
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--modal-texto-titulo);
+  cursor: pointer;
 }
 
 /* Estado de error: etiqueta, borde y mensaje en rojo */

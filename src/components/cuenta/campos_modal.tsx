@@ -1,6 +1,7 @@
 // RESUMEN: los campos de los formularios del modal de acceso (Figma: "Input texto" y "Contraseña").
 // Cada campo tiene etiqueta, caja y, si hay error, el borde y el texto en rojo con un "⚠".
-// Los usan Iniciar sesión, Crear cuenta y Recuperar contraseña, y el paso Datos del checkout.
+// Los usan Iniciar sesión, Crear cuenta y Recuperar contraseña, el paso Datos del checkout
+// y los formularios del panel de administración (que además usan CampoSelect, el menú desplegable).
 import { useState } from "react"
 import iconoVer from "../../assets/iconos/ver-contrasena.svg"
 import iconoOcultar from "../../assets/iconos/ocultar-contrasena.svg"
@@ -91,4 +92,37 @@ function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeho
     )
 }
 
-export { CampoTexto, CampoContrasena }
+type CampoSelectProps = {
+    id: string
+    etiqueta: string
+    valor: string                        // el value de la opción elegida ("" = ninguna)
+    onCambiar: (valor: string) => void
+    error?: string
+    children: React.ReactNode            // las <option> van entre <CampoSelect> y </CampoSelect>
+}
+
+// Menú desplegable con el mismo aspecto que los otros campos (Figma "Dropdown selector desktop").
+// Los mensajes de error van sin "⚠" (así están en el panel de administración).
+function CampoSelect({ id, etiqueta, valor, onCambiar, error, children }: CampoSelectProps) {
+    const hayError = Boolean(error)
+    const clase = hayError ? "campo-modal con-error" : "campo-modal"
+    return (
+        <div className={clase}>
+            <label htmlFor={id}>{etiqueta}</label>
+            <div className="campo-modal-caja">
+                <select
+                    id={id}
+                    value={valor}
+                    onChange={(evento) => onCambiar(evento.target.value)}
+                    aria-invalid={hayError ? true : undefined}
+                    aria-describedby={error ? id + "-error" : undefined}
+                >
+                    {children}
+                </select>
+            </div>
+            {error && <p id={id + "-error"} className="campo-modal-error">{error}</p>}
+        </div>
+    )
+}
+
+export { CampoTexto, CampoContrasena, CampoSelect }

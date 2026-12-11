@@ -1,6 +1,7 @@
 /* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
-   Arriba: el Resumen del panel (A1). Abajo: las tablas y formularios de Productos, Categorías,
-   Productores y Usuarios (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
+   Arriba: el Resumen del panel (A1). Después: la página Productos (A2) con su barra de herramientas,
+   las acciones de la tabla, su esqueleto y el modal de producto. Abajo: Categorías, Productores y Usuarios
+   (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
 
 /* ===== RESUMEN DEL PANEL (A1) ===== */
 
@@ -60,8 +61,9 @@
     color: var(--color-texto-primario);
 }
 
+/* 8px a cada lado: entre columna y columna quedan 16px, como en el Figma */
 .tabla-admin th {
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2);
     border-bottom: var(--border-width) solid var(--color-border);
     text-align: left;
     font-weight: var(--font-weight-medium);
@@ -70,7 +72,7 @@
 }
 
 .tabla-admin td {
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2);
     background-color: var(--color-surface);
     border-bottom: var(--border-width) solid var(--color-border);
     text-align: left;
@@ -84,6 +86,11 @@
 
 .tabla-admin .columna-foto {
     width: 56px;
+}
+
+/* Productor, precio y descuento en una sola línea (el nombre del producto sí puede bajar de línea) */
+.tabla-admin .columna-sin-corte {
+    white-space: nowrap;
 }
 
 /* El nombre resalta: 16px seminegrita */
@@ -142,7 +149,252 @@
     }
 }
 
-/* ===== PRODUCTOS, CATEGORÍAS, PRODUCTORES Y USUARIOS (diseño anterior) ===== */
+/* ===== PRODUCTOS (A2) ===== */
+
+/* Buscador + Categoría + "Nuevo producto" en una fila, alineados abajo (la Categoría tiene etiqueta arriba) */
+.barra-herramientas-admin {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-4);
+}
+
+/* Buscador (Figma "Búsquedas productos desktop"): caja de 48px con la lupa adentro */
+.buscador-panel-admin {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 48px;
+    padding: 0 var(--space-4);
+    background-color: var(--color-fondo-campo);
+    border: var(--border-width) solid var(--color-borde-suave);
+    border-radius: 4px;
+}
+
+.buscador-panel-admin:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+}
+
+.buscador-panel-admin input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;            /* el foco ya lo muestra la caja */
+    font: inherit;
+    font-size: var(--font-size-sm);
+    color: var(--color-texto-primario);
+}
+
+.buscador-panel-admin input::placeholder {
+    color: var(--color-texto-secundario);
+}
+
+.filtro-categoria-admin {
+    width: 260px;
+}
+
+/* "15 productos · mostrando 1 a 10" */
+.cantidad-admin {
+    font-size: var(--font-size-sm);
+    color: var(--color-texto-secundario);
+}
+
+/* Mensaje verde después de guardar o eliminar */
+.aviso-admin {
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--color-fondo-resaltes);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    color: var(--color-texto-marca);
+}
+
+/* La fila se marca al pasar el mouse (Figma "Fila de tabla admin", estado hover) */
+.tabla-admin tbody tr:hover td {
+    background-color: var(--color-fondo-resaltes);
+}
+
+/* "Editar" (secundario) y "Eliminar" (terciario), de 40px de alto con ícono de 16px */
+.acciones-tabla-admin {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.acciones-tabla-admin .boton {
+    border-radius: var(--radius-lg);
+    white-space: nowrap;
+}
+
+/* El "Eliminar" va en café (action/terciary/hover del Figma), no en verde */
+.boton-eliminar-admin {
+    color: var(--color-texto-primario);
+}
+
+.tabla-admin-vacia {
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+    color: var(--color-texto-secundario);
+}
+
+/* La paginación va a la izquierda, debajo de la tabla (en el catálogo va a la derecha) */
+.resumen-admin .paginacion {
+    justify-content: flex-start;
+    margin-top: 0;
+}
+
+/* Esqueleto de Productos (A2.0): barra de herramientas y 10 filas grises */
+.esqueleto-barra-admin {
+    display: flex;
+    gap: var(--space-4);
+}
+
+.esqueleto-buscador-admin {
+    flex: 1;
+    height: 48px;
+}
+
+.esqueleto-boton-admin {
+    width: 197px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+}
+
+.esqueleto-fila-admin {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.esqueleto-fila-admin .esqueleto-corta { width: 32px; }
+.esqueleto-fila-admin .esqueleto-larga { flex: 1; }
+.esqueleto-fila-admin .esqueleto-media { width: 160px; }
+
+.esqueleto-foto-admin {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+}
+
+.esqueleto-boton-fila-admin {
+    width: 160px;
+    height: 40px;
+    border-radius: var(--radius-lg);
+}
+
+/* ----- Modal "Nuevo / Editar producto" (A2.1, A2.2 y A2.1b) ----- */
+
+/* Más ancho que los modales de acceso: 640px */
+.modal-acceso.modal-producto {
+    width: 640px;
+}
+
+/* Precio, Descuento y Stock: 3 columnas (las otras filas usan las 2 de .fila-campos-modal) */
+.fila-campos-modal.fila-tres-campos {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.modal-producto .fila-campos-modal {
+    gap: var(--space-4);
+}
+
+/* Cuadro punteado para la foto (Figma "Subir imagen") */
+.zona-foto-admin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    background-color: #fcfbf1;                  /* background/subtle */
+    border: 1px dashed #b2b1a6;                 /* border/default */
+    border-radius: var(--radius-lg);
+    text-align: center;
+}
+
+.titulo-zona-foto {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-texto-primario);
+}
+
+.texto-zona-foto {
+    font-size: var(--font-size-xs);
+    color: var(--color-texto-secundario);
+    overflow-wrap: anywhere;                    /* un nombre de archivo largo no rompe el cuadro */
+}
+
+/* El <label> que se ve como botón "Seleccionar archivo" (40px, esquinas de 12px) */
+.zona-foto-admin .boton {
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+}
+
+/* El <input type="file"> está escondido: cuando tiene el foco, marcamos su "botón" (el label que le sigue) */
+.zona-foto-admin input:focus-visible + .boton {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* Al editar: la foto actual del producto en vez del ícono */
+.foto-actual-admin {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+}
+
+/* Cancelar y Guardar a la derecha */
+.acciones-modal-admin {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-4);
+}
+
+/* Tablet y celular: la barra de herramientas se ordena en columna */
+@media (max-width: 900px) {
+    .barra-herramientas-admin {
+        flex-wrap: wrap;
+    }
+
+    .buscador-panel-admin {
+        flex-basis: 100%;
+    }
+
+    .filtro-categoria-admin {
+        flex: 1;
+    }
+}
+
+/* Celular: los campos del modal van uno debajo del otro y los botones ocupan todo el ancho */
+@media (max-width: 600px) {
+    .fila-campos-modal.fila-tres-campos,
+    .modal-producto .fila-campos-modal {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-producto .modal-acceso-interior {
+        padding: var(--space-5);
+    }
+
+    .acciones-modal-admin {
+        flex-direction: column-reverse;   /* "Guardar" arriba, "Cancelar" abajo */
+    }
+
+    .barra-herramientas-admin .boton {
+        flex-basis: 100%;
+    }
+
+    .esqueleto-fila-admin .esqueleto-media,
+    .esqueleto-boton-fila-admin {
+        display: none;
+    }
+}
+
+/* ===== CATEGORÍAS, PRODUCTORES Y USUARIOS (diseño anterior) ===== */
 
 /* Estas reglas dicen "section" para aplicarse solo a esas 4 páginas (cada una es un <section>)
    y no a las tablas nuevas del Resumen. */
@@ -178,7 +430,7 @@
     padding: 1.5rem;
 }
 
-/* ===== Productos ===== */
+/* ===== Productores ===== */
 /* Columna "Foto": miniatura cuadrada y, al editar, el botón para elegir otra foto debajo */
 .celda-foto-admin {
     min-width: 72px;
@@ -192,28 +444,7 @@
     border-radius: 6px;
 }
 
-.campo-foto-admin {
-    display: block;
-    max-width: 220px;
-    margin-top: 0.5rem;
-    font-size: 0.8rem;
-}
-
-/* Buscador: no tan ancho como la página */
-.buscador-admin {
-    max-width: 420px;
-    margin-bottom: 1rem;
-}
-
-/* Botones Anterior / Siguiente con el texto "Página X de Y" al medio */
-.paginacion-admin {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-
-/* El formulario que se abre debajo del botón "Ingresar nuevo producto" */
+/* El formulario que se abre debajo del botón "Ingresar nuevo ..." */
 .acordeon-admin {
     margin-top: 1rem;
 }

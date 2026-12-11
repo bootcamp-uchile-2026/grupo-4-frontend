@@ -1,7 +1,7 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
 // las direcciones (URL), la forma de los datos (tipos, incluido el stock), la función iniciarSesion
 // y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil). También los pedidos y el ranking de ventas
-// para el Resumen del panel de administración.
+// para el Resumen del panel de administración, y guardarStock para el formulario de productos del panel.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -201,6 +201,33 @@ async function reemplazarImagen(url: string, item: ProductoApi | ProveedorApi, f
     return { nueva: nueva, aviso: aviso }
 }
 
+// ===== STOCK DE UN PRODUCTO =====
+// Lo usa el formulario "Nuevo / Editar producto" del panel.
+// Primero intenta CAMBIAR el stock (PATCH). Si la API responde 404, el producto todavía no tiene
+// stock: entonces lo CREA (POST), con stockMinimo en 0 (el Figma no pide ese dato).
+async function guardarStock(productoId: number, cantidad: number, token: string) {
+    const respuesta = await fetchConLimite(URL_STOCK + "/" + productoId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ cantidad: cantidad }),
+    })
+    if (respuesta.ok) {
+        return
+    }
+    if (respuesta.status !== 404) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+    // 404 = no existía: lo creamos.
+    const respuestaNueva = await fetchConLimite(URL_STOCK, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ productoId: productoId, cantidad: cantidad, stockMinimo: 0 }),
+    })
+    if (!respuestaNueva.ok) {
+        throw new Error(await leerMensajeError(respuestaNueva))
+    }
+}
+
 // Direcciones para crear una cuenta y para pedir "mis datos" (de quien inició sesión).
 const URL_REGISTRO = URL_BASE + "/registro"
 const URL_MI_PERFIL = URL_BASE + "/usuarios/me"
@@ -358,4 +385,4 @@ async function pedirRecuperacionPassword(email: string) {
 }
 
 export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock}
