@@ -1,5 +1,7 @@
 // RESUMEN: barra de navegación de arriba. Se dibuja UNA sola vez, en App.tsx, para todas las páginas.
-// Si el usuario es ADMIN, agrega el menú desplegable "Administrar" con los 4 CRUD.
+// Es igual para todos los usuarios (también para los ADMIN): el panel de administración
+// ahora se abre desde Mi cuenta → "Panel de administración" (Figma Flujo 9), así que el header
+// ya no tiene el menú "Administrar".
 // Si nadie ha iniciado sesión, el ícono de usuario abre primero el modal chico
 // "Inicia sesión en La Sobremesa" (Figma 8.0) y desde ahí el de "Iniciar sesión / Crear cuenta".
 // El 🛒 muestra cuántas unidades hay en el carrito y abre su previsualización (Figma Flujo 5).
@@ -16,14 +18,6 @@ import iconoCarrito from "../../assets/iconos/carrito.svg"
 import "./header.css"
 import "../estilos/estilos.css"
 
-// Opciones del menú "Administrar". Para agregar una, basta con sumarla a esta lista.
-const opcionesAdmin = [
-    { texto: "Productos", enlace: "/admin/productos" },
-    { texto: "Categorías", enlace: "/admin/categorias" },
-    { texto: "Productores", enlace: "/admin/proveedores" },
-    { texto: "Usuarios", enlace: "/admin/usuarios" },
-]
-
 type EncabezadoProps = {
     usuario: Usuario | null                         // quien inició sesión (null = nadie)
     onSesionIniciada: (usuario: Usuario) => void    // le entrega a App el usuario que ingresó
@@ -31,8 +25,6 @@ type EncabezadoProps = {
 }
 
 function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoProps){
-    // true = el menú desplegable está abierto.
-    const [menuAbierto, setMenuAbierto] = useState(false)
     // true = se ve el modal chico "Inicia sesión en La Sobremesa" (Figma 8.0).
     const [pidiendoSesion, setPidiendoSesion] = useState(false)
     // Qué pantalla del modal de acceso mostrar ("ingresar" o "crear"). null = está cerrado.
@@ -41,9 +33,6 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
     const [carritoAbierto, setCarritoAbierto] = useState(false)
     // useNavigate permite cambiar de página desde el código (sin que el usuario haga clic en un Link).
     const navegar = useNavigate()
-
-    // Solo los ADMIN ven el menú "Administrar".
-    const esAdmin = usuario !== null && usuario.rol === "ADMIN"
 
     // Cuántas unidades hay en el carrito: sumamos la cantidad de cada producto.
     let unidadesCarrito = 0
@@ -73,32 +62,6 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
             <Link to="/catalogo">Productos</Link>
             <Link to="/productores">Productores</Link>
             <Link to="/suscripcion">Suscripción</Link>
-
-            {/* Solo los ADMIN ven este menú */}
-            {esAdmin && (
-              <div className="menu-administrar">
-                <button
-                  type="button"
-                  className="boton-administrar"
-                  aria-expanded={menuAbierto}
-                  onClick={() => setMenuAbierto(!menuAbierto)}
-                >
-                  Administrar {menuAbierto ? "▲" : "▼"}
-                </button>
-
-                {/* La lista solo se dibuja si el menú está abierto */}
-                {menuAbierto && (
-                  <ul className="submenu-administrar">
-                    {opcionesAdmin.map((opcion) => (
-                      <li key={opcion.enlace}>
-                        {/* Al elegir una opción, cerramos el menú */}
-                        <Link to={opcion.enlace} onClick={() => setMenuAbierto(false)}>{opcion.texto}</Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
           </nav>
 
           {/* En React los atributos de los dibujos (SVG) se escriben juntos: strokeWidth, no stroke-width */}
