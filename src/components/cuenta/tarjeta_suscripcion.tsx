@@ -1,6 +1,8 @@
+// RESUMEN: caja verde "Próxima caja" del Resumen de Mi cuenta (Figma C1, bloque "Próxima caja").
+// Tiene 3 versiones: suscripción activa (fecha de la próxima caja), pausada (hasta cuándo)
+// y sin suscripción (invita a ver los planes).
 import { Link } from "react-router"
 import type { Suscripcion } from "../../datos/suscripcion"
-import { formatoPrecio } from "../carrito/formato_precio"
 import "../estilos/estilos.css"
 import "./cuenta.css"
 
@@ -8,43 +10,45 @@ type TarjetaSuscripcionProps = {
     suscripcion: Suscripcion | null  // null = todavía no está suscrito
 }
 
-// Tarjeta "Tu suscripción" en Mi cuenta.
+// Pone la primera letra en mayúscula: "viernes, 27 de..." → "Viernes, 27 de..."
+function primeraMayuscula(texto: string) {
+    return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
 function TarjetaSuscripcion({ suscripcion }: TarjetaSuscripcionProps) {
-    // Si no tiene suscripción, lo invitamos a elegir un plan.
-    if (!suscripcion) {
-        return (
-          <div className="tarjeta-suave tarjeta-resumen">
-            <h2>Tu suscripción</h2>
-            <p className="texto-vacio">Aún no tienes una caja mensual.</p>
-            <Link to="/suscripcion" className="boton boton-secundario boton-bloque">Ver planes</Link>
-          </div>
-        )
+    // Los 3 textos de la caja y el botón cambian según el caso.
+    // Partimos con el caso "sin suscripción" y después lo cambiamos si hace falta.
+    let antetitulo = "SIN SUSCRIPCIÓN"
+    let titulo = "Recibe una caja cada mes"
+    let detalle = "Productos artesanales elegidos para ti"
+    let textoBoton = "Ver planes"
+    let enlaceBoton = "/suscripcion"
+
+    if (suscripcion && suscripcion.estado === "pausada") {
+        antetitulo = "SUSCRIPCIÓN PAUSADA"
+        titulo = "Sin cajas por ahora"
+        detalle = "Hasta el " + suscripcion.pausadaHasta
+        textoBoton = "Ver suscripción"
+        enlaceBoton = "/cuenta/suscripcion"
     }
 
-    // Si está pausada, en vez de las fechas avisamos hasta cuándo.
-    if (suscripcion.estado === "pausada") {
-        return (
-          <div className="tarjeta-suave tarjeta-resumen">
-            <h2>Tu suscripción · Plan {suscripcion.plan.nombre}</h2>
-            <p className="etiqueta-secundaria">Suscripción pausada</p>
-            <p className="destacado-fecha">Hasta el {suscripcion.pausadaHasta}</p>
-            <p className="codigo-pedido">Sin cobro mientras esté pausada</p>
-            <Link to="/cuenta/suscripcion" className="boton boton-secundario boton-bloque">Gestionar suscripción</Link>
-          </div>
-        )
+    if (suscripcion && suscripcion.estado === "activa") {
+        antetitulo = "SUSCRIPCIÓN ACTIVA"
+        titulo = "Próxima caja"
+        detalle = primeraMayuscula(suscripcion.proximaCaja)
+        textoBoton = "Ver suscripción"
+        enlaceBoton = "/cuenta/suscripcion"
     }
 
-    // Si está activa, mostramos el plan y las fechas.
-    return(
-      <div className="tarjeta-suave tarjeta-resumen">
-        <h2>Tu suscripción · Plan {suscripcion.plan.nombre}</h2>
-        <p className="etiqueta-secundaria">Próxima caja</p>
-        <p className="destacado-fecha">{suscripcion.proximaCaja}</p>
-        <p className="codigo-pedido">
-          Próximo cobro: {suscripcion.proximoCobro} · {formatoPrecio(suscripcion.plan.precio)}
-        </p>
-        {/* Lleva a "Mi suscripción", donde se puede pausar, reactivar o cancelar */}
-        <Link to="/cuenta/suscripcion" className="boton boton-secundario boton-bloque">Gestionar suscripción</Link>
+    return (
+      <div className="caja-proxima">
+        <div className="textos-caja-proxima">
+          <p className="antetitulo-caja-proxima">{antetitulo}</p>
+          <p className="titulo-caja-proxima">{titulo}</p>
+          <p className="detalle-caja-proxima">{detalle}</p>
+        </div>
+        {/* boton-mis-datos: mismo botón de 44px que usa "Mis datos" */}
+        <Link to={enlaceBoton} className="boton boton-secundario boton-mis-datos">{textoBoton}</Link>
       </div>
     )
 }

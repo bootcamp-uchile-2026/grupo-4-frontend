@@ -1,3 +1,5 @@
+/* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
+   tarjetas con números y pedidos recientes), Mi suscripción, Favoritos y Mis datos. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
    Tokens, base, botones, encabezado y pie vienen de
@@ -81,109 +83,6 @@
   font-size: var(--font-size-2xl);
 }
 
-/* TARJETAS DE RESUMEN */
-.grilla-resumen {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-  margin-bottom: var(--space-7);
-}
-
-.tarjeta-resumen {
-  padding: var(--space-5);
-}
-
-.tarjeta-resumen h2 {
-  margin-bottom: var(--space-3);
-  font-size: var(--font-size-md);
-}
-
-.etiqueta-secundaria,
-.codigo-pedido {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.destacado-fecha {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-}
-
-.codigo-pedido {
-  margin-bottom: var(--space-4);
-}
-
-/* SECCIONES */
-.seccion-cuenta {
-  margin-bottom: var(--space-7);
-}
-
-.seccion-cuenta h2 {
-  font-size: var(--font-size-lg);
-}
-
-.seccion-cuenta > h2 {
-  margin-bottom: var(--space-4);
-}
-
-/* ACCESOS RÁPIDOS */
-.grilla-accesos {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-4);
-}
-
-.tarjeta-acceso-rapido {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-3);
-  text-align: center;
-  font-weight: var(--font-weight-medium);
-}
-
-.tarjeta-acceso-rapido:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.icono-acceso {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  background-color: var(--color-primary-subtle);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-lg);
-}
-
-/* VUELVE A TU MESA */
-.grilla-productos-mini {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--space-4);
-}
-
-.foto-producto-mini {
-  aspect-ratio: 1 / 1;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-md);
-}
-
-.nombre-producto {
-  font-size: var(--font-size-xs);
-}
-
-.tarjeta-producto-mini:hover .nombre-producto {
-  color: var(--color-primary);
-}
-
-.precio-producto {
-  font-weight: var(--font-weight-semibold);
-}
-
 /* RESPONSIVE */
 @media (max-width: 900px) {
   .contenedor-perfil {
@@ -197,33 +96,6 @@
   .lista-menu-lateral {
     grid-template-columns: repeat(2, 1fr);
   }
-
-
-
-  .grilla-accesos {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .grilla-productos-mini {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .grilla-resumen {
-    grid-template-columns: 1fr;
-  }
-
-  .grilla-productos-mini {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* Texto cuando todavía no hay pedidos */
-.texto-vacio {
-  margin-bottom: var(--space-4);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
 }
 
 /* =========================================================
@@ -619,5 +491,240 @@
   .grilla-datos-personales,
   .grilla-formulario-mis-datos {
     grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   RESUMEN (/cuenta) — Figma "C1. Mi cuenta (Cliente)"
+   ========================================================= */
+
+/* Los bloques van uno debajo del otro, separados 32px */
+.panel-resumen {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.panel-resumen h1 {
+  margin-bottom: 0;
+  color: var(--color-texto-primario);
+}
+
+/* Caja verde "Próxima caja": textos a la izquierda y botón a la derecha */
+.caja-proxima {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: #e6efea;                       /* background/resaltes del Figma */
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.textos-caja-proxima {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* "SUSCRIPCIÓN ACTIVA": 10px con letras separadas */
+.antetitulo-caja-proxima {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-terciario);
+}
+
+.titulo-caja-proxima {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.detalle-caja-proxima {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+/* 3 tarjetas con números, del mismo ancho */
+.grilla-accesos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tarjeta-acceso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  text-align: center;
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* La de Favoritos es un enlace: al pasar el mouse se marca el borde verde */
+.tarjeta-acceso-enlace:hover {
+  border-color: var(--color-texto-marca);
+}
+
+.numero-acceso {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 30px;
+  color: var(--color-texto-primario);
+}
+
+.titulo-acceso {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+.bajada-acceso {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-terciario);
+}
+
+/* Pedidos recientes: título, tarjetas y botón, separados 16px */
+.pedidos-recientes {
+  display: grid;
+  justify-items: start;   /* el botón no se estira */
+  gap: var(--space-4);
+}
+
+.encabezado-pedidos-recientes h2 {
+  font-size: 1.125rem;                              /* 18px: heading/s del Figma */
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+.encabezado-pedidos-recientes p {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+/* Cada pedido: textos | fotos | total | ver detalle, en una fila */
+.tarjeta-pedido {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.textos-pedido {
+  flex: 1;
+  min-width: 0;            /* deja que el texto largo se achique en vez de empujar la fila */
+  display: grid;
+  gap: var(--space-1);
+}
+
+.encabezado-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.encabezado-pedido h3 {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+/* Badge "En preparación" (Neutro del Figma). La forma y el punto vienen de .badge-estado (arriba);
+   acá solo cambiamos los colores: fondo crema y texto (y punto) café. */
+.badge-preparacion {
+  background-color: #fcfbf1;                        /* background/subtle del Figma */
+  color: var(--color-texto-secundario);
+}
+
+.descripcion-pedido {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+.fotos-pedido {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Miniatura de 48px con esquinas de 8px */
+.foto-pedido {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  background-color: var(--color-esqueleto);         /* se ve si el producto no tiene foto */
+  border-radius: var(--radius-md);
+}
+
+.foto-pedido img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.total-pedido {
+  display: grid;
+  justify-items: end;
+  flex-shrink: 0;
+}
+
+.total-pedido span {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+.total-pedido strong {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.ver-detalle-pedido {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-marca);
+}
+
+/* Sin pedidos: mensaje y botón uno debajo del otro */
+.sin-pedidos {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+/* En pantallas chicas: la caja verde y las tarjetas en una columna,
+   y cada pedido se reparte en dos líneas */
+@media (max-width: 600px) {
+  .caja-proxima {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .grilla-accesos {
+    grid-template-columns: 1fr;
+  }
+
+  .tarjeta-pedido {
+    flex-wrap: wrap;
+  }
+
+  .textos-pedido {
+    flex-basis: 100%;      /* los textos ocupan toda la primera línea */
+  }
+
+  .total-pedido {
+    margin-left: auto;     /* el total se va a la derecha */
   }
 }

@@ -293,6 +293,7 @@ function App() {
           usuario={usuario}
           pedidos={pedidos}
           suscripcion={suscripcion}
+          favoritos={favoritos}
           onCuentaCreada={setUsuario}
           onCerrarSesion={cerrarSesion}
         ></CuentaPage>

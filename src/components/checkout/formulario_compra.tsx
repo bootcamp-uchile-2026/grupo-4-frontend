@@ -1,10 +1,11 @@
 // RESUMEN (PROVISORIO): paso 2 del checkout mientras no está el paso "Entrega" del Figma (PR B del Flujo 7).
 // Pide solo la dirección (nombre, email y teléfono ya vienen del paso 1 "Datos") y confirma la compra.
+// El pedido guarda también la fecha de la compra (para "Pedidos recientes" en Mi cuenta).
 import { useState } from "react"
 import { Link } from "react-router"
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 import type { Pedido, Producto } from "../../datos/carrito"
-import { fechaEnDias } from "../../datos/fechas"
+import { fechaEnDias, fechaDeHoy } from "../../datos/fechas"
 import type { BorradorCheckout } from "../../datos/checkout"
 import { formatoPrecio } from "../carrito/formato_precio"
 import "../estilos/estilos.css"
@@ -88,6 +89,7 @@ function FormularioCompra({ productos, datos, onCompraFinalizada }: FormularioCo
             nombre: nombre.trim(),
             email: email.trim(),
             direccion: resultado.data.direccion,   // usamos la dirección ya revisada por Zod
+            fecha: fechaDeHoy(),                   // día de la compra, ej: "22 ago 2026"
         }
 
         setNumeroPedido(pedido.numero)  // para mostrarlo en el mensaje de éxito

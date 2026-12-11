@@ -1,3 +1,5 @@
+// RESUMEN: funciones de fechas: la entrega de una compra, la fecha de hoy (para guardar en el pedido)
+// y las fechas de la suscripción (próximo viernes de entrega, fecha larga en español).
 // Devuelve la fecha de dentro de "dias" días, en formato corto. Ej: "22 ago".
 // La usan la compra (fecha de entrega) y la suscripción (próxima caja).
 function fechaEnDias(dias: number) {
@@ -6,7 +8,13 @@ function fechaEnDias(dias: number) {
     return fecha.toLocaleDateString("es-CL", { day: "numeric", month: "short" })
 }
 
-export {fechaEnDias}
+// La fecha de hoy con año, en formato corto. Ej: "22 ago 2026".
+// La usa la compra: queda guardada en el pedido para mostrarla en "Pedidos recientes".
+function fechaDeHoy() {
+    return new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" })
+}
+
+export {fechaEnDias, fechaDeHoy}
 
 // =====================================================================
 // Fechas de la suscripción (entregas y cobros)
