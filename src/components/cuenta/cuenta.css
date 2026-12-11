@@ -1,5 +1,6 @@
 /* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
-   tarjetas con números y pedidos recientes), Mi suscripción, Favoritos y Mis datos. */
+   tarjetas con números y pedidos recientes), Mis pedidos, Detalle del pedido, Mi suscripción,
+   Favoritos y Mis datos. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
    Tokens, base, botones, encabezado y pie vienen de
@@ -726,5 +727,231 @@
 
   .total-pedido {
     margin-left: auto;     /* el total se va a la derecha */
+  }
+}
+
+/* =========================================================
+   MIS PEDIDOS (/cuenta/pedidos) — Figma "C2. Mi cuenta: Mis pedidos"
+   DETALLE DEL PEDIDO (/cuenta/pedidos/:numero) — Figma "C3"
+   Las tarjetas de pedido (.tarjeta-pedido) están más arriba, en RESUMEN.
+   ========================================================= */
+
+/* Los bloques van uno debajo del otro, separados 24px */
+.panel-pedidos {
+  display: grid;
+  justify-items: start;      /* los botones no se estiran */
+  gap: var(--space-5);
+}
+
+.panel-pedidos h1 {
+  margin-bottom: 0;
+  color: var(--color-texto-primario);
+}
+
+/* La paginación del catálogo trae su propio margen arriba: acá lo da el gap */
+.panel-pedidos .paginacion {
+  justify-self: end;
+  margin-top: 0;
+}
+
+.encabezado-mis-pedidos p {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+.texto-sin-pedido {
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+/* Miga de pan: la de la ficha de producto trae espacio arriba y abajo; acá lo da el gap */
+.miga-detalle-pedido {
+  padding-top: 0;
+  margin-bottom: 0;
+}
+
+/* Título "Pedido #12345" con el badge al lado */
+.titulo-detalle-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* "Fecha: 22 ago 2026     Total: $37.980" */
+.meta-detalle-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+/* Tarjeta blanca con borde (productos, despacho, dirección y total) */
+.tarjeta-detalle-pedido {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* "PRODUCTOS COMPRADOS": 10px con letras separadas */
+.antetitulo-detalle {
+  font-size: 10px;
+  font-weight: normal;
+  letter-spacing: 0.8px;
+  color: var(--color-texto-terciario);
+}
+
+.lista-productos-pedido {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada producto: foto | nombre y productor | precio */
+.producto-pedido {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Foto de 56px con esquinas de 8px */
+.foto-producto-pedido {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: var(--color-esqueleto);   /* se ve si el producto no tiene foto */
+  border-radius: var(--radius-md);
+}
+
+.foto-producto-pedido img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.textos-producto-pedido {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.textos-producto-pedido a {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+.textos-producto-pedido a:hover {
+  color: var(--color-texto-marca);
+  text-decoration: underline;
+}
+
+.textos-producto-pedido p {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+.precio-producto-pedido {
+  flex-shrink: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+/* Despacho y dirección lado a lado, del mismo ancho */
+.columnas-detalle-pedido {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+.filas-detalle {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+/* Cada fila: etiqueta chica a la izquierda y valor a la derecha */
+.fila-detalle {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.fila-detalle dt {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-terciario);
+}
+
+.fila-detalle dd {
+  margin: 0;
+  text-align: right;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.direccion-detalle {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.direccion-detalle p {
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-terciario);
+}
+
+.direccion-detalle strong {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+/* "Total del pedido": 24px seminegrita */
+.titulo-total-detalle {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.linea-total-detalle {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+/* La línea del total: con una raya arriba y letras más grandes */
+.total-final-detalle {
+  align-items: center;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  font-size: 1.125rem;                            /* 18px: label/l del Figma */
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+.total-final-detalle strong {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* En pantallas chicas: despacho y dirección uno debajo del otro */
+@media (max-width: 600px) {
+  .columnas-detalle-pedido {
+    grid-template-columns: 1fr;
   }
 }

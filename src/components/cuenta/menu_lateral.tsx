@@ -1,6 +1,6 @@
 // RESUMEN: menú de la izquierda en "Mi cuenta" (Figma: "Menú Mi cuenta desktop").
 // Arriba saluda al usuario ("Hola, Camila" + su email). Marca en verde la página en que está
-// el usuario y, si es ADMIN, agrega "Panel de administración".
+// el usuario y, si es ADMIN, agrega "Panel de administración". Todas las opciones ya tienen su página.
 import { Link } from "react-router"
 import "../estilos/estilos.css"
 import "./cuenta.css"
@@ -16,12 +16,11 @@ import iconoCerrarSesion from "../../assets/iconos/cerrar-sesion.svg"
 
 // Opciones del menú, en el orden del Figma.
 // "pagina" es el nombre que usamos para saber cuál marcar como activa.
-// Las que aún no tienen página apuntan a un ancla (#) y no tienen "pagina".
 // (Direcciones y Métodos de pago ya no están: en el Figma nuevo van dentro de "Mis datos".
 //  Ayuda tampoco: está en el footer.)
 const opciones = [
     { icono: iconoResumen, texto: "Resumen", enlace: "/cuenta", pagina: "resumen" },
-    { icono: iconoPedidos, texto: "Mis pedidos", enlace: "#mis-pedidos", pagina: "" },
+    { icono: iconoPedidos, texto: "Mis pedidos", enlace: "/cuenta/pedidos", pagina: "pedidos" },
     { icono: iconoSuscripcion, texto: "Mi suscripción", enlace: "/cuenta/suscripcion", pagina: "suscripcion" },
     { icono: iconoMisDatos, texto: "Mis datos", enlace: "/cuenta/mis-datos", pagina: "datos" },
     { icono: iconoFavoritos, texto: "Favoritos", enlace: "/cuenta/favoritos", pagina: "favoritos" },
@@ -44,7 +43,7 @@ function IconoMenu({ icono }: { icono: string }) {
 }
 
 type MenuLateralProps = {
-    paginaActual: string        // "resumen", "suscripcion", "datos" o "favoritos": cuál opción marcar como activa
+    paginaActual: string        // "resumen", "pedidos", "suscripcion", "datos" o "favoritos": cuál opción marcar como activa
     usuario: Usuario            // quien inició sesión: para el saludo y para saber si es ADMIN
     onCerrarSesion: () => void  // se llama al apretar "Cerrar sesión"
 }
@@ -62,30 +61,20 @@ function MenuLateral({ paginaActual, usuario, onCerrarSesion }: MenuLateralProps
       </div>
       <nav className="lista-menu-lateral" aria-label="Mi cuenta">
         {opciones.map((opcion) => {
-            const esActiva = opcion.pagina !== "" && opcion.pagina === paginaActual
+            const esActiva = opcion.pagina === paginaActual
 
-            // Las que tienen "pagina" son páginas de verdad: usamos <Link> (cambia sin recargar).
-            if (opcion.pagina !== "") {
-                return (
-                  <Link
-                    key={opcion.texto}
-                    to={opcion.enlace}
-                    className={esActiva ? "item-menu-lateral activo" : "item-menu-lateral"}
-                    // aria-current="page" le avisa al lector de pantalla que esta es la página actual
-                    aria-current={esActiva ? "page" : undefined}
-                  >
-                    <IconoMenu icono={opcion.icono}></IconoMenu>
-                    <span>{opcion.texto}</span>
-                  </Link>
-                )
-            }
-
-            // Las demás todavía son anclas (#): un <a> normal.
+            // Todas son páginas de verdad: usamos <Link> (cambia sin recargar).
             return (
-              <a key={opcion.texto} href={opcion.enlace} className="item-menu-lateral">
+              <Link
+                key={opcion.texto}
+                to={opcion.enlace}
+                className={esActiva ? "item-menu-lateral activo" : "item-menu-lateral"}
+                // aria-current="page" le avisa al lector de pantalla que esta es la página actual
+                aria-current={esActiva ? "page" : undefined}
+              >
                 <IconoMenu icono={opcion.icono}></IconoMenu>
                 <span>{opcion.texto}</span>
-              </a>
+              </Link>
             )
         })}
 

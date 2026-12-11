@@ -18,6 +18,8 @@ import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { CuentaFavoritos } from "./pages/CuentaFavoritos"
+import { CuentaPedidos } from "./pages/CuentaPedidos"
+import { CuentaDetallePedido } from "./pages/CuentaDetallePedido"
 import { CuentaMisDatos } from "./pages/CuentaMisDatos"
 import { HomePage } from "./pages/Home"
 import { PaginaProducto } from "./pages/PDP"
@@ -318,6 +320,9 @@ function App() {
         ></CuentaMisDatos>
       } />
       {/* Mi cuenta → Favoritos (Figma C7): la lista de productos marcados con ♡ */}
+      {/* Mi cuenta → Mis pedidos (lista) y Detalle del pedido. ":numero" es una parte variable: /cuenta/pedidos/48201 */}
+      <Route path="/cuenta/pedidos" element={<CuentaPedidos usuario={usuario} pedidos={pedidos} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaPedidos>} />
+      <Route path="/cuenta/pedidos/:numero" element={<CuentaDetallePedido usuario={usuario} pedidos={pedidos} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaDetallePedido>} />
       <Route path="/cuenta/favoritos" element={
         <CuentaFavoritos
           usuario={usuario}
