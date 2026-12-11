@@ -38,6 +38,7 @@ import { AdminProductos } from "./pages/admin/AdminProductos"
 import { AdminCategorias } from "./pages/admin/AdminCategorias"
 import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
+import { AdminResumen } from "./pages/admin/AdminResumen"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
 import { Encabezado } from "./components/Header/header"
 import { ModalPedirSesion } from "./components/cuenta/modal_pedir_sesion"
@@ -234,9 +235,11 @@ function App() {
       } />
       {/* Página pública para ver las categorías (crearlas se hace en /admin/categorias) */}
       <Route path="/categorias" element={<PaginaCategorias></PaginaCategorias>} />
-      {/* Panel de administración: solo para usuarios con rol ADMIN (se ingresa desde Mi cuenta).
+      {/* Panel de administración: solo para usuarios con rol ADMIN (se ingresa desde Mi cuenta y se ve dentro de ella).
           RutaAdmin revisa el rol. Las rutas de adentro se dibujan en su <Outlet /> */}
       <Route path="/admin" element={<RutaAdmin usuario={usuario} onCerrarSesion={cerrarSesion}></RutaAdmin>}>
+        {/* "index" = la página que se ve en /admin sin nada más: el Resumen del panel */}
+        <Route index element={<AdminResumen token={token} nombre={usuario ? usuario.nombre : ""}></AdminResumen>} />
         <Route path="productos" element={<AdminProductos token={token}></AdminProductos>} />
         <Route path="categorias" element={<AdminCategorias token={token}></AdminCategorias>} />
         <Route path="proveedores" element={<AdminProveedores token={token}></AdminProveedores>} />

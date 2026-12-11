@@ -1,21 +1,159 @@
-/* Estilos del panel de administración (/admin). */
+/* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
+   Arriba: el Resumen del panel (A1). Abajo: las tablas y formularios de Productos, Categorías,
+   Productores y Usuarios (todavía con el diseño anterior: se rehacen según el Figma en las partes siguientes). */
 
-/* Espacio arriba y abajo del panel (si no, el título queda pegado al header) */
-.panel-admin {
-    padding-block: 2rem;
+/* ===== RESUMEN DEL PANEL (A1) ===== */
+
+/* Los bloques van uno debajo del otro, separados 24px */
+.resumen-admin {
+    display: grid;
+    gap: var(--space-5);
 }
 
-/* Espacio entre el menú, las tablas y los formularios */
+/* "PANEL DE ADMINISTRACIÓN" (naranjo) + "Resumen" + saludo */
+.titulo-panel-admin {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.titulo-panel-admin h1 {
+    margin-bottom: 0;
+    color: var(--color-texto-primario);
+}
+
+.antetitulo-panel-admin {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: #cf3f0b;                             /* text/accent del Figma */
+}
+
+.bajada-panel-admin {
+    font-size: var(--font-size-md);
+    color: var(--color-texto-secundario);
+}
+
+/* 4 indicadores del mismo ancho (cada uno es una .tarjeta-acceso de cuenta.css) */
+.indicadores-admin {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+/* Cada tabla con su título y su botón "Ver todos" */
+.seccion-resumen-admin {
+    display: grid;
+    justify-items: start;      /* el botón no se estira */
+    gap: var(--space-4);
+}
+
+/* Si la tabla no cabe (celular), se desliza hacia el lado en vez de romper la página */
+.tabla-admin-deslizable {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Tabla del Figma ("Encabezado/Fila de tabla admin"): sin bordes de celda, una línea entre filas */
+.tabla-admin {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+    color: var(--color-texto-primario);
+}
+
+.tabla-admin th {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+    text-align: left;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-texto-secundario);
+    white-space: nowrap;
+}
+
+.tabla-admin td {
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--color-surface);
+    border-bottom: var(--border-width) solid var(--color-border);
+    text-align: left;
+}
+
+/* El "#" y el "Id": angostos y en café claro */
+.tabla-admin .columna-numero {
+    width: 48px;
+    color: var(--color-texto-secundario);
+}
+
+.tabla-admin .columna-foto {
+    width: 56px;
+}
+
+/* El nombre resalta: 16px seminegrita */
+.nombre-tabla-admin {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* Foto de 56px con esquinas de 8px */
+.foto-tabla-admin {
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+    background-color: var(--color-esqueleto);   /* se ve si el producto no tiene foto */
+    border-radius: var(--radius-md);
+}
+
+.foto-tabla-admin img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Etiqueta "Administrador": azul (feedback/info del Figma). La forma viene de .badge-estado. */
+.badge-admin {
+    background-color: #eaf2f6;
+    color: #244b63;
+    white-space: nowrap;
+}
+
+/* Esqueleto mientras carga: 4 cuadros del alto de un indicador y un bloque del alto de una tabla */
+.esqueleto-indicador {
+    height: 150px;
+    border-radius: var(--radius-lg);
+}
+
+.esqueleto-tabla-admin {
+    height: 320px;
+    border-radius: var(--radius-lg);
+}
+
+.mensaje-error-admin {
+    color: #c83c3c;
+}
+
+/* Tablet: 2 indicadores por fila. Celular: 1. */
+@media (max-width: 900px) {
+    .indicadores-admin {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .indicadores-admin {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== PRODUCTOS, CATEGORÍAS, PRODUCTORES Y USUARIOS (diseño anterior) ===== */
+
+/* Estas reglas dicen "section" para aplicarse solo a esas 4 páginas (cada una es un <section>)
+   y no a las tablas nuevas del Resumen. */
+
+/* Espacio entre las tablas y los formularios */
 .panel-admin section {
     margin-top: 1.5rem;
 }
 
-.menu-admin {
-    margin: 1rem 0;
-}
-
 /* Tablas del panel: ocupan todo el ancho y se pueden deslizar en el celular */
-.panel-admin table {
+.panel-admin section table {
     width: 100%;
     border-collapse: collapse;   /* une los bordes de las celdas */
     margin-bottom: 1.5rem;
@@ -23,20 +161,20 @@
     overflow-x: auto;            /* si no cabe, aparece una barra para deslizar */
 }
 
-.panel-admin th,
-.panel-admin td {
+.panel-admin section th,
+.panel-admin section td {
     text-align: left;
     padding: 0.5rem;
     border-bottom: 1px solid #e5e0d5;
 }
 
 /* Separación entre los botones "Editar" y "Eliminar" */
-.panel-admin td button {
+.panel-admin section td button {
     margin-right: 0.25rem;
 }
 
 /* Margen interior para los formularios del panel (sin esto el texto queda pegado al borde) */
-.panel-admin .tarjeta-base {
+.panel-admin section .tarjeta-base {
     padding: 1.5rem;
 }
 

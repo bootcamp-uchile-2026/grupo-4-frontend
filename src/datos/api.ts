@@ -1,6 +1,7 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
 // las direcciones (URL), la forma de los datos (tipos, incluido el stock), la función iniciarSesion
-// y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil).
+// y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil). También los pedidos y el ranking de ventas
+// para el Resumen del panel de administración.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -69,6 +70,31 @@ type StockApi = {
     productoId: number
     cantidad: number       // unidades disponibles (0 = sin stock)
     stockMinimo: number
+}
+
+// Pedidos y ranking de ventas. Los usa el Resumen del panel de administración.
+// (Ojo: hoy GET /pedidos responde sin pedir token. Queda anotado para el equipo de backend.)
+const URL_PEDIDOS = URL_BASE + "/pedidos"
+const URL_TOP_VENTAS = URL_BASE + "/productos/top-ventas"   // se usa con "?limite=5"
+
+// Cada producto dentro de un pedido de la API (copiado de Swagger).
+type PedidoItemApi = {
+    productoId: number
+    productoNombre: string
+    precioUnitario: number
+    cantidad: number
+    subtotal: number
+}
+
+// Forma de cada pedido que devuelve GET /pedidos (copiada de Swagger).
+type PedidoApi = {
+    id: number
+    usuarioId: number
+    items: PedidoItemApi[]
+    totalItems: number
+    totalPrice: number
+    estado: string          // "Pendiente", "Confirmado", "En preparación", "En despacho", "Entregado" o "Cancelado"
+    fechaCreacion: string   // ej: "2026-08-28T15:30:00.000Z"
 }
 
 // Direcciones para el login y para los usuarios (esta última solo la puede usar un ADMIN).
@@ -331,5 +357,5 @@ async function pedirRecuperacionPassword(email: string) {
     }
 }
 
-export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}
+export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen}

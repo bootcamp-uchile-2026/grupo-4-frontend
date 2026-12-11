@@ -78,6 +78,13 @@
   -webkit-mask-repeat: no-repeat;
 }
 
+/* Subsecciones del panel de administración: debajo de "Panel de administración", con 24px de sangría */
+.subsecciones-panel {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+}
+
 /* PANEL DERECHO */
 .panel-contenido h1 {
   margin-bottom: var(--space-5);
@@ -95,6 +102,12 @@
   }
 
   .lista-menu-lateral {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Las subsecciones del panel ocupan toda una fila, también en 2 columnas */
+  .subsecciones-panel {
+    grid-column: 1 / -1;
     grid-template-columns: repeat(2, 1fr);
   }
 }
