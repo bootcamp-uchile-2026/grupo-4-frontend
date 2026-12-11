@@ -1,308 +1,335 @@
-// RESUMEN: sección /admin/usuarios: listar, crear, editar (incluido su rol) y eliminar usuarios.
+// RESUMEN: página Usuarios del panel de administración (/admin/usuarios, Figma Flujo 9 A5).
+// - Lista las cuentas (nombre, email y rol con su etiqueta de color), 10 por página,
+//   con buscador (nombre o email) y filtro por rol.
+// - "+ Nuevo usuario" y "Editar" abren el modal de usuario (A5.1 / A5.2).
+// - "Eliminar" abre un modal para confirmar (A5.3) y después hace DELETE /usuarios/{id}.
+// - Mientras carga muestra un esqueleto (A5.0).
+// - Tu propia cuenta no se puede eliminar desde aquí (te quedarías sin acceso al panel).
 import { useEffect, useState } from "react"
-import { URL_USUARIOS, URL_ROLES } from "../../datos/api"
-import type { UsuarioApi, RolApi } from "../../datos/api"
-import "../../components/checkout/checkout.css"
+import { ModalUsuario } from "../../components/admin/modal_usuario"
+import { ModalConfirmar } from "../../components/admin/modal_confirmar"
+import { CampoSelect } from "../../components/cuenta/campos_modal"
+import { Paginacion } from "../../components/catalogo/paginacion"
+import { URL_USUARIOS, fetchConLimite, leerMensajeError } from "../../datos/api"
+import type { UsuarioApi } from "../../datos/api"
+import { ROLES, textoRol, claseRol } from "../../datos/admin_usuarios"
+import iconoLupa from "../../assets/iconos/lupa.svg"
+import iconoMas from "../../assets/iconos/mas-crema.svg"
+import iconoEditar from "../../assets/iconos/editar-16.svg"
+import iconoBasurero from "../../assets/iconos/basurero.svg"
+import "../../components/cuenta/cuenta.css"
+import "../../components/esqueleto/esqueleto.css"
+import "../../components/admin/admin.css"
 
 type AdminUsuariosProps = {
     token: string
+    emailActual: string   // el email de quien está usando el panel (para no dejar que se elimine a sí mismo)
 }
 
-// El formulario vacío. Sirve para CREAR y también para EDITAR.
-const formularioVacio = {
-    nombre: "",
-    apellido: "",
-    email: "",
-    telefono: "",
-    password: "",
-    rol: "CLIENTE",
-}
+const USUARIOS_POR_PAGINA = 10
 
-// Los 3 roles que conocemos. Se usan mientras llega la lista de la API (o si falla).
-const rolesIniciales: RolApi[] = [
-    { id: 1, nombre: "CLIENTE" },
-    { id: 2, nombre: "ADMIN" },
-    { id: 3, nombre: "PROVEEDOR" },
-]
+// Para dibujar 8 filas grises en el esqueleto (map necesita una lista).
+const FILAS_ESQUELETO = [1, 2, 3, 4, 5, 6, 7, 8]
 
-function AdminUsuarios({ token }: AdminUsuariosProps) {
+function AdminUsuarios({ token, emailActual }: AdminUsuariosProps) {
     const [usuarios, setUsuarios] = useState<UsuarioApi[]>([])
-    const [formulario, setFormulario] = useState(formularioVacio)
-    // null = el formulario está CREANDO. Un número = está EDITANDO el usuario con ese id.
-    const [editandoId, setEditandoId] = useState<number | null>(null)
-    const [mensaje, setMensaje] = useState("")
-    // true = el formulario está abierto (acordeón, igual que en Productos).
-    const [mostrarFormulario, setMostrarFormulario] = useState(false)
-    // Los roles para el selector. Empiezan con los 3 conocidos y se reemplazan por los de la API.
-    const [roles, setRoles] = useState<RolApi[]>(rolesIniciales)
+    const [cargando, setCargando] = useState(true)
+    const [error, setError] = useState("")
+    const [aviso, setAviso] = useState("")
 
-    // READ: al abrir la sección, pedimos la lista (con token, porque /usuarios está protegida).
+    const [busqueda, setBusqueda] = useState("")
+    const [rolElegido, setRolElegido] = useState("")   // "" = Todos
+    const [pagina, setPagina] = useState(1)
+
+    // Modal de usuario: abierto o cerrado, y cuál se edita (null = "Nuevo usuario").
+    const [modalAbierto, setModalAbierto] = useState(false)
+    const [usuarioEditado, setUsuarioEditado] = useState<UsuarioApi | null>(null)
+
+    // Modal de eliminar: el usuario a eliminar (null = cerrado).
+    const [usuarioAEliminar, setUsuarioAEliminar] = useState<UsuarioApi | null>(null)
+    const [eliminando, setEliminando] = useState(false)
+    const [errorEliminar, setErrorEliminar] = useState("")
+
+    // READ: /usuarios está protegida, así que va con el token de ADMIN.
     useEffect(() => {
         async function cargarUsuarios() {
             try {
                 const respuesta = await fetch(URL_USUARIOS, {
                     headers: { "Authorization": "Bearer " + token },
                 })
+                // 401 = el token venció (dura 15 minutos).
+                if (respuesta.status === 401) {
+                    throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para ver los usuarios.")
+                }
                 if (!respuesta.ok) {
-                    throw new Error("Error " + respuesta.status)
+                    throw new Error("No pudimos cargar los usuarios. Intenta de nuevo en unos minutos.")
                 }
-                const datos = await respuesta.json()
-                setUsuarios(datos)
-
-                // Los roles que existen (GET /roles, también con token).
-                // Si falla, no es grave: el selector sigue con los 3 roles conocidos.
-                const respuestaRoles = await fetch(URL_ROLES, {
-                    headers: { "Authorization": "Bearer " + token },
-                })
-                if (respuestaRoles.ok) {
-                    const datosRoles = await respuestaRoles.json()
-                    setRoles(datosRoles)
+                setUsuarios(await respuesta.json())
+            } catch (errorCarga) {
+                console.error("Error:", errorCarga)
+                if (errorCarga instanceof Error) {
+                    setError(errorCarga.message)
+                } else {
+                    setError(String(errorCarga))
                 }
-            } catch (error) {
-                console.error("Error:", error)
-                setMensaje("No pudimos cargar los usuarios. " + error)
             }
+            setCargando(false)
         }
         cargarUsuarios()
     }, [token])   // si cambia el token (nueva sesión), volvemos a cargar
 
-    // CREATE y UPDATE: el mismo formulario hace las dos cosas.
-    async function guardar(evento: React.FormEvent<HTMLFormElement>) {
-        evento.preventDefault()
-        setMensaje("")
-
-        // ¿Cambió el rol? Solo puede pasar al editar: comparamos con el rol que tenía en la lista.
-        const usuarioOriginal = usuarios.find((u) => u.id === editandoId)
-        const cambioDeRol = usuarioOriginal !== undefined && usuarioOriginal.rol !== formulario.rol
-        // Cambiar un rol da o quita permisos: pedimos confirmación antes de guardar nada.
-        if (cambioDeRol && !confirm("¿Cambiar el rol de " + formulario.nombre + " de " + usuarioOriginal.rol + " a " + formulario.rol + "?")) {
-            return
-        }
-
-        // Si estamos editando: PATCH a /usuarios/ID. Si estamos creando: POST a /usuarios.
-        let url = URL_USUARIOS
-        let metodo = "POST"
-        if (editandoId !== null) {
-            url = URL_USUARIOS + "/" + editandoId
-            metodo = "PATCH"
-        }
-
-        // Los campos vacíos van como undefined → JSON.stringify los deja FUERA.
-        // Así, al editar, lo que dejes vacío no se cambia (ej: la contraseña).
-        const datos = {
-            nombre: formulario.nombre || undefined,
-            apellido: formulario.apellido || undefined,
-            email: formulario.email || undefined,
-            telefono: formulario.telefono || undefined,
-            password: formulario.password || undefined,
-            // Al CREAR el rol va aquí. Al EDITAR no: la API lo cambia con otra dirección (/usuarios/ID/rol, más abajo).
-            rol: editandoId === null ? formulario.rol : undefined,
-        }
-
-        try {
-            const respuesta = await fetch(url, {
-                method: metodo,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                },
-                body: JSON.stringify(datos),
-            })
-            if (respuesta.status === 401) {
-                throw new Error("Tu sesión expiró (dura 15 minutos). Cierra sesión y vuelve a ingresar.")
-            }
-            if (!respuesta.ok) {
-                const datosError = await respuesta.json()
-                throw new Error("Error " + respuesta.status + ": " + datosError.message)
-            }
-            let usuarioGuardado: UsuarioApi = await respuesta.json()
-
-            // Si cambió el rol: PATCH /usuarios/ID/rol con { rol: "ADMIN" } (solo un ADMIN puede hacerlo).
-            // Si falla, los otros datos YA quedaron guardados: avisamos solo del rol.
-            let textoRol = ""
-            if (cambioDeRol) {
-                const respuestaRol = await fetch(URL_USUARIOS + "/" + editandoId + "/rol", {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": "Bearer " + token,
-                    },
-                    body: JSON.stringify({ rol: formulario.rol }),
-                })
-                if (respuestaRol.ok) {
-                    usuarioGuardado = await respuestaRol.json()   // el usuario ya con su rol nuevo
-                    textoRol = " Rol cambiado a " + usuarioGuardado.rol + "."
-                } else {
-                    textoRol = " Pero el rol no se pudo cambiar (error " + respuestaRol.status + ")."
-                }
-            }
-
-            if (editandoId === null) {
-                // Creado: lo agregamos al final de la lista (spread, sin modificar la original).
-                setUsuarios([...usuarios, usuarioGuardado])
-                setMensaje("Usuario creado.")
-            } else {
-                // Editado: reemplazamos solo ese usuario en la lista.
-                setUsuarios(usuarios.map((u) => (u.id === editandoId ? usuarioGuardado : u)))
-                setMensaje("Usuario actualizado." + textoRol)
-                setMostrarFormulario(false)   // terminó de editar: cerramos el formulario
-            }
-            setFormulario(formularioVacio)
-            setEditandoId(null)
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos guardar. " + error)
-        }
+    // true = esa fila es la cuenta de quien está usando el panel.
+    function esUnoMismo(usuario: UsuarioApi) {
+        return usuario.email === emailActual
     }
 
-    // Al apretar "Editar": llenamos el formulario con los datos de ese usuario.
-    function empezarEdicion(usuario: UsuarioApi) {
-        setEditandoId(usuario.id)
-        setMostrarFormulario(true)    // abrimos el acordeón para que se vea el formulario
-        setFormulario({
-            nombre: usuario.nombre,
-            apellido: usuario.apellido,
-            email: usuario.email,
-            telefono: usuario.telefono || "",
-            password: "",            // vacía = no se cambia
-            rol: usuario.rol,
-        })
+    function cambiarBusqueda(texto: string) {
+        setBusqueda(texto)
+        setPagina(1)
     }
 
-    function cancelarEdicion() {
-        setEditandoId(null)
-        setFormulario(formularioVacio)
-        setMostrarFormulario(false)
+    function cambiarRol(rol: string) {
+        setRolElegido(rol)
+        setPagina(1)
     }
 
-    // Botón del acordeón: si está abierto lo cierra (y cancela la edición si había una); si está cerrado lo abre.
-    function alternarFormulario() {
-        if (mostrarFormulario) {
-            cancelarEdicion()
+    function abrirNuevo() {
+        setAviso("")
+        setUsuarioEditado(null)
+        setModalAbierto(true)
+    }
+
+    function abrirEditar(usuario: UsuarioApi) {
+        setAviso("")
+        setUsuarioEditado(usuario)
+        setModalAbierto(true)
+    }
+
+    // El modal avisa que guardó: actualizamos la tabla y lo cerramos.
+    function usuarioGuardado(guardado: UsuarioApi, avisoExtra: string) {
+        const nombreCompleto = guardado.nombre + " " + guardado.apellido
+        if (usuarioEditado === null) {
+            setUsuarios([...usuarios, guardado])
+            setAviso("Creaste la cuenta de «" + nombreCompleto + "»." + avisoExtra)
         } else {
-            setMostrarFormulario(true)
+            setUsuarios(usuarios.map((u) => (u.id === guardado.id ? guardado : u)))
+            setAviso("Guardaste los cambios de «" + nombreCompleto + "»." + avisoExtra)
         }
+        setModalAbierto(false)
     }
 
-    // DELETE
-    async function eliminar(usuario: UsuarioApi) {
-        // confirm muestra una ventanita del navegador con "Aceptar" / "Cancelar".
-        if (!confirm("¿Eliminar a " + usuario.nombre + " " + usuario.apellido + "?")) {
+    function abrirEliminar(usuario: UsuarioApi) {
+        setAviso("")
+        setErrorEliminar("")
+        setUsuarioAEliminar(usuario)
+    }
+
+    // DELETE: se llama desde el botón "Eliminar usuario" del modal de confirmar.
+    async function eliminarUsuario() {
+        if (usuarioAEliminar === null) {
             return
         }
+        setEliminando(true)
+        setErrorEliminar("")
         try {
-            const respuesta = await fetch(URL_USUARIOS + "/" + usuario.id, {
+            const respuesta = await fetchConLimite(URL_USUARIOS + "/" + usuarioAEliminar.id, {
                 method: "DELETE",
                 headers: { "Authorization": "Bearer " + token },
             })
-            if (!respuesta.ok) {
-                throw new Error("Error " + respuesta.status)
+            if (respuesta.status === 401) {
+                throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para eliminar.")
             }
-            // filter: nos quedamos con todos MENOS el eliminado.
-            setUsuarios(usuarios.filter((u) => u.id !== usuario.id))
-            setMensaje("Usuario eliminado.")
-        } catch (error) {
-            console.error("Error:", error)
-            setMensaje("No pudimos eliminar. " + error)
+            if (!respuesta.ok) {
+                throw new Error(await leerMensajeError(respuesta))
+            }
+            setUsuarios(usuarios.filter((u) => u.id !== usuarioAEliminar.id))
+            setAviso("Eliminaste la cuenta de «" + usuarioAEliminar.nombre + " " + usuarioAEliminar.apellido + "».")
+            setUsuarioAEliminar(null)
+        } catch (errorBorrar) {
+            console.error("Error:", errorBorrar)
+            if (errorBorrar instanceof Error) {
+                setErrorEliminar(errorBorrar.message)
+            } else {
+                setErrorEliminar(String(errorBorrar))
+            }
         }
+        setEliminando(false)
+    }
+
+    // 1) FILTRAR: por rol (si se eligió uno) y por nombre completo o email.
+    const textoBuscado = busqueda.trim().toLowerCase()
+    const usuariosEncontrados = usuarios.filter((usuario) => {
+        if (rolElegido !== "" && usuario.rol !== rolElegido) {
+            return false
+        }
+        const nombreCompleto = (usuario.nombre + " " + usuario.apellido).toLowerCase()
+        return nombreCompleto.includes(textoBuscado) || usuario.email.toLowerCase().includes(textoBuscado)
+    })
+
+    // 2) PAGINAR (igual que en Productos).
+    const totalPaginas = Math.max(1, Math.ceil(usuariosEncontrados.length / USUARIOS_POR_PAGINA))
+    const paginaActual = Math.min(pagina, totalPaginas)
+    const inicio = (paginaActual - 1) * USUARIOS_POR_PAGINA
+    const usuariosDeLaPagina = usuariosEncontrados.slice(inicio, inicio + USUARIOS_POR_PAGINA)
+
+    // "8 usuarios" (o "1 usuario").
+    let textoCantidad = usuariosEncontrados.length + " usuarios"
+    if (usuariosEncontrados.length === 1) {
+        textoCantidad = "1 usuario"
+    }
+
+    // Texto del modal de eliminar (Figma A5.3).
+    let descripcionEliminar = ""
+    if (usuarioAEliminar !== null) {
+        descripcionEliminar = "Vas a eliminar a «" + usuarioAEliminar.nombre + " " + usuarioAEliminar.apellido + "» ("
+            + usuarioAEliminar.email + "). Perderá el acceso a su cuenta y esta acción no se puede deshacer."
+    }
+
+    const titulo = (
+        <div className="titulo-panel-admin">
+            <p className="antetitulo-panel-admin">PANEL DE ADMINISTRACIÓN</p>
+            <h1>Usuarios</h1>
+            <p className="bajada-panel-admin">Administra las cuentas y los permisos de cada persona.</p>
+        </div>
+    )
+
+    if (cargando) {
+        return (
+            <div className="resumen-admin" aria-busy="true">
+                {titulo}
+                <p className="sr-only">Cargando usuarios...</p>
+                <div className="esqueleto-barra-admin" aria-hidden="true">
+                    <span className="esqueleto esqueleto-buscador-admin"></span>
+                    <span className="esqueleto esqueleto-boton-admin"></span>
+                </div>
+                <div aria-hidden="true">
+                    {FILAS_ESQUELETO.map((numero) => (
+                        <div key={numero} className="esqueleto-fila-admin">
+                            <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                            <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )
+    }
+
+    if (error) {
+        return (
+            <div className="resumen-admin">
+                {titulo}
+                <p className="mensaje-error-admin" role="alert">{error}</p>
+            </div>
+        )
     }
 
     return (
-        <section>
-            <h2>Usuarios</h2>
-            {mensaje && <p className="texto-muted">{mensaje}</p>}
+        <div className="resumen-admin">
+            {titulo}
 
-            <table>
-                <thead>
-                    <tr><th>Id</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Acciones</th></tr>
-                </thead>
-                <tbody>
-                    {usuarios.map((usuario) => (
-                        <tr key={usuario.id}>
-                            <td>{usuario.id}</td>
-                            <td>{usuario.nombre} {usuario.apellido}</td>
-                            <td>{usuario.email}</td>
-                            <td>{usuario.rol}</td>
-                            <td>
-                                <button type="button" className="boton boton-secundario boton-sm" onClick={() => empezarEdicion(usuario)}>Editar</button>
-                                <button type="button" className="boton boton-terciario boton-sm" onClick={() => eliminar(usuario)}>Eliminar</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-
-            {/* CREATE y EDIT tipo acordeón: el botón abre y cierra el formulario.
-                "Editar" en la tabla también lo abre, ya lleno con los datos. */}
-            <button type="button" className="boton boton-primario"
-                aria-expanded={mostrarFormulario}
-                onClick={alternarFormulario}>
-                {mostrarFormulario ? "▲ Cerrar formulario" : "▼ Ingresar nuevo usuario"}
-            </button>
-
-            {/* Solo se dibuja si está abierto */}
-            {mostrarFormulario && (
-                <div className="acordeon-admin">
-                    <div className="tarjeta-base">
-                        {/* El título cambia según si estamos creando o editando */}
-                        <h3>{editandoId === null ? "Nuevo usuario" : "Editar usuario " + editandoId}</h3>
-                        <form onSubmit={guardar}>
-                            <div className="campo-form">
-                                <label htmlFor="usuario-nombre">Nombre</label>
-                                {/* required solo al crear: al editar, vacío = no cambiar */}
-                                <input id="usuario-nombre" type="text" className="campo" required={editandoId === null}
-                                    value={formulario.nombre}
-                                    onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="usuario-apellido">Apellido</label>
-                                <input id="usuario-apellido" type="text" className="campo" required={editandoId === null}
-                                    value={formulario.apellido}
-                                    onChange={(evento) => setFormulario({ ...formulario, apellido: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="usuario-email">Email</label>
-                                <input id="usuario-email" type="email" className="campo" required={editandoId === null}
-                                    value={formulario.email}
-                                    onChange={(evento) => setFormulario({ ...formulario, email: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="usuario-telefono">Teléfono</label>
-                                <input id="usuario-telefono" type="tel" className="campo" placeholder="+56912345678" required={editandoId === null}
-                                    value={formulario.telefono}
-                                    onChange={(evento) => setFormulario({ ...formulario, telefono: evento.target.value })} />
-                            </div>
-                            <div className="campo-form">
-                                <label htmlFor="usuario-password">
-                                    {editandoId === null ? "Contraseña" : "Nueva contraseña (vacía = no cambiar)"}
-                                </label>
-                                <input id="usuario-password" type="password" className="campo" minLength={8} required={editandoId === null}
-                                    value={formulario.password}
-                                    onChange={(evento) => setFormulario({ ...formulario, password: evento.target.value })} />
-                            </div>
-                            {/* El rol se elige al crear y también se puede cambiar al editar.
-                                Las opciones salen de GET /roles (CLIENTE, ADMIN, PROVEEDOR). */}
-                            <div className="campo-form">
-                                <label htmlFor="usuario-rol">Rol</label>
-                                <select id="usuario-rol" className="campo"
-                                    value={formulario.rol}
-                                    onChange={(evento) => setFormulario({ ...formulario, rol: evento.target.value })}>
-                                    {roles.map((rol) => (
-                                        <option key={rol.id} value={rol.nombre}>{rol.nombre}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <button type="submit" className="boton boton-primario">
-                                {editandoId === null ? "Crear usuario" : "Guardar cambios"}
-                            </button>
-                            {editandoId !== null && (
-                                <button type="button" className="boton boton-terciario" onClick={cancelarEdicion}>Cancelar</button>
-                            )}
-                        </form>
-                    </div>
+            <div className="barra-herramientas-admin">
+                <div className="buscador-panel-admin">
+                    <label htmlFor="buscar-usuario" className="sr-only">Buscar usuarios</label>
+                    <img src={iconoLupa} alt="" width="20" height="20" />
+                    <input id="buscar-usuario" type="search" placeholder="Busca por nombre o email"
+                        value={busqueda} onChange={(evento) => cambiarBusqueda(evento.target.value)} />
                 </div>
+                <div className="filtro-categoria-admin">
+                    <CampoSelect id="filtro-rol" etiqueta="Rol" valor={rolElegido} onCambiar={cambiarRol}>
+                        <option value="">Todos</option>
+                        {ROLES.map((rol) => (
+                            <option key={rol.valor} value={rol.valor}>{rol.texto}</option>
+                        ))}
+                    </CampoSelect>
+                </div>
+                <button type="button" className="boton boton-primario boton-mis-datos" onClick={abrirNuevo}>
+                    <img src={iconoMas} alt="" width="20" height="20" />
+                    Nuevo usuario
+                </button>
+            </div>
+
+            <p className="cantidad-admin" role="status">{textoCantidad}</p>
+            {aviso && <p className="aviso-admin" role="status">{aviso}</p>}
+
+            <div className="tabla-admin-deslizable">
+                <table className="tabla-admin">
+                    <thead>
+                        <tr>
+                            <th className="columna-numero">Id</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {usuariosDeLaPagina.map((usuario) => (
+                            <tr key={usuario.id}>
+                                <td className="columna-numero">{usuario.id}</td>
+                                <td className="nombre-tabla-admin">{usuario.nombre} {usuario.apellido}</td>
+                                <td>{usuario.email}</td>
+                                <td>
+                                    {/* La etiqueta con punto: azul = Administrador, verde = Productor, crema = Cliente */}
+                                    <span className={claseRol(usuario.rol)}>{textoRol(usuario.rol)}</span>
+                                </td>
+                                <td>
+                                    <div className="acciones-tabla-admin">
+                                        <button type="button" className="boton boton-secundario"
+                                            aria-label={"Editar " + usuario.nombre + " " + usuario.apellido}
+                                            onClick={() => abrirEditar(usuario)}>
+                                            <img src={iconoEditar} alt="" width="16" height="16" />
+                                            Editar
+                                        </button>
+                                        {/* disabled en tu propia cuenta: title explica por qué al pasar el mouse */}
+                                        <button type="button" className="boton boton-terciario boton-eliminar-admin"
+                                            aria-label={"Eliminar " + usuario.nombre + " " + usuario.apellido}
+                                            disabled={esUnoMismo(usuario)}
+                                            title={esUnoMismo(usuario) ? "No puedes eliminar tu propia cuenta" : undefined}
+                                            onClick={() => abrirEliminar(usuario)}>
+                                            <img src={iconoBasurero} alt="" width="16" height="16" />
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        {usuariosDeLaPagina.length === 0 && (
+                            <tr>
+                                <td colSpan={5} className="tabla-admin-vacia">No encontramos usuarios con esa búsqueda.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {totalPaginas > 1 && (
+                <Paginacion pagina={paginaActual} totalPaginas={totalPaginas} onCambiarPagina={setPagina}></Paginacion>
             )}
-        </section>
+
+            {modalAbierto && (
+                <ModalUsuario
+                    usuario={usuarioEditado}
+                    esUnoMismo={usuarioEditado !== null && esUnoMismo(usuarioEditado)}
+                    token={token}
+                    onGuardado={usuarioGuardado}
+                    onCerrar={() => setModalAbierto(false)}
+                ></ModalUsuario>
+            )}
+
+            {usuarioAEliminar !== null && (
+                <ModalConfirmar
+                    titulo="¿Eliminar este usuario?"
+                    descripcion={descripcionEliminar}
+                    textoBoton="Eliminar usuario"
+                    procesando={eliminando}
+                    error={errorEliminar}
+                    onConfirmar={eliminarUsuario}
+                    onCerrar={() => setUsuarioAEliminar(null)}
+                ></ModalConfirmar>
+            )}
+        </div>
     )
 }
 
