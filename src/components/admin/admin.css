@@ -1,6 +1,7 @@
 /* RESUMEN: estilos del panel de administración (/admin), que se ve dentro de Mi cuenta (Figma Flujo 9 "A").
    Arriba: el Resumen del panel (A1). Después: las páginas Productos (A2), Categorías (A3), Productores (A4)
-   y Usuarios (A5), que comparten la barra de herramientas, las acciones de la tabla, el esqueleto y los modales. */
+   y Usuarios (A5), que comparten la barra de herramientas, las acciones de la tabla, el esqueleto y los modales.
+   Solo diseño de escritorio: se quitaron las reglas para tablet y celular. */
 
 /* ===== RESUMEN DEL PANEL (A1) ===== */
 
@@ -133,19 +134,6 @@
 
 .mensaje-error-admin {
     color: #c83c3c;
-}
-
-/* Tablet: 2 indicadores por fila. Celular: 1. */
-@media (max-width: 900px) {
-    .indicadores-admin {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .indicadores-admin {
-        grid-template-columns: 1fr;
-    }
 }
 
 /* ===== PRODUCTOS (A2), CATEGORÍAS (A3), PRODUCTORES (A4) Y USUARIOS (A5) ===== */
@@ -375,50 +363,4 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-4);
-}
-
-/* Tablet y celular: la barra de herramientas se ordena en columna */
-@media (max-width: 900px) {
-    .barra-herramientas-admin {
-        flex-wrap: wrap;
-    }
-
-    .buscador-panel-admin {
-        flex-basis: 100%;
-    }
-
-    .filtro-categoria-admin {
-        flex: 1;
-    }
-}
-
-/* Celular: los campos del modal van uno debajo del otro y los botones ocupan todo el ancho */
-@media (max-width: 600px) {
-    .fila-campos-modal.fila-tres-campos,
-    .modal-admin .fila-campos-modal {
-        grid-template-columns: 1fr;
-    }
-
-    .modal-admin .modal-acceso-interior {
-        padding: var(--space-5);
-    }
-
-    .acciones-modal-admin {
-        flex-direction: column-reverse;   /* "Guardar" arriba, "Cancelar" abajo */
-    }
-
-    .barra-herramientas-admin .boton {
-        flex-basis: 100%;
-    }
-
-    .esqueleto-fila-admin .esqueleto-media,
-    .esqueleto-foto-admin.esqueleto-foto-redonda {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-full);
-}
-
-.esqueleto-boton-fila-admin {
-        display: none;
-    }
 }
