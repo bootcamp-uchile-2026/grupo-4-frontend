@@ -1,6 +1,7 @@
 /* RESUMEN: estilos de la tarjeta de producto (Figma "Card productos desktop").
    La usan el catálogo, el perfil de un productor y "Productos destacados" del Home.
-   Antes estos estilos estaban repetidos en header.css y estilosPLP.css; ahora viven solo aquí. */
+   Antes estos estilos estaban repetidos en header.css y estilosPLP.css; ahora viven solo aquí.
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* Grilla de tarjetas: 3 columnas en escritorio */
 .grilla-productos {
@@ -117,15 +118,3 @@
   opacity: 0.25;
 }
 
-/* RESPONSIVE */
-@media (max-width: 900px) {
-  .grilla-productos {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .grilla-productos {
-    grid-template-columns: 1fr;
-  }
-}

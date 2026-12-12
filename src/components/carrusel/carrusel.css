@@ -1,5 +1,6 @@
 /* RESUMEN: estilos del carrusel del Home (Figma "Carrusel - desktop").
-   El color de fondo cambia según la diapositiva (naranjo, verde o amarillo). */
+   El color de fondo cambia según la diapositiva (naranjo, verde o amarillo).
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* La franja completa. El color de fondo lo pone cada diapositiva con su clase (ver abajo). */
 .carrusel {
@@ -155,13 +156,3 @@
   transform: scaleX(-1);
 }
 
-/* RESPONSIVE: en pantallas chicas la foto va debajo del texto */
-@media (max-width: 900px) {
-  .carrusel-interior {
-    grid-template-columns: 1fr;
-  }
-
-  .carrusel-foto {
-    height: 220px;
-  }
-}

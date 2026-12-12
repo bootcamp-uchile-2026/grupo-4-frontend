@@ -1,6 +1,7 @@
 /* RESUMEN: estilos de la ficha de producto (/producto/:id) según el Figma "4. Ficha de producto":
    miga de pan, galería con miniaturas, información y compra, cajas de datos, acordeón
-   y "También te puede gustar". */
+   y "También te puede gustar".
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* ---------- MIGA DE PAN (Figma "Breadcrumb desktop") ---------- */
 .miga-de-pan {
@@ -348,38 +349,3 @@
   -webkit-appearance: none;
 }
 
-/* ---------- RESPONSIVE ---------- */
-@media (max-width: 900px) {
-  .contenedor-producto {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-  }
-
-  .grilla-relacionados {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .imagen-principal-producto {
-    height: 280px;
-  }
-
-  .nombre-producto {
-    font-size: 28px;
-    line-height: 34px;
-  }
-
-  /* En celular el botón "Agregar al carrito" baja debajo de la cantidad */
-  .compra-ficha {
-    flex-wrap: wrap;
-  }
-
-  .boton-agregar-ficha {
-    flex-basis: 100%;
-  }
-
-  .grilla-relacionados {
-    grid-template-columns: 1fr;
-  }
-}

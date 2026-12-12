@@ -338,7 +338,7 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
           )}
 
           {masVendidos.length > 0 && (
-            // La tabla se puede deslizar hacia el lado si no cabe (en el celular)
+            // La tabla se puede deslizar hacia el lado si no cabe en la ventana
             <div className="tabla-admin-deslizable">
               <table className="tabla-admin">
                 <thead>
