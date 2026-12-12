@@ -115,7 +115,7 @@ function FormularioEntrega({ productos, datos, onCambiarDatos, onContinuar }: Fo
           <p>Ingresa dónde quieres recibir tu pedido.</p>
         </div>
 
-        {/* Los campos van de a dos por fila (en el celular, uno debajo del otro) */}
+        {/* Los campos van de a dos por fila */}
         <div className="campos-entrega">
           <CampoSelect
             id="entrega-region"

@@ -1,5 +1,6 @@
 /* RESUMEN: estilos de los "esqueletos": cuadros grises con la forma del contenido
-   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando", "2.0 Productos: cargando" y "4.0 Ficha de producto: cargando"). */
+   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando", "2.0 Productos: cargando" y "4.0 Ficha de producto: cargando").
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* Cualquier pieza gris del esqueleto. La animación "latido" la hace parpadear suave. */
 .esqueleto {
@@ -129,8 +130,3 @@
   border-radius: var(--radius-lg);
 }
 
-@media (max-width: 900px) {
-  .esqueleto-ficha {
-    grid-template-columns: 1fr;
-  }
-}

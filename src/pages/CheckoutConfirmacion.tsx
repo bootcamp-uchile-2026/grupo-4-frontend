@@ -9,7 +9,7 @@ import { Link, useParams } from "react-router"
 import { ModalAcceso } from "../components/cuenta/modal_acceso"
 import { Footer } from "../components/footer/footer"
 import { formatoPrecio } from "../components/carrito/formato_precio"
-import { buscarDespacho } from "../datos/checkout"
+import { buscarDespacho, textoDiasDespacho } from "../datos/checkout"
 import type { BorradorCheckout } from "../datos/checkout"
 import type { Pedido } from "../datos/carrito"
 import type { Usuario } from "../datos/usuario"
@@ -53,10 +53,10 @@ function CheckoutConfirmacion({ pedidos, usuario, borrador, onSesionIniciada }: 
     if (despacho && despacho.desde === despacho.hasta) {
         // Un solo día (Express, que llega mañana)
         textoDias = "Mañana tienes que tener la mesa puesta."
-        textoDespacho = despacho.nombre + " (llega mañana)"
+        textoDespacho = despacho.nombre + " (" + textoDiasDespacho(despacho) + ")"
     } else if (despacho) {
         textoDias = "En " + despacho.desde + " a " + despacho.hasta + " días tienes que tener la mesa puesta."
-        textoDespacho = despacho.nombre + " (" + despacho.desde + " a " + despacho.hasta + " días)"
+        textoDespacho = despacho.nombre + " (" + textoDiasDespacho(despacho) + ")"
     }
 
     // Le ofrecemos crear la cuenta solo si compró como invitado y marcó la casilla en el paso 1.

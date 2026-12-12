@@ -1,3 +1,6 @@
+/* RESUMEN: estilos de la lista de productores y de la página de cada productor.
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
+
 /* =========================================================
    PRODUCTORES — estilos de la lista y de la página de cada productor.
    Tokens, base y botones vienen de ../estilos/estilos.css.
@@ -80,11 +83,3 @@
   margin-bottom: var(--space-6);
 }
 
-/* RESPONSIVE */
-@media (max-width: 600px) {
-  .perfil-productor .avatar-productor {
-    width: 64px;
-    height: 64px;
-    font-size: var(--font-size-xl);
-  }
-}
