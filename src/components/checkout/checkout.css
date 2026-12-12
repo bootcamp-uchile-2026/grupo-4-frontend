@@ -1,5 +1,7 @@
 /* RESUMEN: estilos del checkout (Flujo 7): paso 1 "Datos", paso 2 "Entrega" (dirección, tipo de despacho,
-   "Cómo llega tu pedido") y el paso 3 provisorio. Al final, las reglas para pantallas chicas. */
+   "Cómo llega tu pedido"), paso 3 "Pago" (métodos, datos de la tarjeta, aviso de pago rechazado)
+   y la "Confirmación compra". Solo diseño de escritorio (no se diseña para celulares).
+   Se quitaron los estilos del formulario provisorio de compra (ya no existe). */
 
 /* =========================================================
    CHECKOUT — estilos propios de la página.
@@ -11,79 +13,6 @@
 .contenedor-principal-centrado {
   max-width: 640px;
   margin-top: var(--space-7);
-}
-
-/* Registro / formulario */
-.seccion-registro {
-  padding: var(--space-6);
-}
-
-.seccion-registro h2 {
-  margin-bottom: var(--space-5);
-  font-size: var(--font-size-lg);
-}
-
-.campo-form {
-  margin-bottom: var(--space-4);
-}
-
-.campo-form label {
-  display: block;
-  margin-bottom: var(--space-2);
-  font-weight: var(--font-weight-medium);
-}
-
-.campo-form .campo {
-  width: 100%;
-}
-
-.contenedor-password {
-  position: relative;
-}
-
-.contenedor-password .campo {
-  padding-right: var(--space-7);
-}
-
-.icono-revelar {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  transform: translateY(-50%);
-}
-
-.footer-volver-carrito {
-  margin-top: var(--space-6);
-  text-align: center;
-}
-
-/* Compra como invitado: resumen del pedido */
-.resumen-invitado {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-size-sm);
-}
-
-.resumen-invitado li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.resumen-invitado-total {
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--color-border);
-  font-weight: var(--font-weight-semibold);
-}
-
-/* Mensaje de compra exitosa o carrito vacío */
-.mensaje-compra {
-  display: grid;
-  gap: var(--space-3);
-  text-align: center;
 }
 
 /* Mensaje de error que muestra Zod debajo de cada campo */
@@ -487,34 +416,322 @@
   color: var(--color-texto-secundario);
 }
 
-/* Paso 3 provisorio: la dirección antes de "Confirmar compra" */
-.direccion-confirmar {
-  margin: 0 0 var(--space-5);
+/* =========================================================
+   FLUJO 7 — PASO 3 "PAGO" (Figma "Método de pago")
+   ========================================================= */
+
+.formulario-pago {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Aviso "No pudimos procesar tu pago" (Figma "Aviso pago rechazado") */
+.aviso-pago-rechazado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(66, 36, 8, 0.12);
+}
+
+.aviso-pago-rechazado img {
+  flex-shrink: 0;
+}
+
+.aviso-pago-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.aviso-pago-textos strong {
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--color-texto-primario);
+}
+
+.aviso-pago-textos p {
+  margin: 0;
+  font-size: var(--font-size-xs);      /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+/* Botón "Reintentar pago" (Button secundario S: 40px de alto) */
+.boton-reintentar {
+  --boton-alto: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+}
+
+/* La X para cerrar el aviso: un botón sin fondo ni borde */
+.cerrar-aviso-pago {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--space-1);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cerrar-aviso-pago:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+/* ---------- Los 4 métodos de pago ---------- */
+.metodos-pago {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);                 /* 8px entre opciones */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.grupo-metodo-pago {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Una opción: radio | nombre | ícono de tarjeta (Figma "Opción con radio", 56px de alto) */
+.opcion-metodo-pago {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+/* La opción elegida: borde verde más grueso y el nombre un poco más marcado */
+.opcion-metodo-pago:has(input:checked) {
+  border: 1.5px solid var(--color-texto-marca);
+}
+
+.opcion-metodo-pago:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.opcion-metodo-texto {
+  flex: 1;
+  font-size: var(--font-size-md);      /* Body/l: 16px */
+  line-height: 24px;
+  color: var(--color-texto-primario);
+}
+
+.opcion-metodo-pago:has(input:checked) .opcion-metodo-texto {
+  font-weight: var(--font-weight-medium);
+}
+
+/* ---------- Datos de la tarjeta (caja con borde verde debajo de la opción) ---------- */
+.datos-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-texto-marca);
+  border-radius: var(--radius-lg);
+}
+
+/* Las marcas: Visa, Mastercard, American Express, Redcompra */
+.marcas-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marca-tarjeta {
+  padding: var(--space-1) 10px;
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 6px;
+  font-size: var(--font-size-xs);      /* Label/xs: 12px */
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  color: var(--color-texto-primario);
+}
+
+/* La marca que detectamos por el número */
+.marca-detectada {
+  background-color: var(--color-fondo-resaltes);
+  border-color: var(--color-texto-marca);
+  color: var(--color-texto-marca);
+}
+
+.nota-marca {
+  margin: 0;
+  font-size: var(--font-size-xs);      /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--color-texto-terciario);
+}
+
+/* Vencimiento y CVV, uno al lado del otro */
+.fila-vencimiento-cvv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* "Pago seguro: tus datos viajan cifrados." */
+.pago-seguro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+/* =========================================================
+   FLUJO 7 — CONFIRMACIÓN (Figma "12. Confirmación compra")
+   ========================================================= */
+
+.confirmacion-compra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  max-width: 560px;
+  padding-block: var(--space-8);
+  text-align: center;
+}
+
+/* Círculo verde claro con el ✓ */
+.icono-confirmacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  background-color: var(--color-fondo-resaltes);
+  border-radius: var(--radius-full);
+}
+
+.confirmacion-compra h1 {
+  margin: 0;
+  font-size: 2.5rem;                   /* Heading/xl: 40px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 48px;
+  letter-spacing: -0.3px;
+  color: var(--color-texto-primario);
+}
+
+.numero-confirmacion {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--color-texto-marca);
+}
+
+.mensaje-confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mensaje-confirmacion p {
+  margin: 0;
+  font-size: var(--font-size-sm);      /* Body/m: 14px */
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
+/* La primera línea es más grande (Body/xl: 18px) */
+.mensaje-confirmacion p:first-child {
+  font-size: 1.125rem;
+  line-height: 28px;
+  color: var(--color-texto-primario);
+}
+
+.confirmacion-detalle-texto {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+/* Caja con el detalle: nombre a la izquierda, valor a la derecha */
+.detalle-confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+
+.fila-confirmacion {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.fila-confirmacion dt {
+  font-size: var(--font-size-xs);      /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--color-texto-terciario);
+}
+
+.fila-confirmacion dd {
+  margin: 0;
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  text-align: right;
+  color: var(--color-texto-primario);
+}
+
+/* Oferta "Crea tu cuenta" (solo invitados que marcaron la casilla en el paso 1) */
+.oferta-cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-5);
+  background-color: var(--color-fondo-resaltes);
+  border: 1px solid var(--color-texto-marca);
+  border-radius: var(--radius-lg);
+}
+
+.oferta-cuenta strong {
+  color: var(--color-texto-marca);
+}
+
+.oferta-cuenta p {
+  margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-texto-secundario);
 }
 
-/* ---------- Pantallas chicas ---------- */
-@media (max-width: 900px) {
-  /* El "Resumen del pedido" pasa abajo del formulario */
-  .pagina-checkout {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 600px) {
-  /* Un campo por fila */
-  .campos-entrega {
-    grid-template-columns: 1fr;
-  }
-
-  /* En "Cómo llega tu pedido", el valor pasa debajo del nombre (alineado con él, no con el ícono) */
-  .fila-como-llega {
-    grid-template-columns: 20px 1fr;
-    gap: 4px 12px;
-  }
-
-  .fila-como-llega dd {
-    grid-column: 2;
-  }
+/* "Ver mi pedido": todo el ancho, 52px de alto */
+.boton-confirmacion {
+  --boton-alto: 52px;
+  --boton-font-size: 1.125rem;
+  border-radius: var(--radius-lg);
 }

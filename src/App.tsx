@@ -2,7 +2,8 @@
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
-// El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago.
+// El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
+// al pagar se ve /checkout/confirmacion/:numero.
 import { useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -15,6 +16,7 @@ import { CarritoPage } from "./pages/Carrito"
 import { CheckoutPage } from "./pages/Checkout"
 import { CheckoutEntrega } from "./pages/CheckoutEntrega"
 import { CheckoutPago } from "./pages/CheckoutPago"
+import { CheckoutConfirmacion } from "./pages/CheckoutConfirmacion"
 import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
 import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
@@ -267,13 +269,22 @@ function App() {
           onCambiarBorrador={setBorradorCheckout}
         ></CheckoutEntrega>
       } />
-      {/* PROVISORIO: hasta el PR C del Flujo 7 (Método de pago), aquí solo se confirma la compra */}
       <Route path="/checkout/pago" element={
         <CheckoutPago
           productos={productos}
           borrador={borradorCheckout}
+          onCambiarBorrador={setBorradorCheckout}
           onCompraFinalizada={finalizarCompra}
         ></CheckoutPago>
+      } />
+      {/* ":numero" es una parte variable: /checkout/confirmacion/48201 */}
+      <Route path="/checkout/confirmacion/:numero" element={
+        <CheckoutConfirmacion
+          pedidos={pedidos}
+          usuario={usuario}
+          borrador={borradorCheckout}
+          onSesionIniciada={setUsuario}
+        ></CheckoutConfirmacion>
       } />
       <Route path="/suscripcion" element={
         <SuscripcionPage
