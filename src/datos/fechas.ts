@@ -1,4 +1,5 @@
-// RESUMEN: funciones de fechas: la entrega de una compra, la fecha de hoy (para guardar en el pedido)
+// RESUMEN: funciones de fechas: la entrega de una compra, la fecha de hoy (para guardar en el pedido),
+// los textos de "cuándo llega" del paso Entrega del checkout (ej: "mar 1 – mié 2 dic")
 // y las fechas de la suscripción (próximo viernes de entrega, fecha larga en español).
 // Devuelve la fecha de dentro de "dias" días, en formato corto. Ej: "22 ago".
 // La usan la compra (fecha de entrega) y la suscripción (próxima caja).
@@ -86,3 +87,49 @@ function fechaDentroDe(dias: number) {
 }
 
 export {proximaEntrega, primeraEntrega, fechaLarga, fechaDentroDe}
+
+// =====================================================================
+// "Cuándo llega" en el paso Entrega del checkout (Flujo 7)
+// =====================================================================
+
+// Nombres de los días y meses, escritos por nosotros para que se vean igual en todos los navegadores.
+// getDay() da 0 = domingo ... 6 = sábado. getMonth() da 0 = enero ... 11 = diciembre.
+const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+// Texto corto de cuándo llega. "desde" y "hasta" = días contados desde hoy.
+// Un solo día: "vie 27 nov". Varios días: "mar 1 – mié 2 dic".
+// Si el rango cruza de mes, el mes va en las dos fechas: "lun 30 nov – mar 1 dic".
+function llegadaCorta(desde: number, hasta: number) {
+    const inicio = fechaDentroDe(desde)
+    const fin = fechaDentroDe(hasta)
+    const textoFin = DIAS_CORTOS[fin.getDay()] + " " + fin.getDate() + " " + MESES_CORTOS[fin.getMonth()]
+    if (desde === hasta) {
+        return textoFin
+    }
+    let textoInicio = DIAS_CORTOS[inicio.getDay()] + " " + inicio.getDate()
+    if (inicio.getMonth() !== fin.getMonth()) {
+        textoInicio = textoInicio + " " + MESES_CORTOS[inicio.getMonth()]
+    }
+    return textoInicio + " – " + textoFin
+}
+
+// Texto largo de cuándo llega (fila "Llega" de "Cómo llega tu pedido").
+// Un solo día: "El viernes 27 de noviembre". Varios: "Entre el martes 1 y el miércoles 2 de diciembre".
+function llegadaLarga(desde: number, hasta: number) {
+    const inicio = fechaDentroDe(desde)
+    const fin = fechaDentroDe(hasta)
+    const textoFin = DIAS_LARGOS[fin.getDay()] + " " + fin.getDate() + " de " + MESES_LARGOS[fin.getMonth()]
+    if (desde === hasta) {
+        return "El " + textoFin
+    }
+    let textoInicio = DIAS_LARGOS[inicio.getDay()] + " " + inicio.getDate()
+    if (inicio.getMonth() !== fin.getMonth()) {
+        textoInicio = textoInicio + " de " + MESES_LARGOS[inicio.getMonth()]
+    }
+    return "Entre el " + textoInicio + " y el " + textoFin
+}
+
+export {llegadaCorta, llegadaLarga}

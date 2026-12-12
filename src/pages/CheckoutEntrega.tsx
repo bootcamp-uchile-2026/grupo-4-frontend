@@ -1,22 +1,31 @@
-// RESUMEN (PROVISORIO): página /checkout/entrega, paso 2 del checkout.
-// Por ahora usa el formulario antiguo (dirección + "Confirmar compra") para que la compra siga funcionando.
-// En el PR B del Flujo 7 se reemplaza por el paso "Entrega" del Figma (región, comuna y tipo de despacho).
-import { Link, Navigate } from "react-router"
+// RESUMEN: página /checkout/entrega, paso 2 "Entrega" del checkout (Figma Flujo 7: "8. Checkout: Entrega").
+// Izquierda: indicador de pasos y el formulario de dirección y tipo de despacho.
+// Derecha: "Resumen del pedido". El envío dice "Calculando" hasta que elige Estándar o Express;
+// después muestra su costo y lo suma al total.
+import { Navigate, useNavigate } from "react-router"
 
 import { PasosCheckout } from "../components/checkout/pasos_checkout"
-import { FormularioCompra } from "../components/checkout/formulario_compra"
+import { FormularioEntrega } from "../components/checkout/formulario_entrega"
+import { ResumenCompra } from "../components/carrito/resumen_compra"
 import { Footer } from "../components/footer/footer"
-import { validarDatosContacto } from "../datos/checkout"
+import { buscarDespacho, validarDatosContacto } from "../datos/checkout"
 import type { BorradorCheckout } from "../datos/checkout"
-import type { Pedido, Producto } from "../datos/carrito"
+import type { Producto } from "../datos/carrito"
 
 type CheckoutEntregaProps = {
     productos: Producto[]
-    borrador: BorradorCheckout                     // los datos del paso 1
-    onCompraFinalizada: (pedido: Pedido) => void   // App guarda el pedido y vacía el carrito
+    borrador: BorradorCheckout                              // lo que lleva escrito en el checkout
+    onCambiarBorrador: (borrador: BorradorCheckout) => void
 }
 
-function CheckoutEntrega({ productos, borrador, onCompraFinalizada }: CheckoutEntregaProps) {
+function CheckoutEntrega({ productos, borrador, onCambiarBorrador }: CheckoutEntregaProps) {
+    const navegar = useNavigate()
+
+    // Con el carrito vacío no hay nada que comprar: volvemos al carrito.
+    if (productos.length === 0) {
+        return <Navigate to="/carrito" replace />
+    }
+
     // Si llegó escribiendo la dirección a mano, sin pasar por el paso 1, lo mandamos de vuelta.
     // Object.keys(...).length > 0 = hay al menos un dato con error.
     const errores = validarDatosContacto(borrador.nombre, borrador.email, borrador.telefono)
@@ -24,18 +33,34 @@ function CheckoutEntrega({ productos, borrador, onCompraFinalizada }: CheckoutEn
         return <Navigate to="/checkout" replace />
     }
 
+    // El costo del envío: solo se sabe cuando eligió el tipo de despacho.
+    const despacho = buscarDespacho(borrador.despacho)
+    let costoEnvio: number | undefined = undefined
+    if (despacho) {
+        costoEnvio = despacho.costo
+    }
+
     return (
         <>
-        <main className="contenedor contenedor-principal-centrado">
+        <main className="contenedor pagina-checkout">
           <section className="columna-checkout">
             <PasosCheckout pasoActual={2}></PasosCheckout>
 
-            <FormularioCompra productos={productos} datos={borrador} onCompraFinalizada={onCompraFinalizada}></FormularioCompra>
-
-            <div className="footer-volver-carrito">
-              <Link to="/checkout" className="boton boton-terciario">Volver a tus datos</Link>
-            </div>
+            <FormularioEntrega
+              productos={productos}
+              datos={borrador}
+              onCambiarDatos={onCambiarBorrador}
+              onContinuar={() => navegar("/checkout/pago")}
+            ></FormularioEntrega>
           </section>
+
+          <ResumenCompra
+            productos={productos}
+            titulo="Resumen del pedido"
+            costoEnvio={costoEnvio}
+            textoEnvio="Calculando"
+            mostrarBoton={false}
+          ></ResumenCompra>
         </main>
 
         <Footer></Footer>

@@ -1,6 +1,9 @@
-// RESUMEN: el "borrador" del checkout (Flujo 7) y las reglas para revisar los datos de contacto.
+// RESUMEN: el "borrador" del checkout (Flujo 7) y las reglas para revisar lo que se escribe en cada paso.
 // El borrador guarda lo que el comprador va llenando en los pasos Datos → Entrega → Pago,
 // así no se pierde al avanzar, volver o recargar la página (igual que el borrador de la suscripción).
+// Paso 1 "Datos": nombre, email y teléfono (validarDatosContacto).
+// Paso 2 "Entrega": región, comuna, calle, número, depto, indicaciones (validarDireccion)
+// y el tipo de despacho: Estándar o Express, con su costo y sus días (DESPACHOS).
 // soloDigitosTelefono también la usa "Mis datos" (Mi cuenta) para revisar el teléfono.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 
@@ -9,6 +12,14 @@ type BorradorCheckout = {
     email: string
     telefono: string      // tal como lo escribió, ej: "+56 9 1234 5678"
     crearCuenta: boolean  // marcó "Crear una cuenta con estos datos": se le ofrece al final de la compra
+    // Paso 2 "Entrega"
+    region: string        // ej: "Región Metropolitana" ("" = no ha elegido)
+    comuna: string        // ej: "Ñuñoa"
+    calle: string         // ej: "Avenida Irarrázaval"
+    numero: string        // ej: "1234" (texto, porque puede ser "1234-B")
+    depto: string         // opcional, ej: "depto 206"
+    indicaciones: string  // opcional, ej: "dejar en conserjería"
+    despacho: string      // "estandar", "express" o "" (no ha elegido)
 }
 
 // Cómo empieza el borrador: todo vacío.
@@ -17,6 +28,13 @@ const borradorCheckoutVacio: BorradorCheckout = {
     email: "",
     telefono: "",
     crearCuenta: false,
+    region: "",
+    comuna: "",
+    calle: "",
+    numero: "",
+    depto: "",
+    indicaciones: "",
+    despacho: "",
 }
 
 // Deja solo los números del teléfono y le quita el "56" de Chile si lo escribió.
@@ -70,5 +88,83 @@ function validarDatosContacto(nombre: string, email: string, telefono: string): 
     return errores
 }
 
+// =====================================================================
+// Paso 2 "Entrega"
+// =====================================================================
+
+// Los dos tipos de despacho (Figma "Tipo de despacho"). La API todavía no tiene costos de envío,
+// así que los dejamos aquí. "desde" y "hasta" = en cuántos días llega, contando desde hoy.
+type Despacho = {
+    id: string       // lo que se guarda en el borrador: "estandar" o "express"
+    nombre: string   // lo que se lee en pantalla
+    costo: number
+    desde: number
+    hasta: number    // si es igual a "desde", llega un solo día
+}
+
+const DESPACHOS: Despacho[] = [
+    { id: "estandar", nombre: "Estándar", costo: 3000, desde: 3, hasta: 5 },
+    { id: "express", nombre: "Express", costo: 5000, desde: 1, hasta: 1 },
+]
+
+// Busca un despacho por su id. Devuelve undefined si no eligió ninguno (id = "").
+function buscarDespacho(id: string) {
+    for (const despacho of DESPACHOS) {
+        if (despacho.id === id) {
+            return despacho
+        }
+    }
+    return undefined
+}
+
+// Las reglas de la dirección, con los mensajes del Figma ("Entrega · Error de validación").
+// Depto e indicaciones son opcionales: no los revisamos.
+const esquemaDireccion = z.object({
+    region: z.string().min(1, "Selecciona una región"),
+    comuna: z.string().min(1, "Selecciona una comuna"),
+    calle: z.string().trim().min(1, "Ingresa calle o avenida"),
+    numero: z.string().trim().min(1, "Ingresa el número de la dirección"),
+})
+
+type ErroresDireccion = {
+    region?: string
+    comuna?: string
+    calle?: string
+    numero?: string
+}
+
+// Revisa la dirección del borrador y devuelve los errores encontrados ({} = todo bien).
+function validarDireccion(borrador: BorradorCheckout): ErroresDireccion {
+    const resultado = esquemaDireccion.safeParse(borrador)
+    const errores: ErroresDireccion = {}
+    if (!resultado.success) {
+        for (const problema of resultado.error.issues) {
+            const campo = problema.path[0] as keyof ErroresDireccion
+            if (!errores[campo]) {
+                errores[campo] = problema.message
+            }
+        }
+    }
+    return errores
+}
+
+// La dirección en una sola línea, para guardarla en el pedido.
+// Ej: "Avenida Irarrázaval 1234, depto 206, Ñuñoa, Región Metropolitana"
+function direccionCompleta(borrador: BorradorCheckout) {
+    let texto = borrador.calle.trim() + " " + borrador.numero.trim()
+    if (borrador.depto.trim() !== "") {
+        texto = texto + ", " + borrador.depto.trim()
+    }
+    return texto + ", " + borrador.comuna + ", " + borrador.region
+}
+
+// Los borradores guardados ANTES de agregar el paso Entrega no traen región, comuna, etc.
+// Esta función completa lo que falte con los valores vacíos, para que nada quede undefined.
+// {...vacio, ...borrador} = parte del borrador vacío y encima copia lo que sí tenga guardado.
+function completarBorrador(borrador: BorradorCheckout): BorradorCheckout {
+    return { ...borradorCheckoutVacio, ...borrador }
+}
+
 export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono }
-export type { BorradorCheckout, ErroresDatosContacto }
+export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, completarBorrador }
+export type { BorradorCheckout, ErroresDatosContacto, Despacho, ErroresDireccion }
