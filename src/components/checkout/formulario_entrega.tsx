@@ -1,0 +1,255 @@
+// RESUMEN: el paso 2 "Entrega" del checkout (Figma "8. Checkout: Entrega" y "Entrega · Error de validación").
+// Pide la dirección (región, comuna, calle, número y, si quiere, depto e indicaciones),
+// el tipo de despacho (Estándar o Express) y muestra la caja "Cómo llega tu pedido".
+// El botón "Continuar al pago" queda gris hasta que elige un tipo de despacho (así está en el Figma).
+// Todo se guarda en el borrador del checkout, así no se pierde al avanzar, volver o recargar.
+import { useEffect, useState } from "react"
+import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
+import { formatoPrecio } from "../carrito/formato_precio"
+import { DESPACHOS, buscarDespacho, validarDireccion } from "../../datos/checkout"
+import type { BorradorCheckout } from "../../datos/checkout"
+import { conservacionDe } from "../../datos/carrito"
+import type { Producto } from "../../datos/carrito"
+import { obtenerRegiones } from "../../datos/regiones"
+import type { Region } from "../../datos/regiones"
+import { llegadaCorta, llegadaLarga } from "../../datos/fechas"
+import iconoUbicacion from "../../assets/iconos/entrega-ubicacion.svg"
+import iconoCamion from "../../assets/iconos/entrega-camion.svg"
+import iconoCalendario from "../../assets/iconos/entrega-calendario.svg"
+import iconoBillete from "../../assets/iconos/entrega-billete.svg"
+import iconoCopoNieve from "../../assets/iconos/entrega-copo-nieve.svg"
+import "../estilos/estilos.css"
+import "./checkout.css"
+
+type FormularioEntregaProps = {
+    productos: Producto[]                              // para "Sale desde" y la cadena de frío
+    datos: BorradorCheckout                            // lo que ya escribió
+    onCambiarDatos: (datos: BorradorCheckout) => void  // guarda cada cambio en el borrador
+    onContinuar: () => void                            // pasa al paso 3 (Pago)
+}
+
+function FormularioEntrega({ productos, datos, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
+    // La lista de regiones (con sus comunas). Empieza vacía mientras se carga.
+    const [regiones, setRegiones] = useState<Region[]>([])
+    // false = todavía no aprieta "Continuar al pago": no mostramos errores antes de tiempo.
+    const [intentoContinuar, setIntentoContinuar] = useState(false)
+
+    // Al abrir la página pedimos las regiones (hoy salen de un archivo local; mañana, de la API).
+    useEffect(() => {
+        obtenerRegiones().then((lista) => setRegiones(lista))
+    }, [])
+
+    // Las comunas de la región elegida (lista vacía si todavía no elige región).
+    let comunas: string[] = []
+    for (const region of regiones) {
+        if (region.nombre === datos.region) {
+            comunas = region.comunas
+        }
+    }
+
+    // Los errores se calculan cada vez que se dibuja: después del primer intento,
+    // el mensaje rojo desaparece apenas el dato queda bien.
+    const errores = intentoContinuar ? validarDireccion(datos) : {}
+
+    // ---- Datos de la caja "Cómo llega tu pedido" ----
+
+    // Los productores del carrito, sin repetir. includes() revisa si ya está en la lista.
+    const productores: string[] = []
+    for (const producto of productos) {
+        if (!productores.includes(producto.productor)) {
+            productores.push(producto.productor)
+        }
+    }
+    let textoSaleDesde = productores.join(", ") + ", directo del productor"
+    if (productores.length > 1) {
+        textoSaleDesde = productores.join(", ") + ", directo de cada productor"
+    }
+
+    // ¿Hay algo que necesite frío? (Refrigerado o Congelado)
+    let necesitaFrio = false
+    for (const producto of productos) {
+        const conservacion = conservacionDe(producto)
+        if (conservacion === "Refrigerado" || conservacion === "Congelado") {
+            necesitaFrio = true
+        }
+    }
+
+    // "Llega": el despacho elegido. Si todavía no elige, mostramos el Estándar (el primero de la lista).
+    let despachoParaFecha = DESPACHOS[0]
+    const despachoElegido = buscarDespacho(datos.despacho)
+    if (despachoElegido) {
+        despachoParaFecha = despachoElegido
+    }
+
+    // "Costo de envío": ej "$3.000 (Estándar) · $5.000 (Express)"
+    const costos: string[] = []
+    for (const despacho of DESPACHOS) {
+        costos.push(formatoPrecio(despacho.costo) + " (" + despacho.nombre + ")")
+    }
+
+    // Cambia la región: como las comunas son otras, borramos la comuna que tenía elegida.
+    function cambiarRegion(region: string) {
+        onCambiarDatos({ ...datos, region: region, comuna: "" })
+    }
+
+    // Se llama al apretar "Continuar al pago".
+    function continuar(evento: React.FormEvent<HTMLFormElement>) {
+        evento.preventDefault()  // evita que el navegador recargue la página
+        setIntentoContinuar(true)
+
+        const erroresAhora = validarDireccion(datos)
+        const camposConError = Object.keys(erroresAhora)
+        if (camposConError.length > 0) {
+            // Llevamos el cursor al primer campo con error.
+            document.getElementById("entrega-" + camposConError[0])?.focus()
+            return
+        }
+        onContinuar()
+    }
+
+    return (
+      // noValidate apaga los globitos de error del navegador: los errores los mostramos nosotros
+      <form className="formulario-entrega" onSubmit={continuar} noValidate>
+        <div className="titulo-paso-checkout">
+          <h1>Dirección de entrega</h1>
+          <p>Ingresa dónde quieres recibir tu pedido.</p>
+        </div>
+
+        {/* Los campos van de a dos por fila (en el celular, uno debajo del otro) */}
+        <div className="campos-entrega">
+          <CampoSelect
+            id="entrega-region"
+            etiqueta="Región*"
+            valor={datos.region}
+            onCambiar={cambiarRegion}
+            error={errores.region}
+          >
+            <option value="">Selecciona una región</option>
+            {regiones.map((region) => (
+              <option key={region.nombre} value={region.nombre}>{region.nombre}</option>
+            ))}
+          </CampoSelect>
+
+          {/* La comuna se puede elegir recién cuando hay región */}
+          <CampoSelect
+            id="entrega-comuna"
+            etiqueta="Comuna*"
+            valor={datos.comuna}
+            onCambiar={(valor) => onCambiarDatos({ ...datos, comuna: valor })}
+            error={errores.comuna}
+            deshabilitado={datos.region === ""}
+          >
+            <option value="">{datos.region === "" ? "Primero elige la región" : "Selecciona una comuna"}</option>
+            {comunas.map((comuna) => (
+              <option key={comuna} value={comuna}>{comuna}</option>
+            ))}
+          </CampoSelect>
+
+          <CampoTexto
+            id="entrega-calle"
+            etiqueta="Calle o avenida*"
+            tipo="text"
+            valor={datos.calle}
+            onCambiar={(valor) => onCambiarDatos({ ...datos, calle: valor })}
+            placeholder="Ejemplo: Avenida Providencia"
+            autoComplete="address-line1"
+            error={errores.calle}
+            iconoError={false}
+          />
+          <CampoTexto
+            id="entrega-numero"
+            etiqueta="Número*"
+            tipo="text"
+            valor={datos.numero}
+            onCambiar={(valor) => onCambiarDatos({ ...datos, numero: valor })}
+            placeholder="Ejemplo: 1234"
+            error={errores.numero}
+            iconoError={false}
+          />
+          <CampoTexto
+            id="entrega-depto"
+            etiqueta="Departamento, casa u oficina (opcional)"
+            tipo="text"
+            valor={datos.depto}
+            onCambiar={(valor) => onCambiarDatos({ ...datos, depto: valor })}
+            placeholder="Ejemplo: depto 206"
+            autoComplete="address-line2"
+          />
+          <CampoTexto
+            id="entrega-indicaciones"
+            etiqueta="Indicaciones adicionales para la entrega (opcional)"
+            tipo="text"
+            valor={datos.indicaciones}
+            onCambiar={(valor) => onCambiarDatos({ ...datos, indicaciones: valor })}
+            placeholder="Ejemplo: dejar en conserjería"
+          />
+        </div>
+        <p className="nota-obligatorios">*Campos obligatorios</p>
+
+        {/* <fieldset> agrupa los radios; <legend> es el título del grupo (lo lee el lector de pantalla) */}
+        <fieldset className="tipos-despacho">
+          <legend>Tipo de despacho</legend>
+          {DESPACHOS.map((despacho) => (
+            // Cada opción es un <label> con el radio adentro: tocar cualquier parte de la caja lo marca
+            <label key={despacho.id} className="opcion-despacho">
+              <input
+                type="radio"
+                name="despacho"
+                className="radio-checkout"
+                checked={datos.despacho === despacho.id}
+                onChange={() => onCambiarDatos({ ...datos, despacho: despacho.id })}
+              />
+              <span className="opcion-despacho-texto">{despacho.nombre} · llega {llegadaCorta(despacho.desde, despacho.hasta)}</span>
+              <span className="opcion-despacho-precio">{formatoPrecio(despacho.costo)}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        {/* Caja "Cómo llega tu pedido" */}
+        <section className="como-llega" aria-labelledby="titulo-como-llega">
+          <h2 id="titulo-como-llega">Cómo llega tu pedido</h2>
+          {/* <dl> = lista de "nombre → valor" (dt = el nombre, dd = el valor) */}
+          <dl>
+            <div className="fila-como-llega">
+              <img src={iconoUbicacion} alt="" width="20" height="20" />
+              <dt>Sale desde</dt>
+              <dd>{textoSaleDesde}</dd>
+            </div>
+            <div className="fila-como-llega">
+              <img src={iconoCamion} alt="" width="20" height="20" />
+              <dt>Lo entrega</dt>
+              <dd>{necesitaFrio ? "Reparto refrigerado La Sobremesa" : "Reparto La Sobremesa"}</dd>
+            </div>
+            <div className="fila-como-llega">
+              <img src={iconoCalendario} alt="" width="20" height="20" />
+              <dt>Llega</dt>
+              <dd>{llegadaLarga(despachoParaFecha.desde, despachoParaFecha.hasta)}</dd>
+            </div>
+            <div className="fila-como-llega">
+              <img src={iconoBillete} alt="" width="20" height="20" />
+              <dt>{datos.comuna === "" ? "Costo de envío" : "Costo de envío a " + datos.comuna}</dt>
+              <dd>{costos.join(" · ")}</dd>
+            </div>
+            {/* La cadena de frío solo aparece si hay algo refrigerado o congelado */}
+            {necesitaFrio && (
+              <div className="fila-como-llega">
+                <img src={iconoCopoNieve} alt="" width="20" height="20" />
+                <dt>Cadena de frío</dt>
+                <dd>Caja isotérmica con gel refrigerante durante todo el trayecto</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+
+        <button
+          type="submit"
+          className="boton boton-primario boton-continuar-checkout"
+          disabled={datos.despacho === ""}
+        >
+          Continuar al pago
+        </button>
+      </form>
+    )
+}
+
+export { FormularioEntrega }

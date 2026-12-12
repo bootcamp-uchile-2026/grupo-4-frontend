@@ -2,6 +2,7 @@
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
+// El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago.
 import { useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -13,7 +14,8 @@ import type { Usuario } from "./datos/usuario"
 import { CarritoPage } from "./pages/Carrito"
 import { CheckoutPage } from "./pages/Checkout"
 import { CheckoutEntrega } from "./pages/CheckoutEntrega"
-import { borradorCheckoutVacio } from "./datos/checkout"
+import { CheckoutPago } from "./pages/CheckoutPago"
+import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
 import type { BorradorCheckout } from "./datos/checkout"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
@@ -93,7 +95,9 @@ function App() {
 
   // El borrador del checkout: lo que va escribiendo en los pasos Datos → Entrega → Pago.
   // Igual que el de la suscripción: vive aquí para que los pasos lo compartan y no se pierda al avanzar o volver.
-  const [borradorCheckout, setBorradorCheckout] = useEstadoGuardado<BorradorCheckout>("sobremesa-checkout-borrador", borradorCheckoutVacio)
+  const [borradorGuardado, setBorradorCheckout] = useEstadoGuardado<BorradorCheckout>("sobremesa-checkout-borrador", borradorCheckoutVacio)
+  // Un borrador guardado antes de existir el paso Entrega no trae región, comuna, etc.: completamos lo que falte.
+  const borradorCheckout = completarBorrador(borradorGuardado)
 
   // Los productos favoritos: una lista de ids. Ej: [3, 8]
   // Se guardan en el navegador porque la API todavía no tiene favoritos por usuario (ver datos/favoritos.ts).
@@ -260,8 +264,16 @@ function App() {
         <CheckoutEntrega
           productos={productos}
           borrador={borradorCheckout}
-          onCompraFinalizada={finalizarCompra}
+          onCambiarBorrador={setBorradorCheckout}
         ></CheckoutEntrega>
+      } />
+      {/* PROVISORIO: hasta el PR C del Flujo 7 (Método de pago), aquí solo se confirma la compra */}
+      <Route path="/checkout/pago" element={
+        <CheckoutPago
+          productos={productos}
+          borrador={borradorCheckout}
+          onCompraFinalizada={finalizarCompra}
+        ></CheckoutPago>
       } />
       <Route path="/suscripcion" element={
         <SuscripcionPage

@@ -1,3 +1,6 @@
+/* RESUMEN: estilos del checkout (Flujo 7): paso 1 "Datos", paso 2 "Entrega" (dirección, tipo de despacho,
+   "Cómo llega tu pedido") y el paso 3 provisorio. Al final, las reglas para pantallas chicas. */
+
 /* =========================================================
    CHECKOUT — estilos propios de la página.
    Tokens, base, botones, encabezado y pie vienen de
@@ -328,4 +331,190 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-accion-primaria);
   color: var(--color-texto-boton-primario);
+}
+
+/* =========================================================
+   FLUJO 7 — PASO 2 "ENTREGA" (Figma "8. Checkout: Entrega")
+   ========================================================= */
+
+.formulario-entrega {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);                 /* 24px entre bloques */
+}
+
+/* Campos de a dos por fila: Región | Comuna, Calle | Número, Depto | Indicaciones */
+.campos-entrega {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) 60px;            /* 24px entre filas, 60px entre columnas (como el Figma) */
+}
+
+/* "*Campos obligatorios" */
+.nota-obligatorios {
+  margin: 0;
+  font-size: var(--font-size-xs);      /* Body/s: 12px */
+  line-height: 16px;
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Tipo de despacho ---------- */
+/* <fieldset> trae borde y relleno del navegador: se los quitamos */
+.tipos-despacho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* El título del grupo ("Tipo de despacho"). Heading/s: 18px */
+.tipos-despacho legend {
+  padding: 0 0 var(--space-5);         /* el <legend> no respeta el "gap": usamos padding */
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+  color: var(--color-texto-primario);
+}
+
+/* Cada opción es una caja: radio | texto | precio */
+.opcion-despacho {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: var(--space-5);             /* 24px */
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);     /* 12px */
+  cursor: pointer;
+}
+
+/* :has(...) = "si adentro tiene...": la caja marcada lleva el borde verde, la enfocada con teclado, el contorno */
+.opcion-despacho:has(input:checked) {
+  border-color: var(--checkout-casilla);
+}
+
+.opcion-despacho:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.opcion-despacho-texto {
+  flex: 1;                             /* ocupa todo el espacio y empuja el precio a la derecha */
+  font-size: var(--font-size-sm);      /* Label/s: 14px */
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-texto-primario);
+}
+
+.opcion-despacho-precio {
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--color-texto-primario);
+}
+
+/* Radio redondo del Figma (componente RadioButton).
+   appearance: none quita el del navegador; el punto verde de "marcado" se dibuja con un degradado */
+.radio-checkout {
+  appearance: none;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--checkout-casilla);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* radial-gradient: círculo verde de 5px al centro y crema alrededor */
+.radio-checkout:checked {
+  background: radial-gradient(circle, var(--color-accion-primaria) 0 5px, var(--color-fondo-campo) 5.5px);
+}
+
+/* ---------- Caja "Cómo llega tu pedido" ---------- */
+.como-llega {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background-color: var(--color-fondo-campo);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);
+}
+
+.como-llega h2 {
+  margin: 0;
+  font-size: var(--font-size-md);      /* Label/m: 16px */
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--color-texto-primario);
+}
+
+.como-llega dl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+/* Una fila: ícono (20px) | nombre (190px) | valor (lo que sobra) */
+.fila-como-llega {
+  display: grid;
+  grid-template-columns: 20px 190px 1fr;
+  align-items: start;
+  gap: 12px;
+}
+
+.fila-como-llega dt {
+  font-size: var(--font-size-sm);      /* Label/s: 14px */
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-texto-primario);
+}
+
+.fila-como-llega dd {
+  margin: 0;
+  font-size: var(--font-size-sm);      /* Body/m: 14px */
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
+/* Paso 3 provisorio: la dirección antes de "Confirmar compra" */
+.direccion-confirmar {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Pantallas chicas ---------- */
+@media (max-width: 900px) {
+  /* El "Resumen del pedido" pasa abajo del formulario */
+  .pagina-checkout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Un campo por fila */
+  .campos-entrega {
+    grid-template-columns: 1fr;
+  }
+
+  /* En "Cómo llega tu pedido", el valor pasa debajo del nombre (alineado con él, no con el ícono) */
+  .fila-como-llega {
+    grid-template-columns: 20px 1fr;
+    gap: 4px 12px;
+  }
+
+  .fila-como-llega dd {
+    grid-column: 2;
+  }
 }
