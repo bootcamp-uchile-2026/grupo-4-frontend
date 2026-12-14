@@ -1,6 +1,8 @@
 // RESUMEN: sección "Productos destacados" del Home (Figma "1. Inicio").
-// Pide a la API los productos más vendidos (GET /productos/top-ventas) y muestra los 3 primeros:
-// foto, nombre, productor, estrellas y precio. Toda la tarjeta lleva a la ficha del producto.
+// Muestra hasta 3 productos: foto, nombre, productor, estrellas y precio. Toda la tarjeta lleva a la ficha del producto.
+// Primero pide los que el panel de administración marcó como destacados (GET /productos?destacado=true).
+// Si hay menos de 3 marcados, completa con los más vendidos (GET /productos/top-ventas), sin repetir.
+// Así la sección siempre muestra 3 tarjetas, como en el Figma.
 // Mientras carga, muestra 3 tarjetas "esqueleto".
 import "../estilos/estilos.css"
 import "../catalogo/tarjeta_producto.css"
@@ -22,15 +24,31 @@ function Destacados() {
     // true mientras esperamos a la API.
     const [cargando, setCargando] = useState(true)
 
-    // Al abrir el Home, pedimos los más vendidos y los proveedores (para el nombre).
+    // Al abrir el Home, pedimos los destacados (o los más vendidos) y los proveedores (para el nombre).
     useEffect(() => {
         async function cargarDestacados() {
             try {
-                const respuestaProductos = await fetch(URL_PRODUCTOS + "/top-ventas")
-                if (!respuestaProductos.ok) {
+                // 1) Los marcados como destacados. "?destacado=true" le pide a la API solo esos.
+                const respuestaDestacados = await fetch(URL_PRODUCTOS + "?destacado=true")
+                if (!respuestaDestacados.ok) {
                     throw new Error("La solicitud no fue exitosa")
                 }
-                const datosProductos = await respuestaProductos.json()
+                const datosProductos: ProductoApi[] = await respuestaDestacados.json()
+
+                // 2) Si hay menos de 3, completamos con los más vendidos (saltando los que ya están).
+                if (datosProductos.length < 3) {
+                    const respuestaTop = await fetch(URL_PRODUCTOS + "/top-ventas")
+                    if (respuestaTop.ok) {
+                        const masVendidos: ProductoApi[] = await respuestaTop.json()
+                        for (const producto of masVendidos) {
+                            // "some" revisa si ALGUNO de la lista ya tiene ese id.
+                            const yaEsta = datosProductos.some((elegido) => elegido.id === producto.id)
+                            if (!yaEsta && datosProductos.length < 3) {
+                                datosProductos.push(producto)
+                            }
+                        }
+                    }
+                }
 
                 const respuestaProveedores = await fetch(URL_PROVEEDORES)
                 if (!respuestaProveedores.ok) {
