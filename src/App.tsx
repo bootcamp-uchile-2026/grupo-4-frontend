@@ -1,11 +1,13 @@
 // RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito, pedidos,
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
 // Los favoritos viven en la API (cada cuenta tiene los suyos): se piden al iniciar sesión y se borran de la pantalla al cerrarla.
+// El carrito se guarda en el navegador y, con sesión iniciada, también en la cuenta (API /carrito):
+// al iniciar sesión se juntan los dos, cada cambio se copia a la API y al cerrar sesión se vacía la pantalla.
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:numero.
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
 import type { Pedido, Producto } from "./datos/carrito"
@@ -45,6 +47,7 @@ import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { AdminResumen } from "./pages/admin/AdminResumen"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
+import { pedirCarrito, sincronizarCarrito, unirCarritos } from "./datos/carrito_api"
 import { pedirFavoritos, agregarFavorito, quitarFavorito, leerFavoritosViejos, borrarFavoritosViejos } from "./datos/favoritos"
 import { Encabezado } from "./components/Header/header"
 import { ModalPedirSesion } from "./components/cuenta/modal_pedir_sesion"
@@ -185,6 +188,65 @@ function App() {
     cargarFavoritos()
   }, [token])
 
+  // El carrito MÁS NUEVO, para leerlo dentro del useEffect de abajo sin que se repita cada vez que cambia.
+  // useRef guarda un valor que no redibuja la página al cambiar; lo actualizamos después de cada dibujo.
+  const refCarrito = useRef(productos)
+  useEffect(() => {
+    refCarrito.current = productos
+  })
+
+  // Cada vez que cambia la sesión, juntamos el carrito del navegador con el que la cuenta tiene en la API.
+  useEffect(() => {
+    if (token === "") {
+      return   // sin sesión el carrito vive solo en el navegador
+    }
+    // "vigente" pasa a false si la sesión cambia antes de terminar (o si React repite el efecto en desarrollo):
+    // así no subimos dos veces los mismos productos.
+    let vigente = true
+    async function cargarCarrito() {
+      try {
+        const items = await pedirCarrito(token)
+        if (!vigente) {
+          return
+        }
+        const resultado = await unirCarritos(refCarrito.current, items)
+        if (!vigente) {
+          return
+        }
+        setProductos(resultado.unida)
+        // Subimos a la cuenta lo que solo estaba en el navegador.
+        await sincronizarCarrito(token, resultado.deLaCuenta, resultado.unida)
+      } catch (error) {
+        // Si falla (ej: la sesión expiró), el carrito del navegador sigue funcionando igual.
+        console.error("Error al cargar el carrito de la cuenta:", error)
+      }
+    }
+    cargarCarrito()
+    // Esta función la llama React cuando el efecto se "desarma" (cambia el token o se cierra la página).
+    return () => {
+      vigente = false
+    }
+  }, [token, setProductos])
+
+  // Cambia el carrito: lo guarda en el navegador y, si hay sesión, copia los cambios a la cuenta.
+  // La usan agregarAlCarrito, la página del carrito (+, −, eliminar) y finalizarCompra.
+  function cambiarCarrito(nuevaLista: Producto[]) {
+    const antes = productos
+    setProductos(nuevaLista)
+    if (token !== "") {
+      guardarCarritoEnCuenta(antes, nuevaLista)
+    }
+  }
+
+  async function guardarCarritoEnCuenta(antes: Producto[], nuevaLista: Producto[]) {
+    try {
+      await sincronizarCarrito(token, antes, nuevaLista)
+    } catch (error) {
+      // No bloqueamos la compra: el carrito del navegador ya quedó bien.
+      console.error("No se pudo guardar el carrito en la cuenta:", error)
+    }
+  }
+
   // Se llama al apretar "Agregar" en Home, Catálogo o la página de un producto.
   // Recibe el producto TAL COMO VIENE DE LA API, el nombre de su productor y cuántas unidades.
   // Si el producto ya está en el carrito, le sumamos la cantidad.
@@ -202,10 +264,10 @@ function App() {
         }
         return producto
       })
-      setProductos(nuevaLista)
+      cambiarCarrito(nuevaLista)
     } else {
       // Lo agregamos al final (ya trae su cantidad).
-      setProductos([...productos, productoNuevo])
+      cambiarCarrito([...productos, productoNuevo])
     }
 
     // Mostramos el aviso "Agregado al carrito".
@@ -227,7 +289,7 @@ function App() {
   // 2) deja el carrito vacío
   function finalizarCompra(pedidoNuevo: Pedido) {
     setPedidos([...pedidos, pedidoNuevo])
-    setProductos([])
+    cambiarCarrito([])
   }
 
   // Pone o saca un id de la lista de favoritos en pantalla.
@@ -300,8 +362,11 @@ function App() {
   }
 
   // Se llama al apretar "Cerrar sesión" en Mi cuenta o en el panel de administración.
+  // El carrito de la pantalla se vacía (queda guardado en la cuenta y vuelve al iniciar sesión):
+  // así no se mezcla con el de otra persona que entre después en este computador.
   function cerrarSesion() {
     setUsuario(null)
+    setProductos([])
   }
 
   return (
@@ -335,7 +400,7 @@ function App() {
         <Route path="proveedores" element={<AdminProveedores token={token}></AdminProveedores>} />
         <Route path="usuarios" element={<AdminUsuarios token={token} emailActual={usuario ? usuario.email : ""}></AdminUsuarios>} />
       </Route>
-      <Route path="/carrito" element={<CarritoPage productos={productos} setProductos={setProductos}></CarritoPage>} />
+      <Route path="/carrito" element={<CarritoPage productos={productos} setProductos={cambiarCarrito}></CarritoPage>} />
       {/* Los pasos del checkout (Flujo 7). Comparten el borrador del checkout. */}
       <Route path="/checkout" element={
         <CheckoutPage
