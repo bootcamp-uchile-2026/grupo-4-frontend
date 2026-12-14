@@ -1,10 +1,11 @@
 // RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito, pedidos,
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
+// Los favoritos viven en la API (cada cuenta tiene los suyos): se piden al iniciar sesión y se borran de la pantalla al cerrarla.
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:numero.
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
 import type { Pedido, Producto } from "./datos/carrito"
@@ -44,6 +45,7 @@ import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { AdminResumen } from "./pages/admin/AdminResumen"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
+import { pedirFavoritos, agregarFavorito, quitarFavorito, leerFavoritosViejos, borrarFavoritosViejos } from "./datos/favoritos"
 import { Encabezado } from "./components/Header/header"
 import { ModalPedirSesion } from "./components/cuenta/modal_pedir_sesion"
 import { ModalAcceso } from "./components/cuenta/modal_acceso"
@@ -58,6 +60,13 @@ type Aviso = {
   id: number
   nombre: string
   cantidad: number
+}
+
+// Los favoritos que trajo la API y de qué sesión son (ver favoritosCargados más abajo).
+type FavoritosCargados = {
+  token: string     // token de la sesión que los pidió
+  ids: number[]     // ids de los productos favoritos. Ej: [3, 8]
+  error: boolean    // true = la API no respondió
 }
 
 
@@ -101,9 +110,10 @@ function App() {
   // Un borrador guardado antes de existir el paso Entrega no trae región, comuna, etc.: completamos lo que falte.
   const borradorCheckout = completarBorrador(borradorGuardado)
 
-  // Los productos favoritos: una lista de ids. Ej: [3, 8]
-  // Se guardan en el navegador porque la API todavía no tiene favoritos por usuario (ver datos/favoritos.ts).
-  const [favoritos, setFavoritos] = useEstadoGuardado<number[]>("sobremesa-favoritos", [])
+  // Los favoritos que trajo la API, junto con el token de la sesión que los pidió.
+  // Guardamos el token para saber si la lista es de la sesión ACTUAL (si cambió, todavía no llega la nueva).
+  // error = true si la API no respondió (ej: la sesión expiró).
+  const [favoritosCargados, setFavoritosCargados] = useState<FavoritosCargados>({ token: "", ids: [], error: false })
 
   // true = se ve el modal "Inicia sesión para guardar tus favoritos".
   const [modalFavorito, setModalFavorito] = useState(false)
@@ -128,6 +138,52 @@ function App() {
   // El token para las páginas del panel. Si no hay sesión, texto vacío.
   // Ojo: el token dura 15 minutos. Pasado ese tiempo el panel avisa "Tu sesión expiró".
   const token = usuario ? usuario.token : ""
+
+  // Los productos favoritos de la sesión actual: una lista de ids. Ej: [3, 8]
+  // Sin sesión, o mientras llegan de la API, la lista está vacía.
+  let favoritos: number[] = []
+  let errorFavoritos = false
+  let cargandoFavoritos = false
+  if (token !== "") {
+    if (favoritosCargados.token === token) {
+      favoritos = favoritosCargados.ids
+      errorFavoritos = favoritosCargados.error
+    } else {
+      cargandoFavoritos = true
+    }
+  }
+
+  // Cada vez que cambia la sesión (inicia sesión o entra con otra cuenta), pedimos sus favoritos a la API.
+  useEffect(() => {
+    if (token === "") {
+      return   // sin sesión no hay nada que pedir
+    }
+    async function cargarFavoritos() {
+      try {
+        const ids = await pedirFavoritos(token)
+        // Si quedaron favoritos guardados en el navegador (de antes de que la API los tuviera),
+        // los subimos uno por uno para que no se pierdan. Después los borramos del navegador.
+        const viejos = leerFavoritosViejos()
+        for (const id of viejos) {
+          if (!ids.includes(id)) {
+            try {
+              await agregarFavorito(token, id)
+              ids.push(id)
+            } catch (error) {
+              // Si uno falla (ej: ese producto ya no existe), seguimos con los demás.
+              console.error("No se pudo subir un favorito guardado:", error)
+            }
+          }
+        }
+        borrarFavoritosViejos()
+        setFavoritosCargados({ token: token, ids: ids, error: false })
+      } catch (error) {
+        console.error("Error al cargar los favoritos:", error)
+        setFavoritosCargados({ token: token, ids: [], error: true })
+      }
+    }
+    cargarFavoritos()
+  }, [token])
 
   // Se llama al apretar "Agregar" en Home, Catálogo o la página de un producto.
   // Recibe el producto TAL COMO VIENE DE LA API, el nombre de su productor y cuántas unidades.
@@ -174,19 +230,42 @@ function App() {
     setProductos([])
   }
 
+  // Pone o saca un id de la lista de favoritos en pantalla.
+  // Usa "(actual) => ..." para trabajar con la lista MÁS NUEVA (puede haber cambiado mientras esperábamos a la API).
+  function cambiarEnLista(idProducto: number, agregar: boolean) {
+    setFavoritosCargados((actual) => {
+      const sinEse = actual.ids.filter((id) => id !== idProducto)
+      if (agregar) {
+        return { ...actual, ids: [...sinEse, idProducto] }
+      }
+      return { ...actual, ids: sinEse }
+    })
+  }
+
   // Se llama al apretar el ♡ de una tarjeta de producto.
-  // Sin sesión: abre el modal que pide iniciar sesión. Con sesión: lo marca o lo desmarca.
-  function marcarFavorito(idProducto: number) {
+  // Sin sesión: abre el modal que pide iniciar sesión. Con sesión: lo marca o lo desmarca en la API.
+  // El ♡ cambia AL TIRO (sin esperar a la API). Si la API falla, lo devolvemos como estaba.
+  async function marcarFavorito(idProducto: number) {
     if (usuario === null) {
       setFavoritoPendiente(idProducto)
       setModalFavorito(true)
       return
     }
-    if (favoritos.includes(idProducto)) {
-      // Ya era favorito: lo sacamos de la lista.
-      setFavoritos(favoritos.filter((id) => id !== idProducto))
-    } else {
-      setFavoritos([...favoritos, idProducto])
+    // Mientras llegan los favoritos de la API no hacemos nada (dura un instante).
+    if (cargandoFavoritos) {
+      return
+    }
+    const eraFavorito = favoritos.includes(idProducto)
+    cambiarEnLista(idProducto, !eraFavorito)
+    try {
+      if (eraFavorito) {
+        await quitarFavorito(usuario.token, idProducto)
+      } else {
+        await agregarFavorito(usuario.token, idProducto)
+      }
+    } catch (error) {
+      console.error("Error al guardar el favorito:", error)
+      cambiarEnLista(idProducto, eraFavorito)   // lo dejamos como estaba
     }
   }
 
@@ -198,14 +277,19 @@ function App() {
   }
 
   // Inició sesión (o creó su cuenta) desde el modal de acceso que abrió el ♡.
-  function sesionDesdeFavorito(nuevoUsuario: Usuario) {
-    setUsuario(nuevoUsuario)
+  async function sesionDesdeFavorito(nuevoUsuario: Usuario) {
     setPantallaAcceso(null)
-    // Si había un producto esperando, lo agregamos a favoritos (si no estaba ya).
-    if (favoritoPendiente !== 0 && !favoritos.includes(favoritoPendiente)) {
-      setFavoritos([...favoritos, favoritoPendiente])
+    // Si había un producto esperando, primero lo guardamos en la API. Así, cuando se pidan
+    // los favoritos de esta sesión (useEffect de arriba), ya viene incluido.
+    if (favoritoPendiente !== 0) {
+      try {
+        await agregarFavorito(nuevoUsuario.token, favoritoPendiente)
+      } catch (error) {
+        console.error("No se pudo guardar el favorito pendiente:", error)
+      }
     }
     setFavoritoPendiente(0)
+    setUsuario(nuevoUsuario)
   }
 
   // Cierra cualquiera de los dos modales sin iniciar sesión: el producto deja de estar esperando.
@@ -353,6 +437,8 @@ function App() {
         <CuentaFavoritos
           usuario={usuario}
           favoritos={favoritos}
+          cargandoFavoritos={cargandoFavoritos}
+          errorFavoritos={errorFavoritos}
           onFavorito={marcarFavorito}
           onAgregarAlCarrito={agregarAlCarrito}
           onCuentaCreada={setUsuario}
