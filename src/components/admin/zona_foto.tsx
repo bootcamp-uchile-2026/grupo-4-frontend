@@ -1,10 +1,14 @@
 // RESUMEN: cuadro punteado para elegir una foto (Figma "Subir imagen"). Lo usan los modales del panel
 // de administración: "Foto del producto" (Productos) y "Foto del productor" (Productores).
-// Se puede soltar una foto encima o elegirla con "Seleccionar archivo". Solo acepta JPG o PNG.
+// Se puede soltar una foto encima o elegirla con "Seleccionar archivo". Solo acepta JPG o PNG de hasta 1 MB
+// (el límite de peso lo pone la API).
 // No sube nada: solo avisa con onElegir qué archivo se eligió. El modal la sube al guardar.
 import { useId, useState } from "react"
 import iconoImagen from "../../assets/iconos/imagen-mas.svg"
 import "./admin.css"
+
+// Peso máximo de la foto que acepta la API: 1 MB = 1024 × 1024 bytes.
+const PESO_MAXIMO = 1024 * 1024
 
 type ZonaFotoProps = {
     titulo: string                       // ej: "Foto del producto"
@@ -18,11 +22,16 @@ function ZonaFoto({ titulo, texto, fotoActual, foto, onElegir }: ZonaFotoProps) 
     const idFoto = useId()   // une el botón "Seleccionar archivo" con su <input type="file">
     const [error, setError] = useState("")
 
-    // Revisa que sea JPG o PNG (como dice el Figma) y avisa al modal.
+    // Revisa que sea JPG o PNG (como dice el Figma) y que pese hasta 1 MB, y avisa al modal.
     // (File es el tipo que usa el navegador para un archivo. No está en los PDFs del curso.)
     function elegirFoto(archivo: File) {
         if (archivo.type !== "image/jpeg" && archivo.type !== "image/png") {
             setError("La foto debe ser JPG o PNG")
+            return
+        }
+        // size = el peso del archivo en bytes.
+        if (archivo.size > PESO_MAXIMO) {
+            setError("La foto debe pesar 1 MB o menos")
             return
         }
         setError("")

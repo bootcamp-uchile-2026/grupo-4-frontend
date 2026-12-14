@@ -1,9 +1,11 @@
 // RESUMEN: reglas para revisar el formulario "Nuevo productor" / "Editar productor" del panel
 // de administración (Figma A4.1, A4.2 y A4.1b "Error de validación").
-// Los mensajes de error son los del Figma. Al CREAR un productor la API además le crea su cuenta,
-// así que pide 3 datos que el Figma no tiene: nombre y apellido del responsable, y una contraseña.
+// Los mensajes de error son los del Figma. Región y comuna son obligatorias (con * en el Figma).
+// Al CREAR un productor la API además le crea su cuenta, así que pide datos que el Figma no tiene:
+// nombre y apellido del responsable, RUT, fecha de nacimiento y una contraseña.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 import { telefonoValido } from "./checkout"
+import { rutValido, fechaNacimientoValida } from "./registro"
 
 // Largo de la contraseña según Swagger (CreateProveedorDto: minLength 8, maxLength 72).
 const LARGO_MINIMO_CONTRASENA = 8
@@ -14,9 +16,15 @@ type FormularioProveedor = {
     nombre: string
     email: string
     telefono: string
+    region: string               // "" = todavía no elige
+    comuna: string
     descripcion: string          // en el Figma se llama "Historia del productor"
     nombreResponsable: string    // solo al crear
     apellido: string             // solo al crear
+    rut: string                  // solo al crear
+    dia: string                  // fecha de nacimiento del responsable, solo al crear
+    mes: string
+    anio: string
     password: string             // solo al crear
 }
 
@@ -24,9 +32,15 @@ const proveedorVacio: FormularioProveedor = {
     nombre: "",
     email: "",
     telefono: "",
+    region: "",
+    comuna: "",
     descripcion: "",
     nombreResponsable: "",
     apellido: "",
+    rut: "",
+    dia: "",
+    mes: "",
+    anio: "",
     password: "",
 }
 
@@ -39,6 +53,8 @@ const esquemaDatos = z.object({
         (texto) => telefonoValido(texto),
         "Ingresa un teléfono válido de 9 dígitos",
     ),
+    region: z.string().min(1, "Selecciona una región"),
+    comuna: z.string().trim().min(1, "Ingresa una comuna"),
     descripcion: z.string().trim().min(1, "Ingresa la historia del productor"),
 })
 
@@ -46,6 +62,7 @@ const esquemaDatos = z.object({
 const esquemaCuenta = z.object({
     nombreResponsable: z.string().trim().min(1, "Ingresa el nombre del responsable"),
     apellido: z.string().trim().min(1, "Ingresa el apellido del responsable"),
+    rut: z.string().refine((texto) => rutValido(texto), "Ingresa un RUT válido"),
     password: z.string()
         .min(LARGO_MINIMO_CONTRASENA, "La contraseña debe tener al menos " + LARGO_MINIMO_CONTRASENA + " caracteres")
         .max(LARGO_MAXIMO_CONTRASENA, "La contraseña puede tener como máximo " + LARGO_MAXIMO_CONTRASENA + " caracteres"),
@@ -56,14 +73,18 @@ type ErroresProveedor = {
     nombre?: string
     email?: string
     telefono?: string
+    region?: string
+    comuna?: string
     descripcion?: string
     nombreResponsable?: string
     apellido?: string
+    rut?: string
+    fecha?: string
     password?: string
 }
 
 // Revisa el formulario y devuelve los errores encontrados ({} = todo bien).
-// esNuevo = true revisa también la cuenta (responsable y contraseña).
+// esNuevo = true revisa también la cuenta (responsable, RUT, fecha de nacimiento y contraseña).
 function validarProveedor(formulario: FormularioProveedor, esNuevo: boolean): ErroresProveedor {
     const errores: ErroresProveedor = {}
 
@@ -86,6 +107,10 @@ function validarProveedor(formulario: FormularioProveedor, esNuevo: boolean): Er
         const resultadoCuenta = esquemaCuenta.safeParse(formulario)
         if (!resultadoCuenta.success) {
             anotar(resultadoCuenta.error.issues)
+        }
+        // La fecha son 3 menús: la revisamos aparte (tiene que existir y ya haber pasado).
+        if (!fechaNacimientoValida(formulario.dia, formulario.mes, formulario.anio)) {
+            errores.fecha = "Selecciona una fecha de nacimiento válida"
         }
     }
     return errores
