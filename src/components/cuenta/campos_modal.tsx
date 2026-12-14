@@ -60,9 +60,10 @@ type CampoContrasenaProps = {
     error?: string
     marcarError?: boolean  // true = borde rojo aunque el mensaje vaya en otro lado
     iconoError?: boolean   // false = el mensaje de error va sin "⚠" (así está en el panel de administración)
+    obligatorio?: boolean  // false = se puede dejar vacío (ej: "Nueva contraseña" al editar un usuario)
 }
 
-function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError, iconoError = true }: CampoContrasenaProps) {
+function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError, iconoError = true, obligatorio = true }: CampoContrasenaProps) {
     // true = se ve la contraseña, false = se ve con puntitos.
     const [visible, setVisible] = useState(false)
     const hayError = Boolean(error) || marcarError === true
@@ -74,7 +75,7 @@ function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeho
                 <input
                     id={id}
                     type={visible ? "text" : "password"}
-                    required
+                    required={obligatorio}
                     value={valor}
                     placeholder={placeholder}
                     autoComplete={autoComplete}
