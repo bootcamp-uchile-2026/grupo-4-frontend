@@ -1,5 +1,5 @@
 // RESUMEN: perfil de un productor (/productores/:id).
-// Pide a la API el productor y sus productos, y muestra sus datos de contacto y sus productos
+// Pide a la API el productor y sus productos, y muestra su origen y ubicación, sus datos de contacto y sus productos
 // (con las mismas tarjetas del catálogo, cada una con sus íconos ♡ favorito y 🛒 carrito).
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
@@ -10,7 +10,7 @@ import { Link, useParams } from "react-router"
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
 import { TarjetaProductoApi } from "../components/catalogo/catalogo"   // la misma tarjeta del catálogo
 import { Footer } from "../components/footer/footer"                  // pie de página
-import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal } from "../datos/api"
+import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal, ubicacionProductor } from "../datos/api"
 import type { ProductoApi, ProveedorApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
 import type { MarcarFavorito } from "../datos/favoritos"
@@ -103,6 +103,9 @@ function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito 
             <div>
               <p className="texto-eyebrow">Productor</p>
               <h1>{productor.nombre}</h1>
+              {/* Origen y ubicación: los mismos que en su tarjeta (solo si los tiene) */}
+              {productor.origen && <p className="origen-productor">{productor.origen}</p>}
+              {ubicacionProductor(productor) && <p className="ubicacion-productor">{ubicacionProductor(productor)}</p>}
             </div>
           </section>
 

@@ -143,6 +143,19 @@ function fotoPrincipal(item: ProductoApi | ProveedorApi) {
     return ""
 }
 
+// Ubicación de un productor para mostrar. Ej: "Paine, Región Metropolitana" (Figma "Card productor").
+// Si le falta la comuna o la región, muestra solo la que tiene. Si no tiene ninguna, devuelve "".
+function ubicacionProductor(productor: ProveedorApi) {
+    const partes: string[] = []
+    if (productor.comuna) {
+        partes.push(productor.comuna)
+    }
+    if (productor.region) {
+        partes.push(productor.region)
+    }
+    return partes.join(", ")   // ["Paine", "Región Metropolitana"] → "Paine, Región Metropolitana"
+}
+
 // ===== FOTOS DE PRODUCTOS Y PRODUCTORES =====
 // Las usan los formularios del panel (productos y productores).
 // Usan FormData, la forma del navegador de enviar archivos (no está en los PDFs del curso).
@@ -417,4 +430,4 @@ async function pedirRecuperacionPassword(email: string) {
 }
 
 export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock, crearConFotos}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}

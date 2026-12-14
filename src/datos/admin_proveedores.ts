@@ -1,6 +1,7 @@
 // RESUMEN: reglas para revisar el formulario "Nuevo productor" / "Editar productor" del panel
 // de administración (Figma A4.1, A4.2 y A4.1b "Error de validación").
 // Los mensajes de error son los del Figma. Región y comuna son obligatorias (con * en el Figma).
+// "Origen" (ej: "Valle del Maipo") es opcional: el modal del Figma no lo tiene, pero la tarjeta del productor sí lo muestra.
 // Al CREAR un productor la API además le crea su cuenta, así que pide datos que el Figma no tiene:
 // nombre y apellido del responsable, RUT, fecha de nacimiento y una contraseña.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
@@ -18,6 +19,7 @@ type FormularioProveedor = {
     telefono: string
     region: string               // "" = todavía no elige
     comuna: string
+    origen: string               // opcional. Ej: "Valle del Maipo"
     descripcion: string          // en el Figma se llama "Historia del productor"
     nombreResponsable: string    // solo al crear
     apellido: string             // solo al crear
@@ -34,6 +36,7 @@ const proveedorVacio: FormularioProveedor = {
     telefono: "",
     region: "",
     comuna: "",
+    origen: "",
     descripcion: "",
     nombreResponsable: "",
     apellido: "",
@@ -55,6 +58,8 @@ const esquemaDatos = z.object({
     ),
     region: z.string().min(1, "Selecciona una región"),
     comuna: z.string().trim().min(1, "Ingresa una comuna"),
+    // Opcional, pero la API acepta hasta 150 letras.
+    origen: z.string().trim().max(150, "El origen puede tener como máximo 150 caracteres"),
     descripcion: z.string().trim().min(1, "Ingresa la historia del productor"),
 })
 
@@ -75,6 +80,7 @@ type ErroresProveedor = {
     telefono?: string
     region?: string
     comuna?: string
+    origen?: string
     descripcion?: string
     nombreResponsable?: string
     apellido?: string

@@ -1,4 +1,5 @@
-/* RESUMEN: estilos de la lista de productores y de la página de cada productor.
+/* RESUMEN: estilos de la lista de productores y de la página de cada productor,
+   incluidos el origen y la ubicación de cada productor (Figma "Card productor desktop").
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* =========================================================
@@ -14,6 +15,33 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
+}
+
+/* Origen del productor (Figma Label/s: 14px, verde de marca). Ej: "Valle de Curicó" */
+.origen-productor {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  color: var(--color-texto-marca);
+}
+
+/* Ubicación (Figma Caption/m: 10px, color secundario). Ej: "Paine, Región Metropolitana" */
+.ubicacion-productor {
+  margin-top: var(--space-1);
+  font-size: 0.625rem;   /* 10px */
+  line-height: 12px;
+  color: var(--color-texto-secundario);
+}
+
+/* En la página del productor, origen y ubicación van más grandes (debajo del título) */
+.perfil-productor .origen-productor {
+  font-size: var(--font-size-md);
+}
+.perfil-productor .ubicacion-productor {
+  font-size: var(--font-size-sm);
+  line-height: 20px;
 }
 
 .descripcion-productor {
