@@ -5,6 +5,7 @@
 // - Con productor = lo edita (PATCH /proveedores/{id}) y después, si se eligió, cambia la foto.
 // - Antes de enviar revisa los campos con Zod (admin_proveedores.ts) y marca en rojo los que fallan.
 // - Región es un menú con las 16 regiones (datos/regiones.ts) y Comuna se escribe, como en el Figma.
+// - "Origen" (opcional) no está en este modal del Figma, pero sí en la tarjeta del productor: aquí se escribe.
 // Diferencias con el Figma (por la API):
 // - Al crear, la API también crea la CUENTA del productor (para que pueda iniciar sesión) y pide
 //   nombre y apellido del responsable, RUT, fecha de nacimiento y una contraseña. Esos campos van
@@ -46,6 +47,7 @@ function formularioDesde(proveedor: ProveedorApi | null): FormularioProveedor {
         // Los productores creados antes del cambio de la API no tienen región ni comuna (null): quedan vacías.
         region: proveedor.region || "",
         comuna: proveedor.comuna || "",
+        origen: proveedor.origen || "",
         descripcion: proveedor.descripcion,
     }
 }
@@ -113,6 +115,7 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
             telefono: telefonoParaApi(formulario.telefono),   // "9 1234 5678" → "+56912345678"
             region: formulario.region,
             comuna: formulario.comuna.trim(),
+            origen: formulario.origen.trim(),
             descripcion: formulario.descripcion.trim(),
         }
 
@@ -258,6 +261,10 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
                   valor={formulario.comuna} onCambiar={(valor) => cambiarCampo("comuna", valor)}
                   placeholder="Ej: Paine" error={errores.comuna} iconoError={false} />
               </div>
+
+              <CampoTexto id="proveedor-origen" etiqueta="Origen (opcional)" tipo="text"
+                valor={formulario.origen} onCambiar={(valor) => cambiarCampo("origen", valor)}
+                placeholder="Ej: Valle del Maipo" error={errores.origen} iconoError={false} />
 
               <CampoTexto id="proveedor-descripcion" etiqueta="Historia del productor *" tipo="text"
                 valor={formulario.descripcion} onCambiar={(valor) => cambiarCampo("descripcion", valor)}
