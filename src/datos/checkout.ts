@@ -4,7 +4,7 @@
 // Paso 1 "Datos": nombre, email y teléfono (validarDatosContacto).
 // Paso 2 "Entrega": región, comuna, calle, número, depto, indicaciones (validarDireccion)
 // y el tipo de despacho: Estándar o Express, con su costo y sus días (DESPACHOS).
-// soloDigitosTelefono también la usa "Mis datos" (Mi cuenta) para revisar el teléfono.
+// soloDigitosTelefono y telefonoValido también los usan "Mis datos", Crear cuenta y el panel de administración.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 
 type BorradorCheckout = {
@@ -48,6 +48,13 @@ function soloDigitosTelefono(telefono: string) {
     return digitos
 }
 
+// ¿El teléfono sirve para la API? 9 números que empiezan con 9 (celular) o 2 (fijo de Santiago),
+// con o sin +56 y espacios. La API acepta "+569" o "+562" seguido de 8 números.
+function telefonoValido(telefono: string) {
+    const digitos = soloDigitosTelefono(telefono)
+    return digitos.length === 9 && (digitos.startsWith("9") || digitos.startsWith("2"))
+}
+
 // Las reglas de cada campo, con los mensajes de error del Figma ("Datos · Error de validación").
 const esquemaDatosContacto = z.object({
     // Nombre completo: al menos dos palabras (nombre y apellido), ej: "Camila Rojas".
@@ -57,9 +64,9 @@ const esquemaDatosContacto = z.object({
         "Ingresa tu nombre completo",
     ),
     email: z.email("Ingresa un email válido (ej: nombre@correo.cl)"),
-    // Teléfono: 9 números (un celular chileno), con o sin +56 y espacios.
+    // Teléfono: 9 números que empiezan con 9 (celular) o 2 (fijo), con o sin +56 y espacios.
     telefono: z.string().refine(
-        (texto) => soloDigitosTelefono(texto).length === 9,
+        (texto) => telefonoValido(texto),
         "Ingresa un teléfono válido de 9 dígitos",
     ),
 })
@@ -177,6 +184,6 @@ function completarBorrador(borrador: BorradorCheckout): BorradorCheckout {
     return { ...borradorCheckoutVacio, ...borrador }
 }
 
-export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono }
+export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono, telefonoValido }
 export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, textoDiasDespacho, completarBorrador }
 export type { BorradorCheckout, ErroresDatosContacto, Despacho, ErroresDireccion }

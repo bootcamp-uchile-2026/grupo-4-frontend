@@ -1,9 +1,10 @@
 // RESUMEN: lo que comparten las páginas del panel que muestran usuarios (Resumen A1 y Usuarios A5):
 // - Los 3 roles, con su nombre para mostrar ("ADMIN" → "Administrador") y el color de su etiqueta.
 // - Las reglas para revisar el formulario "Nuevo usuario" / "Editar usuario" (Figma A5.1, A5.2 y A5.1b).
-// Al CREAR, la API pide además teléfono y contraseña (el Figma no los tiene).
+// Al CREAR, la API pide además teléfono, RUT, fecha de nacimiento y contraseña (el Figma no los tiene).
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
-import { soloDigitosTelefono } from "./checkout"
+import { telefonoValido } from "./checkout"
+import { rutValido, fechaNacimientoValida } from "./registro"
 
 // ---------- Roles ----------
 
@@ -48,6 +49,10 @@ type FormularioUsuario = {
     email: string
     rol: string          // "" = todavía no elige
     telefono: string     // solo al crear
+    rut: string          // solo al crear
+    dia: string          // fecha de nacimiento, solo al crear ("" = todavía no elige)
+    mes: string
+    anio: string
     password: string     // solo al crear
 }
 
@@ -57,6 +62,10 @@ const usuarioVacio: FormularioUsuario = {
     email: "",
     rol: "",
     telefono: "",
+    rut: "",
+    dia: "",
+    mes: "",
+    anio: "",
     password: "",
 }
 
@@ -71,9 +80,10 @@ const esquemaDatos = z.object({
 // Reglas que solo se revisan al CREAR.
 const esquemaCuenta = z.object({
     telefono: z.string().refine(
-        (texto) => soloDigitosTelefono(texto).length === 9,
+        (texto) => telefonoValido(texto),
         "Ingresa un teléfono válido de 9 dígitos",
     ),
+    rut: z.string().refine((texto) => rutValido(texto), "Ingresa un RUT válido"),
     password: z.string()
         .min(LARGO_MINIMO_CONTRASENA, "La contraseña debe tener al menos " + LARGO_MINIMO_CONTRASENA + " caracteres")
         .max(LARGO_MAXIMO_CONTRASENA, "La contraseña puede tener como máximo " + LARGO_MAXIMO_CONTRASENA + " caracteres"),
@@ -85,11 +95,13 @@ type ErroresUsuario = {
     email?: string
     rol?: string
     telefono?: string
+    rut?: string
+    fecha?: string
     password?: string
 }
 
 // Revisa el formulario y devuelve los errores encontrados ({} = todo bien).
-// esNuevo = true revisa también teléfono y contraseña.
+// esNuevo = true revisa también teléfono, RUT, fecha de nacimiento y contraseña.
 function validarUsuario(formulario: FormularioUsuario, esNuevo: boolean): ErroresUsuario {
     const errores: ErroresUsuario = {}
 
@@ -111,6 +123,10 @@ function validarUsuario(formulario: FormularioUsuario, esNuevo: boolean): Errore
         const resultadoCuenta = esquemaCuenta.safeParse(formulario)
         if (!resultadoCuenta.success) {
             anotar(resultadoCuenta.error.issues)
+        }
+        // La fecha son 3 menús: la revisamos aparte (tiene que existir y ya haber pasado).
+        if (!fechaNacimientoValida(formulario.dia, formulario.mes, formulario.anio)) {
+            errores.fecha = "Selecciona una fecha de nacimiento válida"
         }
     }
     return errores

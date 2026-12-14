@@ -116,6 +116,8 @@ type UsuarioApi = {
     apellido: string
     email: string
     telefono: string | null
+    rut?: string           // ej: "12345678-5" (las cuentas creadas antes del cambio de la API pueden no tenerlo)
+    fechaNacimiento?: string   // ej: "1995-04-18"
     rol: string            // "CLIENTE", "ADMIN" o "PROVEEDOR"
 }
 

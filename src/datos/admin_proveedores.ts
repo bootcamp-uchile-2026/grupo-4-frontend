@@ -3,7 +3,7 @@
 // Los mensajes de error son los del Figma. Al CREAR un productor la API además le crea su cuenta,
 // así que pide 3 datos que el Figma no tiene: nombre y apellido del responsable, y una contraseña.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
-import { soloDigitosTelefono } from "./checkout"
+import { telefonoValido } from "./checkout"
 
 // Largo de la contraseña según Swagger (CreateProveedorDto: minLength 8, maxLength 72).
 const LARGO_MINIMO_CONTRASENA = 8
@@ -34,9 +34,9 @@ const proveedorVacio: FormularioProveedor = {
 const esquemaDatos = z.object({
     nombre: z.string().trim().min(1, "Ingresa nombre del productor"),
     email: z.email("Ingresa un email válido (ej: nombre@correo.cl)"),
-    // Teléfono: 9 números (un celular chileno), con o sin +56 y espacios. Igual que en el checkout.
+    // Teléfono: 9 números que empiezan con 9 (celular) o 2 (fijo), con o sin +56 y espacios. Igual que en el checkout.
     telefono: z.string().refine(
-        (texto) => soloDigitosTelefono(texto).length === 9,
+        (texto) => telefonoValido(texto),
         "Ingresa un teléfono válido de 9 dígitos",
     ),
     descripcion: z.string().trim().min(1, "Ingresa la historia del productor"),
