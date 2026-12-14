@@ -1,5 +1,5 @@
 /* RESUMEN: estilos de la ficha de producto (/producto/:id) según el Figma "4. Ficha de producto":
-   miga de pan, galería con miniaturas, información y compra, cajas de datos, acordeón
+   miga de pan, galería con miniaturas, información y compra (con la calificación), cajas de datos, acordeón
    y "También te puede gustar".
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
@@ -133,6 +133,19 @@
 }
 
 /* Precio + etiqueta de conservación */
+/* Calificación (Figma): estrellas + "38 reseñas", separadas por 8px. Texto Body/m en color secundario. */
+.calificacion-ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.calificacion-ficha p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
 .precio-ficha {
   display: flex;
   flex-wrap: wrap;
