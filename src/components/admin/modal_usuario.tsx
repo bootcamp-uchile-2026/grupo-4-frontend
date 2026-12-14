@@ -8,6 +8,8 @@
 // - "Productor asociado" no se muestra: la API no tiene cómo unir un usuario con un productor.
 // - Al crear, la API pide además teléfono, RUT, fecha de nacimiento y contraseña: esos campos solo aparecen en "Nuevo usuario".
 // - Tu propia cuenta no puede cambiar su rol (así no te quitas el acceso al panel por error).
+// - Al editar hay un campo "Nueva contraseña" opcional (no está en el Figma A5.2): vacío = no se cambia;
+//   escrito = se manda como "password" en el mismo PATCH /usuarios/{id}. Sirve si alguien olvidó la suya.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoContrasena, CampoSelect, CampoFechaNacimiento } from "../cuenta/campos_modal"
 import { URL_USUARIOS, fetchConLimite, leerMensajeError } from "../../datos/api"
@@ -119,6 +121,8 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
             apellido: formulario.apellido.trim(),
             email: formulario.email.trim(),
         }
+        // Al editar: ¿escribieron una contraseña nueva? (vacía = no se cambia)
+        const cambiaContrasena = formulario.password !== ""
 
         try {
             if (usuario === null) {
@@ -133,16 +137,24 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 })
                 onGuardado(creado, "")
             } else {
-                // EDITAR: primero los datos...
-                let guardado = await enviar(URL_USUARIOS + "/" + usuario.id, "PATCH", datos)
+                // EDITAR: primero los datos (con la contraseña nueva, si escribieron una)...
+                // "object" = cualquier objeto: así puede llevar o no la contraseña.
+                let datosEditados: object = datos
+                if (cambiaContrasena) {
+                    datosEditados = { ...datos, password: formulario.password }
+                }
+                let guardado = await enviar(URL_USUARIOS + "/" + usuario.id, "PATCH", datosEditados)
                 // ...y después el rol, solo si cambió. Si falla, los datos YA quedaron guardados: solo avisamos.
                 let aviso = ""
+                if (cambiaContrasena) {
+                    aviso = " También cambiaste su contraseña."
+                }
                 if (formulario.rol !== usuario.rol) {
                     try {
                         guardado = await enviar(URL_USUARIOS + "/" + usuario.id + "/rol", "PATCH", { rol: formulario.rol })
                     } catch (errorRol) {
                         console.error("Error al cambiar el rol:", errorRol)
-                        aviso = " Pero el rol no se pudo cambiar."
+                        aviso = aviso + " Pero el rol no se pudo cambiar."
                     }
                 }
                 onGuardado(guardado, aviso)
@@ -225,6 +237,17 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                   <CampoContrasena id="usuario-password" etiqueta="Contraseña *"
                     valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
                     autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} iconoError={false} />
+                </>
+              )}
+
+              {/* Al editar: contraseña nueva OPCIONAL (si queda vacía, la API no la cambia) */}
+              {!esNuevo && (
+                <>
+                  <CampoContrasena id="usuario-password" etiqueta="Nueva contraseña"
+                    valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
+                    autoComplete="new-password" placeholder="Déjala vacía para no cambiarla" error={errores.password} iconoError={false}
+                    obligatorio={false} />
+                  <p className="nota-campo-admin">Mínimo 8 caracteres. Avísale a la persona su contraseña nueva.</p>
                 </>
               )}
 
