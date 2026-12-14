@@ -2,10 +2,12 @@
 // de administración (Figma A2.1, A2.2 y A2.1b "Error de validación").
 // Los mensajes de error son los del Figma. Los campos que el Figma no tiene (Ingredientes y
 // que la Descripción sea obligatoria) los pide la API, por eso también se revisan aquí.
+// "Destacar en la tienda" tampoco está en el Figma: sirve para elegir qué productos salen en el Home.
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 
-// Lo que se escribe en el formulario. Todo es texto porque así llega desde los <input> y <select>
+// Lo que se escribe en el formulario. Casi todo es texto porque así llega desde los <input> y <select>
 // (los números se pasan a número con Number() recién al enviarlos a la API).
+// "destacado" es true/false porque viene de una casilla (checkbox).
 type FormularioProducto = {
     nombre: string
     proveedorId: string        // "" = todavía no elige productor
@@ -16,6 +18,7 @@ type FormularioProducto = {
     tipoConservacion: string   // "" = todavía no elige; si no: "Ambiente", "Refrigerado" o "Congelado"
     ingredientes: string
     descripcion: string
+    destacado: boolean         // true = sale en "Productos destacados" del Home
 }
 
 // Cómo empieza el formulario de "Nuevo producto": todo vacío y el descuento en 0.
@@ -29,6 +32,7 @@ const productoVacio: FormularioProducto = {
     tipoConservacion: "",
     ingredientes: "",
     descripcion: "",
+    destacado: false,
 }
 
 // Las 3 conservaciones que acepta la API (Swagger: tipoConservacion).

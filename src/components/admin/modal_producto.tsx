@@ -8,6 +8,7 @@
 // - El cuadro de la foto es el componente ZonaFoto (zona_foto.tsx).
 // Diferencias con el Figma (por la API): "Formato o peso" no existe en la API, así que en su lugar
 // va "Ingredientes", que la API pide obligatorio. Por lo mismo, "Descripción" también es obligatoria.
+// Además va la casilla "Destacar en la tienda" (campo "destacado"): elige qué productos salen en el Home.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { ZonaFoto } from "./zona_foto"
@@ -45,6 +46,7 @@ function formularioDesde(producto: ProductoApi | null): FormularioProducto {
         tipoConservacion: producto.tipoConservacion,
         ingredientes: producto.ingredientes,
         descripcion: producto.descripcion,
+        destacado: producto.destacado,
     }
 }
 
@@ -76,7 +78,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
 
     // Cambia UN campo del formulario y deja los demás igual ({...formulario} copia todo).
     // [campo] entre corchetes = "el campo que diga esta variable" (nombre, precio...).
-    function cambiarCampo(campo: keyof FormularioProducto, valor: string) {
+    function cambiarCampo(campo: keyof FormularioProducto, valor: string | boolean) {
         setFormulario({ ...formulario, [campo]: valor })
     }
 
@@ -118,6 +120,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
             precio: Number(formulario.precio),
             descuento: Number(formulario.descuento),   // vacío → 0
             tipoConservacion: formulario.tipoConservacion,
+            destacado: formulario.destacado,
         }
 
         try {
@@ -135,6 +138,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                     precio: String(datos.precio),
                     descuento: String(datos.descuento),
                     tipoConservacion: datos.tipoConservacion,
+                    destacado: String(datos.destacado),   // true → "true"
                     stock: formulario.stock.trim(),
                     stockMinimo: "0",      // el Figma no pide "stock mínimo"
                 }, foto, token)
@@ -290,6 +294,17 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
               <CampoTexto id="producto-descripcion" etiqueta="Descripción *" tipo="text"
                 valor={formulario.descripcion} onCambiar={(valor) => cambiarCampo("descripcion", valor)}
                 placeholder="Cuenta cómo se elabora, su sabor y cómo disfrutarlo" error={errores.descripcion} iconoError={false} />
+
+              {/* Casilla (mismo diseño que la de Términos en Crear cuenta). Los destacados salen en el Home. */}
+              <label className="casilla-modal">
+                <input
+                  id="producto-destacado"
+                  type="checkbox"
+                  checked={formulario.destacado}
+                  onChange={(evento) => cambiarCampo("destacado", evento.target.checked)}
+                />
+                Destacar en la tienda (sale en "Productos destacados" del inicio)
+              </label>
             </div>
 
             {/* Error de la API (ej: sesión vencida). role="alert": el lector de pantalla lo lee apenas aparece. */}
