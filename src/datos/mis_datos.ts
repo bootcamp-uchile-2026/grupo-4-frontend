@@ -3,7 +3,7 @@
 // - Cambiar contraseña: la nueva y su repetición.
 // También arma el teléfono como lo pide la API (+56912345678) y como se muestra ("+56 9 1234 5678").
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
-import { soloDigitosTelefono } from "./checkout"
+import { soloDigitosTelefono, telefonoValido } from "./checkout"
 
 // Largo de la contraseña según Swagger (UpdateMiPerfilDto: minLength 8, maxLength 72).
 const LARGO_MINIMO_CONTRASENA = 8
@@ -15,9 +15,9 @@ const esquemaDatosPersonales = z.object({
     // trim() quita los espacios de los bordes; min(2) = al menos 2 letras.
     nombre: z.string().trim().min(2, "Ingresa tu nombre"),
     apellido: z.string().trim().min(2, "Ingresa tu apellido"),
-    // Teléfono: 9 números (un celular chileno), con o sin +56 y espacios. Igual que en el checkout.
+    // Teléfono: 9 números que empiezan con 9 (celular) o 2 (fijo), con o sin +56 y espacios. Igual que en el checkout.
     telefono: z.string().refine(
-        (texto) => soloDigitosTelefono(texto).length === 9,
+        (texto) => telefonoValido(texto),
         "Ingresa un teléfono válido de 9 dígitos",
     ),
 })

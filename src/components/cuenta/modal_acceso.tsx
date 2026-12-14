@@ -1,11 +1,16 @@
-// RESUMEN: modal (ventana encima de la página) para Iniciar sesión, Crear cuenta,
-// Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.6).
+// RESUMEN: modal (ventana encima de la página) para Iniciar sesión, Crear cuenta, Completa tu perfil,
+// Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.7).
+// Crear cuenta tiene 2 pasos: "Crear cuenta" (nombre, email y contraseña) y "Completa tu perfil"
+// (RUT, teléfono y fecha de nacimiento). El modal guarda lo del paso 1 mientras se completa el paso 2.
 // Lo abren el ícono de usuario del header y la tarjeta AccesoCuenta (Checkout, Suscripción y Mi cuenta).
 import { useEffect, useRef, useState } from "react"
 import { pedirRecuperacionPassword } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
 import { IniciarSesion } from "./iniciar_sesion"
 import { CrearCuenta } from "./crear_cuenta"
+import { CompletarPerfil } from "./completar_perfil"
+import { cuentaVacia, perfilVacio } from "../../datos/registro"
+import type { DatosCuenta, FormularioPerfil } from "../../datos/registro"
 import { RecuperarPassword } from "./recuperar_password"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import iconoFacebook from "../../assets/iconos/facebook-social.svg"
@@ -13,14 +18,15 @@ import iconoCorreoEnviado from "../../assets/iconos/correo-enviado.svg"
 import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
-// Las 4 pantallas que puede mostrar el modal.
-type Pantalla = "ingresar" | "crear" | "recuperar" | "enviado"
+// Las 5 pantallas que puede mostrar el modal.
+type Pantalla = "ingresar" | "crear" | "perfil" | "recuperar" | "enviado"
 
 // Título y descripción de cada pantalla. Así el JSX de abajo queda más corto.
 // Los textos son los del Figma.
 const textos = {
     ingresar: { titulo: "Te damos la bienvenida", descripcion: "Ingresa para ver tus pedidos y tu suscripción." },
     crear: { titulo: "Crea tu cuenta", descripcion: "Guarda tus datos para comprar más rápido y seguir tus pedidos y tu suscripción." },
+    perfil: { titulo: "Completa tu perfil", descripcion: "Con estos datos podemos despachar tus pedidos. Puedes cambiarlos cuando quieras en Mis datos." },
     recuperar: { titulo: "Recuperar contraseña", descripcion: "Ingresa el email de tu cuenta y te enviaremos un link para crear una nueva contraseña." },
     enviado: { titulo: "Revisa tu correo", descripcion: "" },   // esta descripción se arma abajo con el email
 }
@@ -37,6 +43,12 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
     const [emailRecuperacion, setEmailRecuperacion] = useState("")
     // Aviso chico debajo de los botones (ej: "Te enviamos un nuevo link"). "" = nada.
     const [aviso, setAviso] = useState("")
+    // Lo que escribió en el paso 1 de Crear cuenta (se usa en el paso 2 y al volver).
+    const [datosCuenta, setDatosCuenta] = useState<DatosCuenta>(cuentaVacia)
+    // Lo que escribió en el paso 2 (así no se borra si vuelve al paso 1 y regresa).
+    const [datosPerfil, setDatosPerfil] = useState<FormularioPerfil>(perfilVacio)
+    // Error del email que se muestra al volver al paso 1 (ej: la API dijo que ya tiene cuenta).
+    const [errorEmailCuenta, setErrorEmailCuenta] = useState("")
 
     // useRef nos da acceso directo al <dialog> del HTML para poder llamar a showModal().
     const refDialogo = useRef<HTMLDialogElement>(null)
@@ -87,11 +99,16 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
     }
     // Las pestañas y los botones sociales solo van en "Iniciar sesión" y "Crear cuenta".
     const conPestanas = pantalla === "ingresar" || pantalla === "crear"
+    // "Completa tu perfil" es más ancho en el Figma (560px en vez de 480px): tiene 3 menús en una fila.
+    let claseModal = "modal-acceso"
+    if (pantalla === "perfil") {
+        claseModal = "modal-acceso modal-perfil"
+    }
 
     return (
         <dialog
             ref={refDialogo}
-            className="modal-acceso"
+            className={claseModal}
             aria-labelledby="modal-acceso-titulo"
             // onClose: el navegador lo llama al apretar Esc. Le avisamos a quien abrió el modal.
             onClose={onCerrar}
@@ -146,9 +163,26 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
                   <IniciarSesion onSesionIniciada={onSesionIniciada} onOlvidePassword={() => irA("recuperar")}></IniciarSesion>
                 )}
                 {pantalla === "crear" && (
-                  <CrearCuenta onCuentaCreada={onSesionIniciada}></CrearCuenta>
+                  <CrearCuenta
+                    datosIniciales={datosCuenta}
+                    errorEmailInicial={errorEmailCuenta}
+                    onContinuar={(datos) => { setDatosCuenta(datos); setErrorEmailCuenta(""); irA("perfil") }}
+                  ></CrearCuenta>
                 )}
               </div>
+            )}
+            {pantalla === "perfil" && (
+              <CompletarPerfil
+                cuenta={datosCuenta}
+                perfilInicial={datosPerfil}
+                onVolver={(perfil) => { setDatosPerfil(perfil); irA("crear") }}
+                onEmailRepetido={(perfil) => {
+                    setDatosPerfil(perfil)
+                    setErrorEmailCuenta("Este email ya tiene una cuenta. Inicia sesión o usa otro email.")
+                    irA("crear")
+                }}
+                onCuentaCreada={onSesionIniciada}
+              ></CompletarPerfil>
             )}
             {pantalla === "recuperar" && (
               <RecuperarPassword

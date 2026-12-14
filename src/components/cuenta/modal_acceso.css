@@ -1,12 +1,14 @@
 /* RESUMEN: estilos del modal de acceso (Iniciar sesión, Crear cuenta, Recuperar contraseña)
    y de la tarjeta AccesoCuenta que lo abre. Medidas y colores sacados del UI KIT en Figma
    (componentes "Modal", "Input texto", "Contraseña" y "Divisor con texto").
-   También el menú desplegable de CampoSelect, que usan los modales del panel de administración. */
+   También el menú desplegable de CampoSelect, que usan los modales del panel de administración,
+   y el paso 2 de Crear cuenta "Completa tu perfil" (Figma 8.7): fecha en 3 menús, casilla de términos y botones. */
 
 /* Colores del Figma que usa el modal. También van en .campo-modal porque el checkout
    usa estos mismos campos fuera del modal (y ahí no existe .modal-acceso). */
 .modal-acceso,
-.campo-modal {
+.campo-modal,
+.campo-fecha-nacimiento {
   --modal-fondo: #fffefd;          /* color/beige/50 */
   --modal-texto-titulo: #422307;   /* text/primary */
   --modal-texto-secundario: #684f39; /* text/secondary */
@@ -373,6 +375,88 @@ body:has(.modal-acceso[open]) {
   line-height: 16px;
   color: var(--modal-texto-secundario);
   text-align: center;
+}
+
+/* ---------- Paso 2 de Crear cuenta: "Completa tu perfil" (Figma 8.7) ---------- */
+
+/* En el Figma este modal es más ancho: 560px (los otros, 480px) */
+.modal-acceso.modal-perfil {
+  width: 560px;
+}
+
+/* Entre las 2 columnas de cada fila hay 16px (en los otros pasos, 12px) */
+.modal-perfil .fila-campos-modal {
+  gap: var(--space-4);
+}
+
+/* "Datos personales" (Figma Label/m: 16px, semibold) */
+.subtitulo-modal {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+  letter-spacing: -0.16px;
+  color: var(--modal-texto-titulo);
+}
+
+/* Fecha de nacimiento: Día, Mes y Año en 3 columnas iguales, separadas por 16px */
+.campo-fecha-nacimiento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fila-fecha-nacimiento {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-4);
+}
+.fila-fecha-nacimiento > * {
+  min-width: 0;
+}
+
+/* Casilla "Acepto los Términos..." (Figma: componente Checkbox, 24px, borde verde de 2px).
+   appearance: none quita la casilla del navegador para dibujar la nuestra (igual que en el checkout). */
+.casilla-modal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--modal-texto-titulo);
+  cursor: pointer;
+}
+.casilla-modal input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid #559674;   /* background/brand */
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* :checked = marcada: fondo verde con el ✓ crema al centro */
+.casilla-modal input:checked {
+  background: #559674 url("../../assets/iconos/check-casilla.svg") center / 18px no-repeat;
+}
+.casilla-modal input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.casilla-modal.con-error input {
+  border-color: var(--modal-error);
+}
+/* El mensaje de error de la casilla, un poco separado de ella */
+.error-casilla-modal {
+  margin-top: var(--space-2);
+}
+
+/* Botones Volver y Guardar: mitad y mitad, separados por 16px */
+.acciones-perfil {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-top: var(--space-2);   /* 16px del formulario + 8px = 24px, como en el Figma */
 }
 
 /* ---------- Tarjeta AccesoCuenta (la que abre el modal desde las páginas) ---------- */

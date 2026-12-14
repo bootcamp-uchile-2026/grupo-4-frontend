@@ -6,15 +6,16 @@
 // - Antes de enviar revisa los campos con Zod (admin_usuarios.ts) y marca en rojo los que fallan.
 // Diferencias con el Figma (por la API):
 // - "Productor asociado" no se muestra: la API no tiene cómo unir un usuario con un productor.
-// - Al crear, la API pide además teléfono y contraseña: esos 2 campos solo aparecen en "Nuevo usuario".
+// - Al crear, la API pide además teléfono, RUT, fecha de nacimiento y contraseña: esos campos solo aparecen en "Nuevo usuario".
 // - Tu propia cuenta no puede cambiar su rol (así no te quitas el acceso al panel por error).
 import { useEffect, useId, useRef, useState } from "react"
-import { CampoTexto, CampoContrasena, CampoSelect } from "../cuenta/campos_modal"
+import { CampoTexto, CampoContrasena, CampoSelect, CampoFechaNacimiento } from "../cuenta/campos_modal"
 import { URL_USUARIOS, fetchConLimite, leerMensajeError } from "../../datos/api"
 import type { UsuarioApi } from "../../datos/api"
 import { ROLES, usuarioVacio, validarUsuario } from "../../datos/admin_usuarios"
 import type { FormularioUsuario, ErroresUsuario } from "../../datos/admin_usuarios"
 import { telefonoParaApi } from "../../datos/mis_datos"
+import { rutParaApi, fechaParaApi } from "../../datos/registro"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import "../estilos/estilos.css"
 import "../cuenta/modal_acceso.css"
@@ -28,7 +29,7 @@ type ModalUsuarioProps = {
     onCerrar: () => void                    // la X, "Cancelar", la tecla Esc o un clic afuera
 }
 
-// Pasa un usuario de la API al formulario. Teléfono y contraseña quedan vacíos (no se editan aquí).
+// Pasa un usuario de la API al formulario. Teléfono, RUT, fecha y contraseña quedan vacíos (no se editan aquí).
 function formularioDesde(usuario: UsuarioApi | null): FormularioUsuario {
     if (usuario === null) {
         return usuarioVacio
@@ -86,8 +87,12 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
         if (respuesta.status === 401) {
             throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")
         }
-        // 409 = "conflicto": ya existe una cuenta con ese email.
+        // 409 = "conflicto": ya existe una cuenta con ese email o con ese RUT (el mensaje de la API dice cuál).
         if (respuesta.status === 409) {
+            const detalle = await leerMensajeError(respuesta)
+            if (detalle.toLowerCase().includes("rut")) {
+                throw new Error("RUT_REPETIDO")
+            }
             throw new Error("EMAIL_REPETIDO")
         }
         if (!respuesta.ok) {
@@ -121,6 +126,8 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 const creado = await enviar(URL_USUARIOS, "POST", {
                     ...datos,
                     telefono: telefonoParaApi(formulario.telefono),   // "9 1234 5678" → "+56912345678"
+                    rut: rutParaApi(formulario.rut),                  // "12.345.678-5" → "12345678-5"
+                    fechaNacimiento: fechaParaApi(formulario.dia, formulario.mes, formulario.anio),   // → "1995-04-18"
                     password: formulario.password,
                     rol: formulario.rol,
                 })
@@ -145,6 +152,8 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
             if (error instanceof Error && error.message === "EMAIL_REPETIDO") {
                 // El email ya existe: lo marcamos en el campo (en rojo).
                 setErrores({ email: "Ya existe una cuenta con ese email" })
+            } else if (error instanceof Error && error.message === "RUT_REPETIDO") {
+                setErrores({ rut: "Ya existe una cuenta con ese RUT" })
             } else if (error instanceof Error) {
                 setErrorGeneral(error.message)
             } else {
@@ -200,16 +209,23 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 valor={formulario.email} onCambiar={(valor) => cambiarCampo("email", valor)}
                 placeholder="email@ejemplo.com" error={errores.email} iconoError={false} />
 
-              {/* Teléfono y contraseña: solo al crear (la API los pide para abrir la cuenta) */}
+              {/* RUT, teléfono, fecha de nacimiento y contraseña: solo al crear (la API los pide para abrir la cuenta) */}
               {esNuevo && (
-                <div className="fila-campos-modal">
-                  <CampoTexto id="usuario-telefono" etiqueta="Teléfono *" tipo="tel"
-                    valor={formulario.telefono} onCambiar={(valor) => cambiarCampo("telefono", valor)}
-                    placeholder="+56 9 1234 5678" error={errores.telefono} iconoError={false} />
+                <>
+                  <div className="fila-campos-modal">
+                    <CampoTexto id="usuario-rut" etiqueta="RUT *" tipo="text"
+                      valor={formulario.rut} onCambiar={(valor) => cambiarCampo("rut", valor)}
+                      placeholder="12.345.678-5" error={errores.rut} iconoError={false} />
+                    <CampoTexto id="usuario-telefono" etiqueta="Teléfono *" tipo="tel"
+                      valor={formulario.telefono} onCambiar={(valor) => cambiarCampo("telefono", valor)}
+                      placeholder="+56 9 1234 5678" error={errores.telefono} iconoError={false} />
+                  </div>
+                  <CampoFechaNacimiento id="usuario-fecha" dia={formulario.dia} mes={formulario.mes} anio={formulario.anio}
+                    onCambiar={(campo, valor) => cambiarCampo(campo, valor)} error={errores.fecha} />
                   <CampoContrasena id="usuario-password" etiqueta="Contraseña *"
                     valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
                     autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} iconoError={false} />
-                </div>
+                </>
               )}
 
               <CampoSelect id="usuario-rol" etiqueta="Rol *"

@@ -1,51 +1,53 @@
-// RESUMEN: formulario "Crear cuenta". Se muestra dentro del modal de acceso.
-// Al enviarlo crea la cuenta en la API (POST /registro, siempre queda con rol CLIENTE),
-// después inicia sesión solo (iniciarSesion) y le entrega el usuario a App.
+// RESUMEN: paso 1 de "Crear cuenta" (Figma "8.5 Crear cuenta" y "8.6 Crear cuenta · Error"). Se muestra dentro del modal de acceso.
+// Pide nombre, apellido, email y contraseña. Al apretar "Crear cuenta" revisa las contraseñas
+// y le pasa los datos al modal, que abre el paso 2 "Completa tu perfil" (completar_perfil.tsx).
+// La cuenta se crea en la API recién en el paso 2, porque POST /registro pide todo junto
+// (también RUT, teléfono y fecha de nacimiento).
 import { useState } from "react"
-import { URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError } from "../../datos/api"
-import type { Usuario } from "../../datos/usuario"
+import type { DatosCuenta } from "../../datos/registro"
 import { CampoTexto, CampoContrasena } from "./campos_modal"
 import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
 type CrearCuentaProps = {
-    onCuentaCreada: (usuario: Usuario) => void  // le entrega el usuario nuevo a App
+    datosIniciales: DatosCuenta                  // lo que ya había escrito (al volver desde el paso 2)
+    errorEmailInicial: string                    // ej: la API dijo que el email ya tiene cuenta ("" = sin error)
+    onContinuar: (datos: DatosCuenta) => void    // le pasa los datos al modal para ir al paso 2
 }
 
-// Largo mínimo de la contraseña (lo pide la API).
+// Largo mínimo y máximo de la contraseña (lo pide la API).
 const LARGO_MINIMO = 8
+const LARGO_MAXIMO = 72
 
-function CrearCuenta({ onCuentaCreada }: CrearCuentaProps) {
-    // Un estado por cada campo del formulario (la API pide todos, también el teléfono).
-    const [nombre, setNombre] = useState("")
-    const [apellido, setApellido] = useState("")
-    const [email, setEmail] = useState("")
-    const [telefono, setTelefono] = useState("")
-    const [password, setPassword] = useState("")
-    const [confirmarPassword, setConfirmarPassword] = useState("")
+function CrearCuenta({ datosIniciales, errorEmailInicial, onContinuar }: CrearCuentaProps) {
+    // Un estado por cada campo del formulario. Parten con lo que ya había escrito.
+    const [nombre, setNombre] = useState(datosIniciales.nombre)
+    const [apellido, setApellido] = useState(datosIniciales.apellido)
+    const [email, setEmail] = useState(datosIniciales.email)
+    const [password, setPassword] = useState(datosIniciales.password)
+    const [confirmarPassword, setConfirmarPassword] = useState(datosIniciales.confirmarPassword)
 
-    // true mientras esperamos a la API (para apagar el botón y no enviar dos veces).
-    const [enviando, setEnviando] = useState(false)
     // Errores que van debajo de un campo. "" = ese campo está bien.
-    const [errorEmail, setErrorEmail] = useState("")
+    const [errorEmail, setErrorEmail] = useState(errorEmailInicial)
     const [errorPassword, setErrorPassword] = useState("")
     const [errorConfirmar, setErrorConfirmar] = useState("")
-    // Error general (ej: el servidor no respondió). Va arriba del botón.
-    const [mensaje, setMensaje] = useState("")
 
-    // Se ejecuta al apretar "Crear cuenta". Es async porque espera a la API.
-    async function enviarFormulario(evento: React.FormEvent<HTMLFormElement>) {
+    // Se ejecuta al apretar "Crear cuenta". Nombre, apellido y email los revisa el navegador
+    // (por el "required" y el type="email" de cada campo) antes de llegar aquí.
+    function enviarFormulario(evento: React.FormEvent<HTMLFormElement>) {
         evento.preventDefault()  // evita que el navegador recargue la página
 
         // Borramos los errores del intento anterior.
         setErrorEmail("")
         setErrorPassword("")
         setErrorConfirmar("")
-        setMensaje("")
 
-        // Revisamos antes de enviar: así no esperamos a la API para algo obvio.
         if (password.length < LARGO_MINIMO) {
             setErrorPassword("La contraseña debe tener al menos " + LARGO_MINIMO + " caracteres")
+            return
+        }
+        if (password.length > LARGO_MAXIMO) {
+            setErrorPassword("La contraseña puede tener como máximo " + LARGO_MAXIMO + " caracteres")
             return
         }
         if (password !== confirmarPassword) {
@@ -53,57 +55,19 @@ function CrearCuenta({ onCuentaCreada }: CrearCuentaProps) {
             return
         }
 
-        setEnviando(true)
-        // Pasa a true cuando la API confirma que creó la cuenta.
-        // Sirve para dar un mensaje distinto si lo que falla después es el inicio de sesión.
-        let cuentaCreada = false
-        try {
-            // 1) Creamos la cuenta. No enviamos rol: la API siempre la deja como CLIENTE.
-            // fetchConLimite = fetch que se rinde a los 30 segundos (así el botón nunca queda pegado).
-            const respuesta = await fetchConLimite(URL_REGISTRO, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    nombre: nombre,
-                    apellido: apellido,
-                    email: email,
-                    telefono: telefono,
-                    password: password,
-                    confirmarPassword: confirmarPassword,
-                }),
-            })
-            // 409 = "conflicto": ya hay una cuenta con ese email. Lo marcamos en el campo Email.
-            if (respuesta.status === 409) {
-                setErrorEmail("Este email ya tiene una cuenta. Inicia sesión o usa otro email.")
-                setEnviando(false)
-                return
-            }
-            if (!respuesta.ok) {
-                // leerMensajeError saca el detalle que manda la API (ej: "telefono must be a valid phone number").
-                throw new Error(await leerMensajeError(respuesta))
-            }
-            cuentaCreada = true
-
-            // 2) Cuenta creada: iniciamos sesión de inmediato para obtener el token.
-            const usuario = await iniciarSesion(email, password)
-            onCuentaCreada(usuario)   // App guarda el usuario (y el modal se cierra)
-        } catch (error) {
-            console.error("Error:", error)
-            // "error.message" es solo el texto del error (sin el "Error:" que agrega JavaScript).
-            const detalle = error instanceof Error ? error.message : String(error)
-            if (cuentaCreada) {
-                setMensaje("Tu cuenta se creó, pero no pudimos iniciar sesión. Intenta ingresar con tu email y contraseña. (" + detalle + ")")
-            } else {
-                setMensaje("No pudimos crear tu cuenta. " + detalle)
-            }
-        }
-        // Pase lo que pase (bien, error o tiempo agotado), el botón vuelve a "Crear cuenta".
-        setEnviando(false)
+        // Todo bien: pasamos al paso 2. trim() quita los espacios de los bordes.
+        onContinuar({
+            nombre: nombre.trim(),
+            apellido: apellido.trim(),
+            email: email.trim(),
+            password: password,
+            confirmarPassword: confirmarPassword,
+        })
     }
 
     return(
         <form className="formulario-modal" onSubmit={enviarFormulario}>
-          {/* Nombre y apellido lado a lado (la API los pide por separado) */}
+          {/* Nombre y apellido lado a lado (la API los pide por separado; el Figma tiene "Nombre completo") */}
           <div className="fila-campos-modal">
             <CampoTexto id="cuenta-nombre" etiqueta="Nombre" tipo="text" autoComplete="given-name"
               valor={nombre} onCambiar={setNombre}></CampoTexto>
@@ -114,21 +78,14 @@ function CrearCuenta({ onCuentaCreada }: CrearCuentaProps) {
           <CampoTexto id="cuenta-email" etiqueta="Email" tipo="email" placeholder="email@ejemplo.com" autoComplete="email"
             valor={email} onCambiar={setEmail} error={errorEmail}></CampoTexto>
 
-          {/* type="tel": en el celular abre el teclado de números */}
-          <CampoTexto id="cuenta-telefono" etiqueta="Teléfono" tipo="tel" placeholder="+56912345678" autoComplete="tel"
-            valor={telefono} onCambiar={setTelefono}></CampoTexto>
-
           <CampoContrasena id="cuenta-password" etiqueta="Contraseña" placeholder="Mínimo 8 caracteres" autoComplete="new-password"
             valor={password} onCambiar={setPassword} error={errorPassword}></CampoContrasena>
 
           <CampoContrasena id="cuenta-confirmar" etiqueta="Confirmar contraseña" autoComplete="new-password"
             valor={confirmarPassword} onCambiar={setConfirmarPassword} error={errorConfirmar}></CampoContrasena>
 
-          {/* Solo se muestra si hay un error general. role="alert" = el lector de pantalla lo lee apenas aparece. */}
-          {mensaje && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
-
-          <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>
-            {enviando ? "Creando cuenta..." : "Crear cuenta"}
+          <button type="submit" className="boton boton-primario boton-bloque boton-modal">
+            Crear cuenta
           </button>
 
           <p className="texto-legal-modal">
