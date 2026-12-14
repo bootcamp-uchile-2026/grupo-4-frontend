@@ -1,5 +1,6 @@
 /* RESUMEN: estilos de los "esqueletos": cuadros grises con la forma del contenido
-   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando", "2.0 Productos: cargando" y "4.0 Ficha de producto: cargando").
+   que se muestran mientras la API responde (Figma "1.0 Inicio: cargando", "2.0 Productos: cargando", "4.0 Ficha de producto: cargando"
+   y "2.0 Suscripción: elige el plan: cargando").
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* Cualquier pieza gris del esqueleto. La animación "latido" la hace parpadear suave. */
@@ -130,3 +131,59 @@
   border-radius: var(--radius-lg);
 }
 
+/* ---------- Tarjeta de plan de suscripción (el marco viene de .plan-tarjeta) ---------- */
+.esqueleto-plan {
+  min-height: 220px;
+}
+
+/* La foto ocupa todo el alto de la tarjeta, sin esquinas propias */
+.esqueleto-foto-plan {
+  border-radius: 0;
+}
+
+.esqueleto-plan-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.esqueleto-plan-beneficio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Líneas más finas (textos chicos de 10px en el Figma) */
+.esqueleto-linea-chica {
+  height: 10px;
+}
+
+.esqueleto-check {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+/* Columna del precio: con la línea de separación de la tarjeta de verdad */
+.esqueleto-plan-precio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-left: var(--border-width) solid var(--color-border);
+}
+
+.esqueleto-precio-plan {
+  width: 96px;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+.esqueleto-boton-plan {
+  width: 137px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+}

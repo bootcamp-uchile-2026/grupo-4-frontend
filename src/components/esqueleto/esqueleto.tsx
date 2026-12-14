@@ -1,6 +1,6 @@
 // RESUMEN: "esqueletos" de carga: cuadros grises con la forma de cada tarjeta,
 // para mostrar mientras la API responde (en vez de una página vacía o un "Cargando...").
-// Incluye el de la ficha de producto completa (EsqueletoFichaProducto).
+// Incluye el de la ficha de producto completa (EsqueletoFichaProducto) y el de un plan de suscripción (EsqueletoPlan).
 // Son solo dibujo: no reciben datos. aria-hidden="true" hace que los lectores de pantalla los ignoren.
 import "./esqueleto.css"
 
@@ -88,4 +88,32 @@ function EsqueletoFichaProducto() {
     )
 }
 
-export {EsqueletoTitulo, EsqueletoTarjetaProducto, EsqueletoCategoria, EsqueletoProductor, EsqueletoFichaProducto}
+// Tarjeta de plan falsa (Figma "2.0 Suscripción: elige el plan: cargando").
+// Usa el mismo marco que la tarjeta de verdad (clase "plan-tarjeta" de suscripcion.css):
+// foto de 260px a la izquierda, líneas al centro y la columna del precio (180px) a la derecha.
+function EsqueletoPlan() {
+    return (
+        <div className="plan-tarjeta esqueleto-plan" aria-hidden="true">
+            <span className="esqueleto esqueleto-foto-plan"></span>
+            <div className="esqueleto-plan-detalle">
+                <span className="esqueleto esqueleto-linea-chica" style={{ width: "120px" }}></span>
+                <span className="esqueleto esqueleto-linea" style={{ width: "45%" }}></span>
+                <span className="esqueleto esqueleto-linea-chica" style={{ width: "80%" }}></span>
+                {/* Los 3 beneficios: cuadrito del ✓ y una línea */}
+                {[1, 2, 3].map((numero) => (
+                    <div key={numero} className="esqueleto-plan-beneficio">
+                        <span className="esqueleto esqueleto-check"></span>
+                        <span className="esqueleto esqueleto-linea-chica" style={{ width: "70%" }}></span>
+                    </div>
+                ))}
+            </div>
+            <div className="esqueleto-plan-precio">
+                <span className="esqueleto esqueleto-precio-plan"></span>
+                <span className="esqueleto esqueleto-boton-plan"></span>
+                <span className="esqueleto esqueleto-linea-chica" style={{ width: "104px" }}></span>
+            </div>
+        </div>
+    )
+}
+
+export {EsqueletoTitulo, EsqueletoTarjetaProducto, EsqueletoCategoria, EsqueletoProductor, EsqueletoFichaProducto, EsqueletoPlan}

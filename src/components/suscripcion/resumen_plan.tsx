@@ -1,5 +1,5 @@
-// RESUMEN: tarjeta "TU PLAN" del paso Personaliza (Figma: "Resumen del plan/Desktop"):
-// nombre del plan, enlace "Cambiar plan" y una grilla de datos (precio, productos, regalos, despacho...).
+// RESUMEN: tarjeta del plan elegido en el paso Personaliza (Figma: "Resumen del plan/Desktop"):
+// el saludo "¡Qué buen plan seleccionaste!", el nombre del plan, enlace "Cambiar plan" y una grilla de datos (precio, productos, regalos, despacho...).
 import { Link } from "react-router"
 import type { Plan } from "../../datos/suscripcion"
 import { detalleBeneficio } from "../../datos/suscripcion"
@@ -16,7 +16,7 @@ function ResumenPlan({ plan }: ResumenPlanProps) {
         <section className="tarjeta-base tarjeta-paso">
             <div className="resumen-plan-encabezado">
                 <div>
-                    <p className="suscripcion-antetitulo">Tu plan</p>
+                    <p className="resumen-plan-saludo">¡Qué buen plan seleccionaste!</p>
                     <h2 className="resumen-plan-nombre">{plan.nombre}</h2>
                 </div>
                 {/* Vuelve a la lista de planes ("#planes" baja directo hasta ella) */}

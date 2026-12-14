@@ -1,7 +1,8 @@
 // RESUMEN: modal chico que pide iniciar sesión, con [Iniciar sesión] y "¿No tienes cuenta? Crear cuenta".
-// Se usa en dos lugares, cada uno con su título y descripción:
+// Se usa en tres lugares, cada uno con su título y descripción:
 //  - App: al apretar el ♡ sin sesión (Figma "2.1 Productos: favorito sin sesión").
 //  - Header: al apretar el ícono de usuario sin sesión (Figma "8.0 Inicio: acceso a Mi cuenta sin sesión").
+//  - Suscripción: al apretar "Suscribirme" sin sesión (Figma "2.1 Suscripción: suscribirse sin sesión").
 // Sus dos botones avisan qué pantalla del modal de acceso abrir: "ingresar" o "crear".
 // Reutiliza los estilos del modal de acceso (modal_acceso.css).
 import { useEffect, useId, useRef } from "react"
