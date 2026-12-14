@@ -1,7 +1,7 @@
 // RESUMEN: todo lo que necesitamos para hablar con la API del backend (la que se ve en Swagger):
 // las direcciones (URL), la forma de los datos (tipos, incluido el stock), la función iniciarSesion
 // y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil). También los pedidos y el ranking de ventas
-// para el Resumen del panel de administración, y guardarStock para el formulario de productos del panel.
+// para el Resumen del panel de administración, y guardarStock y crearConFotos para los formularios del panel.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -35,10 +35,13 @@ type ProductoApi = {
     fechaVencimiento: string      // viene como texto, ej: "2027-12-31T00:00:00.000Z"
     descuento: number             // porcentaje, ej: 10 = 10%
     precioDescuento: number       // precio ya con el descuento aplicado
-    imagenes: ImagenApi[]         // las fotos se suben aparte, con POST /productos/{id}/imagenes
+    imagenes: ImagenApi[]         // al crear van junto con los datos; al editar, con POST /productos/{id}/imagenes
     tipoConservacion: string      // "Ambiente", "Refrigerado" o "Congelado"
-    valoracion: number
-    favorito: boolean
+    valoracion: number            // promedio de las reseñas, de 0 a 5
+    cantidadResenas: number       // cuántas reseñas tiene
+    stock: number                 // unidades disponibles (0 = sin stock)
+    disponible: boolean           // true = se puede comprar
+    destacado: boolean            // true = sale en "Productos destacados" (antes se llamaba "favorito")
 }
 
 // Forma de cada proveedor (productor) que devuelve la API (copiada de Swagger).
@@ -48,7 +51,10 @@ type ProveedorApi = {
     descripcion: string
     email: string
     telefono: string
-    imagenes: ImagenApi[]         // fotos del productor (se suben con POST /proveedores/{id}/imagenes)
+    origen: string | null         // ej: "Valle del Maipo" (null = no lo tiene)
+    comuna: string | null         // ej: "Paine"
+    region: string | null         // ej: "Región Metropolitana"
+    imagenes: ImagenApi[]         // al crear van junto con los datos; al editar, con POST /proveedores/{id}/imagenes
 }
 
 // Dirección de la API de categorías (sirve para pedir la lista y para crear una nueva).
@@ -201,6 +207,30 @@ async function reemplazarImagen(url: string, item: ProductoApi | ProveedorApi, f
         }
     }
     return { nueva: nueva, aviso: aviso }
+}
+
+// Crea un producto o productor mandando los datos Y la foto en una sola petición (POST con FormData).
+// Así lo pide la API desde dic 2026 ("multipart/form-data"). "url" = URL_PRODUCTOS o URL_PROVEEDORES.
+// "datos" son textos: FormData solo lleva textos y archivos (los números van como "5990" y la API los convierte).
+// Devuelve la respuesta tal cual, para que cada formulario revise sus errores (401, 409...).
+// Record<string, string> = un objeto con nombres de texto y valores de texto. Ej: { nombre: "Miel", precio: "5990" }
+async function crearConFotos(url: string, datos: Record<string, string>, foto: File | null, token: string) {
+    const caja = new FormData()
+    // Object.keys da la lista de nombres: ["nombre", "precio", ...]. Agregamos cada uno a la caja.
+    for (const campo of Object.keys(datos)) {
+        caja.append(campo, datos[campo])
+    }
+    // "imagenes" es el nombre que pide la API (hasta 5 fotos; nosotros mandamos 1, que queda como principal).
+    if (foto) {
+        caja.append("imagenes", foto)
+    }
+    // OJO: aquí NO ponemos "Content-Type": el navegador lo pone solo al ver un FormData.
+    const respuesta = await fetchConLimite(url, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token },
+        body: caja,
+    })
+    return respuesta
 }
 
 // ===== STOCK DE UN PRODUCTO =====
@@ -387,4 +417,4 @@ async function pedirRecuperacionPassword(email: string) {
 }
 
 export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock, crearConFotos}

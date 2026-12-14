@@ -352,6 +352,13 @@
 }
 
 /* Nota chica debajo de un campo (ej: "No puedes cambiar el rol de tu propia cuenta.") */
+/* "Cuenta del productor" (solo en Nuevo productor): una línea la separa de los datos del productor */
+.subtitulo-cuenta-productor {
+    margin-top: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--modal-borde);
+}
+
 .nota-campo-admin {
     margin-top: calc(-1 * var(--space-2));   /* más pegada al campo que la separación normal */
     font-size: var(--font-size-xs);

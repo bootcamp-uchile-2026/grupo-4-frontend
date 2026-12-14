@@ -1,7 +1,9 @@
 // RESUMEN: modal "Nuevo producto" / "Editar producto" del panel de administración
 // (Figma A2.1 Nuevo, A2.2 Editar y A2.1b Error de validación).
-// - Sin producto = crea uno (POST /productos). Con producto = lo edita (PATCH /productos/{id}).
-// - Después guarda el stock (PATCH o POST /stock) y, si se eligió, la foto (POST /productos/{id}/imagenes).
+// - Sin producto = lo crea con TODO en una sola petición: datos, stock y foto (POST /productos con FormData,
+//   como lo pide la API desde dic 2026).
+// - Con producto = lo edita (PATCH /productos/{id}) y después guarda el stock (PATCH o POST /stock)
+//   y, si se eligió, la foto nueva (POST /productos/{id}/imagenes).
 // - Antes de enviar revisa los campos con Zod (admin_productos.ts) y marca en rojo los que fallan.
 // - El cuadro de la foto es el componente ZonaFoto (zona_foto.tsx).
 // Diferencias con el Figma (por la API): "Formato o peso" no existe en la API, así que en su lugar
@@ -9,7 +11,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { ZonaFoto } from "./zona_foto"
-import { URL_PRODUCTOS, URL_STOCK, fetchConLimite, leerMensajeError, fotoPrincipal, subirImagen, reemplazarImagen, guardarStock } from "../../datos/api"
+import { URL_PRODUCTOS, fetchConLimite, leerMensajeError, fotoPrincipal, reemplazarImagen, guardarStock, crearConFotos } from "../../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../../datos/api"
 import { productoVacio, CONSERVACIONES, validarProducto } from "../../datos/admin_productos"
 import type { FormularioProducto, ErroresProducto } from "../../datos/admin_productos"
@@ -28,7 +30,7 @@ type ModalProductoProps = {
 }
 
 // Pasa un producto de la API al formulario (todo como texto, que es lo que usan los <input>).
-// El stock no viene con el producto: se pide aparte al abrir el modal.
+// El stock ahora viene con el producto (campo "stock").
 function formularioDesde(producto: ProductoApi | null): FormularioProducto {
     if (producto === null) {
         return productoVacio
@@ -39,7 +41,7 @@ function formularioDesde(producto: ProductoApi | null): FormularioProducto {
         categoriaId: String(producto.categoriaId),
         precio: String(producto.precio),
         descuento: String(producto.descuento),
-        stock: "",
+        stock: String(producto.stock),
         tipoConservacion: producto.tipoConservacion,
         ingredientes: producto.ingredientes,
         descripcion: producto.descripcion,
@@ -66,28 +68,6 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
         }
     }, [])
 
-    // Al editar: pedimos el stock del producto para mostrarlo en "Stock disponible".
-    // (GET /stock/{id} es público. Si responde 404, el producto aún no tiene stock y el campo queda vacío.)
-    useEffect(() => {
-        if (producto === null) {
-            return
-        }
-        async function cargarStock(id: number) {
-            try {
-                const respuesta = await fetch(URL_STOCK + "/" + id)
-                if (respuesta.ok) {
-                    const stock = await respuesta.json()
-                    // "(anterior) => ..." usa el formulario MÁS NUEVO: si la persona ya escribió algo
-                    // mientras llegaba la respuesta, no se lo borramos.
-                    setFormulario((anterior) => ({ ...anterior, stock: String(stock.cantidad) }))
-                }
-            } catch (error) {
-                console.error("Error al cargar el stock:", error)
-            }
-        }
-        cargarStock(producto.id)
-    }, [producto])
-
     function clicEnDialogo(evento: React.MouseEvent<HTMLDialogElement>) {
         if (evento.target === evento.currentTarget) {
             onCerrar()
@@ -98,6 +78,20 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
     // [campo] entre corchetes = "el campo que diga esta variable" (nombre, precio...).
     function cambiarCampo(campo: keyof FormularioProducto, valor: string) {
         setFormulario({ ...formulario, [campo]: valor })
+    }
+
+    // Si la API respondió con error, lanza un Error con un texto claro (lo muestra el catch de guardar).
+    async function revisarRespuesta(respuesta: Response) {
+        if (respuesta.status === 401) {
+            throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")
+        }
+        // 413 = "demasiado grande": la API acepta fotos de hasta 1 MB.
+        if (respuesta.status === 413) {
+            throw new Error("La foto pesa más de 1 MB. Elige una más liviana.")
+        }
+        if (!respuesta.ok) {
+            throw new Error(await leerMensajeError(respuesta))
+        }
     }
 
     async function guardar(evento: React.FormEvent<HTMLFormElement>) {
@@ -126,54 +120,57 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
             tipoConservacion: formulario.tipoConservacion,
         }
 
-        // Nuevo = POST a /productos. Editar = PATCH a /productos/{id}.
-        let url = URL_PRODUCTOS
-        let metodo = "POST"
-        if (producto !== null) {
-            url = URL_PRODUCTOS + "/" + producto.id
-            metodo = "PATCH"
-        }
-
         try {
-            const respuesta = await fetchConLimite(url, {
-                method: metodo,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                },
-                body: JSON.stringify(datos),
-            })
-            if (respuesta.status === 401) {
-                throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")
-            }
-            if (!respuesta.ok) {
-                throw new Error(await leerMensajeError(respuesta))
-            }
-            // La API devuelve el producto guardado (con su id y el precio con descuento ya calculado).
-            const guardado: ProductoApi = await respuesta.json()
-
-            // 3) Stock y foto. Si fallan, el producto YA quedó guardado: no lo perdemos, solo avisamos.
+            let guardado: ProductoApi
             let aviso = ""
-            try {
-                await guardarStock(guardado.id, Number(formulario.stock), token)
-            } catch (errorStock) {
-                console.error("Error al guardar el stock:", errorStock)
-                aviso = aviso + " Pero el stock no se pudo guardar."
-            }
-            if (foto) {
+            if (producto === null) {
+                // NUEVO: datos, stock y foto en una sola petición. FormData solo lleva textos,
+                // por eso los números van con String() (la API los vuelve a convertir en números).
+                const respuesta = await crearConFotos(URL_PRODUCTOS, {
+                    nombre: datos.nombre,
+                    descripcion: datos.descripcion,
+                    ingredientes: datos.ingredientes,
+                    proveedorId: String(datos.proveedorId),
+                    categoriaId: String(datos.categoriaId),
+                    precio: String(datos.precio),
+                    descuento: String(datos.descuento),
+                    tipoConservacion: datos.tipoConservacion,
+                    stock: formulario.stock.trim(),
+                    stockMinimo: "0",      // el Figma no pide "stock mínimo"
+                }, foto, token)
+                await revisarRespuesta(respuesta)
+                guardado = await respuesta.json()
+            } else {
+                // EDITAR: los datos con JSON (PATCH)...
+                const respuesta = await fetchConLimite(URL_PRODUCTOS + "/" + producto.id, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token,
+                    },
+                    body: JSON.stringify(datos),
+                })
+                await revisarRespuesta(respuesta)
+                guardado = await respuesta.json()
+
+                // ...y después el stock y la foto. Si fallan, el producto YA quedó guardado: solo avisamos.
                 try {
-                    if (producto === null) {
-                        const imagen = await subirImagen(URL_PRODUCTOS, guardado.id, foto, token)
-                        guardado.imagenes = [imagen]
-                    } else {
-                        // Al editar: sube la nueva y borra las anteriores (ver api.ts).
+                    await guardarStock(guardado.id, Number(formulario.stock), token)
+                    guardado.stock = Number(formulario.stock)
+                } catch (errorStock) {
+                    console.error("Error al guardar el stock:", errorStock)
+                    aviso = aviso + " Pero el stock no se pudo guardar."
+                }
+                if (foto) {
+                    try {
+                        // Sube la nueva y borra las anteriores (ver api.ts).
                         const resultado = await reemplazarImagen(URL_PRODUCTOS, producto, foto, token)
                         guardado.imagenes = [resultado.nueva]
                         aviso = aviso + resultado.aviso
+                    } catch (errorDeFoto) {
+                        console.error("Error al subir la foto:", errorDeFoto)
+                        aviso = aviso + " Pero la foto no se pudo subir."
                     }
-                } catch (errorDeFoto) {
-                    console.error("Error al subir la foto:", errorDeFoto)
-                    aviso = aviso + " Pero la foto no se pudo subir."
                 }
             }
 
