@@ -1,8 +1,8 @@
 // RESUMEN: página "Mi cuenta → Favoritos" (/cuenta/favoritos), según el Figma "C7. Mi cuenta: Favoritos".
 // Muestra los productos que el usuario marcó con ♡: foto, nombre, productor, precio,
 // "Agregar al carrito" y el ♡ para quitarlo de la lista.
-// Los favoritos son una lista de ids que se guarda en el navegador (la API todavía no los tiene
-// por usuario). Con esos ids buscamos los datos de cada producto en la API.
+// Los favoritos son una lista de ids que App pide a la API (GET /usuarios/me/favoritos).
+// Con esos ids buscamos los datos de cada producto en la API.
 // Mientras carga muestra un esqueleto (Figma "C7.0 cargando"). Sin sesión muestra el ingreso.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
@@ -28,13 +28,15 @@ const FILAS_ESQUELETO = 3
 type CuentaFavoritosProps = {
     usuario: Usuario | null                    // null = nadie ha iniciado sesión
     favoritos: number[]                        // ids de los productos favoritos. Ej: [3, 8]
+    cargandoFavoritos: boolean                 // true = App todavía espera la lista de la API
+    errorFavoritos: boolean                    // true = la API no entregó la lista (ej: la sesión expiró)
     onFavorito: MarcarFavorito                 // viene de App: al apretar el ♡ lo quita de la lista
     onAgregarAlCarrito: AgregarAlCarrito       // viene de App: agrega y muestra el aviso
     onCuentaCreada: (usuario: Usuario) => void // guarda el usuario en App al ingresar
     onCerrarSesion: () => void
 }
 
-function CuentaFavoritos({ usuario, favoritos, onFavorito, onAgregarAlCarrito, onCuentaCreada, onCerrarSesion }: CuentaFavoritosProps) {
+function CuentaFavoritos({ usuario, favoritos, cargandoFavoritos, errorFavoritos, onFavorito, onAgregarAlCarrito, onCuentaCreada, onCerrarSesion }: CuentaFavoritosProps) {
     // Todos los productos y productores de la API (después filtramos los favoritos).
     const [productos, setProductos] = useState<ProductoApi[]>([])
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
@@ -95,6 +97,9 @@ function CuentaFavoritos({ usuario, favoritos, onFavorito, onAgregarAlCarrito, o
         return proveedor ? proveedor.nombre : ""
     }
 
+    // Se ve el esqueleto mientras llegan los productos O la lista de favoritos.
+    const mostrarCargando = cargando || cargandoFavoritos
+
     // Arma la lista de números [0, 1, 2] para dibujar las filas del esqueleto con map.
     const filasEsqueleto: number[] = []
     for (let numero = 0; numero < FILAS_ESQUELETO; numero++) {
@@ -114,7 +119,7 @@ function CuentaFavoritos({ usuario, favoritos, onFavorito, onAgregarAlCarrito, o
             </div>
 
             {/* 1) Cargando: filas grises (Figma "C7.0") */}
-            {cargando && (
+            {mostrarCargando && (
               <div className="lista-favoritos" aria-busy="true" aria-label="Cargando favoritos">
                 {filasEsqueleto.map((numero) => (
                   <div key={numero} className="fila-favorito">
@@ -129,13 +134,16 @@ function CuentaFavoritos({ usuario, favoritos, onFavorito, onAgregarAlCarrito, o
               </div>
             )}
 
-            {/* 2) La API no respondió */}
-            {!cargando && error && (
+            {/* 2) La API no respondió: no llegaron los productos, o no llegó la lista de favoritos */}
+            {!mostrarCargando && error && (
               <p className="texto-muted">No pudimos cargar tus favoritos. Intenta de nuevo en un rato.</p>
+            )}
+            {!mostrarCargando && !error && errorFavoritos && (
+              <p className="texto-muted">No pudimos cargar tus favoritos. Si tu sesión expiró, cierra sesión y vuelve a ingresar.</p>
             )}
 
             {/* 3) No tiene favoritos (el Figma no tiene esta pantalla: usamos un mensaje simple) */}
-            {!cargando && !error && productosFavoritos.length === 0 && (
+            {!mostrarCargando && !error && !errorFavoritos && productosFavoritos.length === 0 && (
               <div className="tarjeta-base sin-favoritos">
                 <h2>Aún no tienes favoritos</h2>
                 <p className="texto-muted">Toca el ♡ de un producto para guardarlo aquí.</p>
@@ -144,7 +152,7 @@ function CuentaFavoritos({ usuario, favoritos, onFavorito, onAgregarAlCarrito, o
             )}
 
             {/* 4) La lista de favoritos */}
-            {!cargando && !error && productosFavoritos.length > 0 && (
+            {!mostrarCargando && !error && !errorFavoritos && productosFavoritos.length > 0 && (
               <ul className="lista-favoritos">
                 {productosFavoritos.map((producto) => {
                     const foto = fotoPrincipal(producto)
