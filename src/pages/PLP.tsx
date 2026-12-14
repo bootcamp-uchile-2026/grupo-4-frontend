@@ -3,6 +3,7 @@
 // conservación y disponibilidad), ordenados y de a 9 por página. Mientras carga, muestra tarjetas "esqueleto".
 // La disponibilidad viene con cada producto (campo "disponible"), así que no hay que pedir el stock aparte.
 // Todo lo elegido (filtros, orden y página) se guarda en la URL.
+// Si la API no responde, muestra el error E2 del Figma ("Algo salió mal") en vez del catálogo.
 
 // useState: para recordar datos (productos, proveedores, si está cargando, si hubo error).
 // useEffect: para llamar a la API apenas se abre la página.
@@ -16,6 +17,7 @@ import { Paginacion } from "../components/catalogo/paginacion"
 import { EsqueletoTarjetaProducto } from "../components/esqueleto/esqueleto"
 import "../components/estilosPLP/estilosPLP.css"
 import { Footer } from "../components/footer/footer"
+import { ErrorConexion } from "../components/aviso_error/aviso_error"
 import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
@@ -226,6 +228,18 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA
     const productosVisibles = productosOrdenados.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
 
+    // Si la API no respondió bien: en vez de la página, el Figma E2 "Algo salió mal".
+    if (error) {
+        return (
+            <>
+            <main className="contenedor">
+              <ErrorConexion></ErrorConexion>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
     // Mostramos esqueletos mientras llegan los productos.
     const esperando = cargando
 
@@ -257,10 +271,8 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
           onCambiarOrden={cambiarOrden}
         ></CabeceraCatalogo>
 
-        {/* Si hubo error, mostramos el mensaje */}
-        {error && <p className="texto-muted">{error}</p>}
-        {/* Si ya cargó, no hubo error y ningún producto pasa los filtros, avisamos */}
-        {!esperando && !error && productosOrdenados.length === 0 && (
+        {/* Si ya cargó y ningún producto pasa los filtros, avisamos */}
+        {!esperando && productosOrdenados.length === 0 && (
           <p className="texto-muted">No hay productos con esos filtros.</p>
         )}
 
@@ -285,8 +297,8 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
 
         {/* La paginación se muestra siempre que haya productos, aunque sea 1 sola página
             (como en el Figma "3. Productos: quesos": "Página 1 de 1" con los dos botones desactivados).
-            No la mostramos mientras carga, si hubo error o si ningún producto pasa los filtros. */}
-        {!esperando && !error && productosOrdenados.length > 0 && (
+            No la mostramos mientras carga ni si ningún producto pasa los filtros. */}
+        {!esperando && productosOrdenados.length > 0 && (
           <Paginacion pagina={pagina} totalPaginas={totalPaginas} onCambiarPagina={cambiarPagina}></Paginacion>
         )}
       </div>

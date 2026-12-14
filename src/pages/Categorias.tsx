@@ -2,11 +2,13 @@
 // useEffect: para llamar a la API apenas se abre la página.
 import { useEffect, useState } from "react"
 import { Footer } from "../components/footer/footer"
+import { ErrorConexion } from "../components/aviso_error/aviso_error"
 import { URL_CATEGORIAS } from "../datos/api"
 import type { CategoriaApi } from "../datos/api"
 import "../components/Header/header.css"
 
 // RESUMEN: página pública /categorias: muestra la lista de categorías de la API.
+// Si la API no responde, muestra el error E2 del Figma ("Algo salió mal").
 // Crear, editar y eliminar categorías se hace en el panel (/admin/categorias), porque necesita token de ADMIN.
 function PaginaCategorias() {
     // Categorías que llegan de la API. Empieza vacía: todavía no llegan.
@@ -38,15 +40,26 @@ function PaginaCategorias() {
         cargarCategorias()                                // la llamamos
     }, [])
 
+    // Si la API no respondió bien: en vez de la página, el Figma E2 "Algo salió mal".
+    if (error) {
+        return (
+            <>
+            <main className="contenedor">
+              <ErrorConexion></ErrorConexion>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
     return (
         <>
         <main className="contenedor">
             <h1>Categorías</h1>
 
             {cargando && <p className="texto-muted">Cargando categorías...</p>}
-            {error && <p className="texto-muted">{error}</p>}
-            {/* Si ya cargó, no hubo error y la lista está vacía, avisamos */}
-            {!cargando && !error && categorias.length === 0 && (
+            {/* Si ya cargó y la lista está vacía, avisamos */}
+            {!cargando && categorias.length === 0 && (
                 <p className="texto-muted">Todavía no hay categorías.</p>
             )}
 

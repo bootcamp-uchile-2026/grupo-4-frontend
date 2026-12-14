@@ -2,18 +2,20 @@
 // Pide a la API el producto, los productores, su categoría y la lista de productos.
 // Bajo el nombre van las estrellas y "N reseñas" (campos valoracion y cantidadResenas del producto).
 // Muestra la miga de pan, la galería con la información y compra, y "También te puede gustar".
-// Mientras carga muestra un "esqueleto" (Figma "4.0 cargando"). El ♡ sin sesión abre el modal
+// Mientras carga muestra un "esqueleto" (Figma "4.0 cargando"). Si el producto no existe muestra
+// el error E1 del Figma, y si la API no responde, el error E2 ("Algo salió mal"). El ♡ sin sesión abre el modal
 // "Inicia sesión para guardar tus favoritos" (Figma "4.1"), que vive en App.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
 // useParams lee las partes variables de la dirección. Ej: en "/producto/3" nos da { id: "3" }.
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Breadscrumbs } from "../components/breadscrumbs/breadcrumbs";
 import { Footer } from "../components/footer/footer";
 import { GaleriaImagenes } from "../components/galeria imagenes/galeria_imagenes";
 import { TarjetaProductoApi } from "../components/catalogo/catalogo"
 import { EsqueletoFichaProducto } from "../components/esqueleto/esqueleto"
+import { ErrorNoEncontrada, ErrorConexion } from "../components/aviso_error/aviso_error"
 import "../components/estilos PDP/estilosPDP.css"
 import "../components/catalogo/tarjeta_producto.css"
 import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
@@ -47,8 +49,10 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     // (Así, al pasar a otro producto desde "También te puede gustar", vuelve a salir el esqueleto.)
     const [idCargado, setIdCargado] = useState("")
     const cargando = idCargado !== id
-    // true si la API responde que el producto no existe (404) o si algo falla.
+    // true si la API responde que el producto no existe (404, o 400 si el id no es un número).
     const [noEncontrado, setNoEncontrado] = useState(false)
+    // true si la API no responde o responde con otro error (ej: 500, sin internet).
+    const [errorConexion, setErrorConexion] = useState(false)
 
     // Pedimos los datos al abrir la página. [id] al final: si cambia el id
     // (ej: apretamos otro producto en "También te puede gustar"), lo volvemos a pedir.
@@ -58,10 +62,16 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
 
         async function cargarProducto() {
             try {
-                // 1) El producto. Si no existe, la API responde 404.
+                // 1) El producto. Si no existe, la API responde 404 (o 400 si el id no es un número).
                 const respuesta = await fetch(URL_PRODUCTOS + "/" + id)
+                if (respuesta.status === 404 || respuesta.status === 400) {
+                    setNoEncontrado(true)
+                    setErrorConexion(false)
+                    setIdCargado(id || "")
+                    return
+                }
                 if (!respuesta.ok) {
-                    throw new Error("Producto no encontrado")
+                    throw new Error("La solicitud no fue exitosa")
                 }
                 const datos: ProductoApi = await respuesta.json()
 
@@ -96,9 +106,12 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
                 setNombreCategoria(categoria)
                 setRelacionados(otrosProductos)
                 setNoEncontrado(false)
+                setErrorConexion(false)
             } catch (error) {
+                // Llegamos aquí si no hubo respuesta (sin internet) o si la API respondió con error.
                 console.error("Error:", error)
-                setNoEncontrado(true)
+                setNoEncontrado(false)
+                setErrorConexion(true)
             }
             // Haya salido bien o mal, este id ya terminó de cargar. "|| ''": por si id viniera vacío.
             setIdCargado(id || "")
@@ -127,14 +140,24 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         )
     }
 
-    // Si alguien escribe un id que no existe (ej: /producto/99), mostramos un aviso.
+    // Si la API no respondió bien: Figma E2 "Algo salió mal".
+    if (errorConexion) {
+        return (
+            <>
+            <main className="contenedor">
+              <ErrorConexion></ErrorConexion>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
+    // Si alguien escribe un id que no existe (ej: /producto/99): Figma E1 "No encontramos esta página".
     if (noEncontrado || !producto) {
         return (
             <>
             <main className="contenedor">
-              <h1>Producto no encontrado</h1>
-              <p>El producto que buscas no existe o ya no está disponible.</p>
-              <Link to="/catalogo" className="boton boton-primario">Ver todos los productos</Link>
+              <ErrorNoEncontrada></ErrorNoEncontrada>
             </main>
             <Footer></Footer>
             </>
