@@ -1,5 +1,5 @@
 /* RESUMEN: estilos de la previsualización del carrito (Figma "Previsualización carrito").
-   En computador es un panel bajo el 🛒 del header; en celular, una hoja que sale desde abajo. */
+   Es un panel bajo el 🛒 del header. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* El <dialog> mismo: lo ubicamos arriba a la derecha, bajo el ícono del carrito */
 .previsualizacion-carrito {
@@ -205,15 +205,3 @@ body:has(.previsualizacion-carrito[open]) {
   color: var(--color-texto-secundario);
 }
 
-/* En celular: hoja que sale desde abajo, de lado a lado (Figma: "Mobile: hoja inferior") */
-@media (max-width: 600px) {
-  .previsualizacion-carrito {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    max-width: 100%;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
-  }
-}

@@ -74,7 +74,8 @@ function CheckoutPago({ productos, borrador, onCambiarBorrador, onCompraFinaliza
             total: total,
             nombre: borrador.nombre.trim(),
             email: borrador.email.trim(),
-            direccion: direccionCompleta(borrador),
+            direccion: direccionCompleta(borrador),   // ej: "Av. El Bosque 123, Ñuñoa"
+            region: borrador.region,
             fecha: fechaDeHoy(),
             despacho: despachoElegido.id,
             metodoPago: metodoPago,

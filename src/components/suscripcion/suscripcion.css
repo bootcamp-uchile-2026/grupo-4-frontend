@@ -692,7 +692,7 @@
 
 .entrega-fila-campos .campo {
   flex: 1;
-  min-width: 0;   /* deja que el menú se achique en pantallas chicas */
+  min-width: 0;   /* deja que el menú se achique si no cabe */
   min-height: 48px;
 }
 

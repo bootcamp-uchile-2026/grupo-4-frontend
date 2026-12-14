@@ -148,14 +148,26 @@ function validarDireccion(borrador: BorradorCheckout): ErroresDireccion {
     return errores
 }
 
-// La dirección en una sola línea, para guardarla en el pedido.
-// Ej: "Avenida Irarrázaval 1234, depto 206, Ñuñoa, Región Metropolitana"
+// La dirección en una sola línea (sin la región, que el pedido guarda aparte).
+// Ej: "Avenida Irarrázaval 1234, depto 206, Ñuñoa"
 function direccionCompleta(borrador: BorradorCheckout) {
     let texto = borrador.calle.trim() + " " + borrador.numero.trim()
     if (borrador.depto.trim() !== "") {
         texto = texto + ", " + borrador.depto.trim()
     }
-    return texto + ", " + borrador.comuna + ", " + borrador.region
+    return texto + ", " + borrador.comuna
+}
+
+// En cuántos días llega un despacho, en palabras. Ej: "3 a 5 días" o "llega mañana".
+// La usan la Confirmación de la compra y el Detalle del pedido (Mi cuenta).
+function textoDiasDespacho(despacho: Despacho) {
+    if (despacho.desde === despacho.hasta && despacho.desde === 1) {
+        return "llega mañana"
+    }
+    if (despacho.desde === despacho.hasta) {
+        return despacho.desde + " días"
+    }
+    return despacho.desde + " a " + despacho.hasta + " días"
 }
 
 // Los borradores guardados ANTES de agregar el paso Entrega no traen región, comuna, etc.
@@ -166,5 +178,5 @@ function completarBorrador(borrador: BorradorCheckout): BorradorCheckout {
 }
 
 export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono }
-export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, completarBorrador }
+export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, textoDiasDespacho, completarBorrador }
 export type { BorradorCheckout, ErroresDatosContacto, Despacho, ErroresDireccion }

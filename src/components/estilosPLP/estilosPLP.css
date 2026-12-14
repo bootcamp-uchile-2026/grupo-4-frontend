@@ -1,6 +1,7 @@
 /* RESUMEN: estilos del catálogo (/catalogo) según el Figma "2. Productos: todos":
    panel de filtros a la izquierda, barra "N productos" + "Ordenar" arriba y paginación abajo.
-   Los estilos de cada tarjeta de producto están en catalogo/tarjeta_producto.css. */
+   Los estilos de cada tarjeta de producto están en catalogo/tarjeta_producto.css.
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* LAYOUT: FILTROS (izquierda) + PRODUCTOS (derecha) */
 .contenedor-catalogo {
@@ -154,20 +155,3 @@
   opacity: 0.4;
 }
 
-/* RESPONSIVE */
-@media (max-width: 900px) {
-  .contenedor-catalogo {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-  }
-}
-
-@media (max-width: 600px) {
-  .selector-orden .campo-select {
-    width: 100%;
-  }
-
-  .cabecera-catalogo {
-    flex-wrap: wrap;
-  }
-}

@@ -1,3 +1,6 @@
+/* RESUMEN: el design system del proyecto: tokens (colores, espacios, tipografía), estilos base,
+   botones, header y footer compartidos por todas las páginas. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
+
 /* =========================================================
    LA SOBREMESA — DESIGN SYSTEM
    Tokens + base + componentes compartidos por todo el proyecto.
@@ -549,39 +552,5 @@
     color: var(--color-texto-sobre-marca);
   }
   
-  @media (max-width: 900px) {
-    .columnas-footer {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
   
-  @media (max-width: 600px) {
-    :root {
-      --container-gutter: var(--space-4);
-    }
-  
-    h1 {
-      font-size: var(--font-size-2xl);
-    }
-  
-    .encabezado-interior {
-      flex-wrap: wrap;
-      gap: var(--space-2) var(--space-4);
-      padding-block: var(--space-3);
-    }
-  
-    .menu-navegacion {
-      order: 3;
-      width: 100%;
-      gap: var(--space-4);
-    }
-  
-    .iconos-usuario {
-      margin-left: auto;
-    }
-  
-    .columnas-footer {
-      grid-template-columns: 1fr;
-    }
-  }
   

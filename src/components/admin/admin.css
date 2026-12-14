@@ -47,7 +47,7 @@
     gap: var(--space-4);
 }
 
-/* Si la tabla no cabe (celular), se desliza hacia el lado en vez de romper la página */
+/* Si la tabla no cabe en la ventana, se desliza hacia el lado en vez de romper la página */
 .tabla-admin-deslizable {
     width: 100%;
     overflow-x: auto;

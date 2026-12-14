@@ -1,5 +1,5 @@
 /* RESUMEN: estilos del aviso "Agregado al carrito" (Figma "Aviso producto agregado").
-   En computador va arriba a la derecha, bajo el header; en celular, abajo y a lo ancho. */
+   Va arriba a la derecha, bajo el header. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 .aviso-carrito {
   position: fixed;          /* "fijo": queda en el mismo lugar de la pantalla aunque bajemos */
@@ -66,17 +66,3 @@
   cursor: pointer;
 }
 
-/* En celular: abajo, de lado a lado */
-@media (max-width: 600px) {
-  .aviso-carrito {
-    top: auto;
-    bottom: var(--space-4);
-    right: var(--space-4);
-    left: var(--space-4);
-  }
-
-  .aviso-carrito-texto {
-    flex-grow: 1;
-    min-width: 0;
-  }
-}

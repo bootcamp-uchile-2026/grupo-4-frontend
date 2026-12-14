@@ -1,9 +1,10 @@
 // RESUMEN: página "Mi cuenta → Detalle del pedido" (/cuenta/pedidos/:numero),
 // según el Figma "C3. Mi cuenta: Detalle del pedido".
 // Muestra la miga de pan, el número con su estado, la fecha y el total, los productos comprados,
-// la información de despacho, la dirección de entrega y el total.
+// la información de despacho, la dirección de entrega y "Método de pago y total".
 // Busca el pedido por su número entre los guardados en el navegador. Si no lo encuentra, lo avisa.
-// No muestra el método de pago: el checkout todavía no lo guarda.
+// Los pedidos hechos con el checkout nuevo (Flujo 7) traen el despacho (Estándar o Express), la región
+// y el método de pago. Los más viejos no: en ese caso se muestra lo que haya.
 // Sin sesión muestra el ingreso.
 
 // useParams lee las partes variables de la dirección. Ej: en "/cuenta/pedidos/48201" nos da { numero: "48201" }.
@@ -15,6 +16,7 @@ import { formatoPrecio } from "../components/carrito/formato_precio"   // convie
 import "../components/cuenta/cuenta.css"
 import "../components/estilos PDP/estilosPDP.css"   // la miga de pan (.miga-de-pan) es la misma de la ficha de producto
 import { conservacionDe } from "../datos/carrito"
+import { buscarDespacho, textoDiasDespacho } from "../datos/checkout"
 import type { Pedido } from "../datos/carrito"
 import type { Usuario } from "../datos/usuario"
 
@@ -80,6 +82,11 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
         if (conservacionDe(producto) !== "Ambiente") {
             tipoEnvio = "Refrigerado"
         }
+    }
+    // Si el pedido guardó el despacho, le agregamos sus días (como en el Figma). Ej: "Refrigerado (3 a 5 días)"
+    const despacho = buscarDespacho(pedido.despacho || "")
+    if (despacho) {
+        tipoEnvio = tipoEnvio + " (" + textoDiasDespacho(despacho) + ")"
     }
 
     return (
@@ -151,7 +158,8 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
               <div className="tarjeta-detalle-pedido">
                 <h2 className="antetitulo-detalle">DIRECCIÓN DE ENTREGA</h2>
                 <div className="direccion-detalle">
-                  <p>A nombre de {pedido.nombre}</p>
+                  {/* Con región (checkout nuevo): "Región Metropolitana · Chile". Sin región (pedidos viejos): a nombre de quién va. */}
+                  {pedido.region ? <p>{pedido.region} · Chile</p> : <p>A nombre de {pedido.nombre}</p>}
                   <strong>{pedido.direccion}</strong>
                 </div>
               </div>
@@ -159,7 +167,8 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
 
             {/* TOTAL */}
             <div className="tarjeta-detalle-pedido">
-              <h2 className="titulo-total-detalle">Total del pedido</h2>
+              {/* Los pedidos viejos no guardan cómo se pagó: para ellos el título es solo "Total del pedido" */}
+              <h2 className="titulo-total-detalle">{pedido.metodoPago ? "Método de pago y total" : "Total del pedido"}</h2>
               <div className="linea-total-detalle">
                 <span>Subtotal</span>
                 <span>{formatoPrecio(subtotal)}</span>
@@ -172,6 +181,8 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
                 <span>Total</span>
                 <strong>{formatoPrecio(pedido.total)}</strong>
               </div>
+              {/* Ej: "Visa terminada en 4242" */}
+              {pedido.metodoPago && <p className="metodo-pago-detalle">{pedido.metodoPago}</p>}
             </div>
           </section>
         </main>

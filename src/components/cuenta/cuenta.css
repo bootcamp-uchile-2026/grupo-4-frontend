@@ -1,6 +1,7 @@
 /* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
    tarjetas con números y pedidos recientes), Mis pedidos, Detalle del pedido, Mi suscripción,
-   Favoritos y Mis datos. */
+   Favoritos y Mis datos.
+   Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
    Tokens, base, botones, encabezado y pie vienen de
@@ -89,27 +90,6 @@
 .panel-contenido h1 {
   margin-bottom: var(--space-5);
   font-size: var(--font-size-2xl);
-}
-
-/* RESPONSIVE */
-@media (max-width: 900px) {
-  .contenedor-perfil {
-    grid-template-columns: 1fr;
-  }
-
-  .menu-lateral {
-    position: static;
-  }
-
-  .lista-menu-lateral {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  /* Las subsecciones del panel ocupan toda una fila, también en 2 columnas */
-  .subsecciones-panel {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* =========================================================
@@ -374,18 +354,6 @@
   font-size: var(--font-size-lg);
 }
 
-/* En pantallas chicas el botón baja a su propia línea, bajo los textos */
-@media (max-width: 600px) {
-  .fila-favorito {
-    flex-wrap: wrap;
-  }
-
-  .fila-favorito .boton {
-    order: 1;            /* lo mandamos al final de la fila */
-    width: 100%;
-  }
-}
-
 /* =========================================================
    MIS DATOS (/cuenta/mis-datos) — Figma "C6. Mi cuenta: Mis datos"
    ========================================================= */
@@ -498,14 +466,6 @@
   display: grid;
   justify-items: start;
   gap: var(--space-4);
-}
-
-/* En pantallas chicas, todo en una sola columna */
-@media (max-width: 600px) {
-  .grilla-datos-personales,
-  .grilla-formulario-mis-datos {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* =========================================================
@@ -718,31 +678,6 @@
   color: var(--color-texto-secundario);
 }
 
-/* En pantallas chicas: la caja verde y las tarjetas en una columna,
-   y cada pedido se reparte en dos líneas */
-@media (max-width: 600px) {
-  .caja-proxima {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .grilla-accesos {
-    grid-template-columns: 1fr;
-  }
-
-  .tarjeta-pedido {
-    flex-wrap: wrap;
-  }
-
-  .textos-pedido {
-    flex-basis: 100%;      /* los textos ocupan toda la primera línea */
-  }
-
-  .total-pedido {
-    margin-left: auto;     /* el total se va a la derecha */
-  }
-}
-
 /* =========================================================
    MIS PEDIDOS (/cuenta/pedidos) — Figma "C2. Mi cuenta: Mis pedidos"
    DETALLE DEL PEDIDO (/cuenta/pedidos/:numero) — Figma "C3"
@@ -907,6 +842,7 @@
 .fila-detalle dt {
   font-size: var(--font-size-xs);
   color: var(--color-texto-terciario);
+  white-space: nowrap;                            /* "Tipo de envío" no se corta en dos líneas */
 }
 
 .fila-detalle dd {
@@ -962,9 +898,9 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* En pantallas chicas: despacho y dirección uno debajo del otro */
-@media (max-width: 600px) {
-  .columnas-detalle-pedido {
-    grid-template-columns: 1fr;
-  }
+/* Cómo se pagó, debajo del total. Ej: "Visa terminada en 4242" */
+.metodo-pago-detalle {
+  font-size: var(--font-size-xs);                 /* Body/s: 12px */
+  color: var(--color-texto-secundario);
 }
+

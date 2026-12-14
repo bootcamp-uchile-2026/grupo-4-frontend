@@ -35,6 +35,7 @@ type Pedido = {
     // (ej: "Visa terminada en 4242"). Opcionales: los pedidos más viejos no los tienen.
     despacho?: string
     metodoPago?: string
+    region?: string     // ej: "Región Metropolitana" (la dirección de arriba no la incluye)
 }
 
 // Forma de la función "agregar al carrito" que App pasa a las páginas.
