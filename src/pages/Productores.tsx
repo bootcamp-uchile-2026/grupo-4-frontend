@@ -1,5 +1,5 @@
 // RESUMEN: página /productores: pide los productores a la API y muestra una tarjeta por cada uno
-// (cada tarjeta lleva al perfil del productor).
+// (cada tarjeta lleva al perfil del productor). Si la API no responde, muestra el error E2 del Figma.
 
 // useState permite que la página recuerde datos (la lista de la API, si está cargando, si hubo error).
 // useEffect permite llamar a la API apenas se abre la página.
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
 import { TarjetaProductorResumen } from "../components/productores/tarjeta_productor_resumen" // tarjeta de cada productor
 import { Footer } from "../components/footer/footer"                                      // pie de página
+import { ErrorConexion } from "../components/aviso_error/aviso_error"
 import { URL_PROVEEDORES } from "../datos/api"          // dirección de la API de proveedores
 import type { ProveedorApi } from "../datos/api"        // forma de cada proveedor de la API
 import "../components/Header/header.css"
@@ -46,6 +47,18 @@ function PaginaProductores() {
         cargarProveedores()                               // la llamamos
     }, [])
 
+    // Si la API no respondió bien: en vez de la página, el Figma E2 "Algo salió mal".
+    if (error) {
+        return (
+            <>
+            <main className="contenedor">
+              <ErrorConexion></ErrorConexion>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
     return(
         <>
 
@@ -58,9 +71,6 @@ function PaginaProductores() {
 
           {/* Mientras esperamos a la API mostramos un aviso */}
           {cargando && <p className="texto-muted">Cargando productores...</p>}
-
-          {/* Si hubo error, mostramos el mensaje */}
-          {error && <p className="texto-muted">{error}</p>}
 
           <div className="grilla-productores">
             {/* Una tarjeta por productor. conDescripcion={true}: aquí sí mostramos su descripción.

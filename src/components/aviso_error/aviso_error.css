@@ -1,0 +1,62 @@
+/* RESUMEN: estilos de las pantallas de error del Figma (components/aviso_error/aviso_error.tsx):
+   E1 "No encontramos esta página" y E2 "Algo salió mal". Medidas sacadas del Figma. */
+
+/* Todo centrado en columna, 24px entre cada parte y 48px arriba y abajo */
+.aviso-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding-block: var(--space-7);
+  text-align: center;
+}
+
+/* Círculo de 96px con el ícono de 40px al centro */
+.icono-aviso-error {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-fondo-resaltes);   /* background/resaltes (verde claro) */
+}
+
+/* En el error de conexión el círculo es rojo claro (feedback/error/subtle) */
+.icono-aviso-error-conexion {
+  background-color: #fbeaea;
+}
+
+/* Heading/l: 32px semibold */
+.titulo-aviso-error {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
+}
+
+/* Body/l: 16px, 520px de ancho como en el Figma */
+.texto-aviso-error {
+  max-width: 520px;
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 24px;
+  color: var(--color-texto-secundario);
+}
+
+/* Los dos botones uno al lado del otro, separados 16px */
+.acciones-aviso-error {
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* Botón M del Figma: 44px de alto, 20px a los lados, esquinas de 12px, texto 16px semibold */
+.boton-aviso-error {
+  --boton-alto: 44px;
+  --boton-padding-x: 20px;
+  --boton-font-size: var(--font-size-md);
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.16px;
+}

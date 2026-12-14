@@ -1,6 +1,7 @@
 // RESUMEN: perfil de un productor (/productores/:id).
 // Pide a la API el productor y sus productos, y muestra su origen y ubicación, sus datos de contacto y sus productos
 // (con las mismas tarjetas del catálogo, cada una con sus íconos ♡ favorito y 🛒 carrito).
+// Si el productor no existe muestra el error E1 del Figma, y si la API no responde, el error E2.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
@@ -10,6 +11,7 @@ import { Link, useParams } from "react-router"
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
 import { TarjetaProductoApi } from "../components/catalogo/catalogo"   // la misma tarjeta del catálogo
 import { Footer } from "../components/footer/footer"                  // pie de página
+import { ErrorNoEncontrada, ErrorConexion } from "../components/aviso_error/aviso_error"  // pantallas de error del Figma
 import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal, ubicacionProductor } from "../datos/api"
 import type { ProductoApi, ProveedorApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
@@ -33,17 +35,25 @@ function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito 
     const [productos, setProductos] = useState<ProductoApi[]>([])
     // true mientras esperamos a la API.
     const [cargando, setCargando] = useState(true)
-    // true si la API responde que el productor no existe (404) o si algo falla.
+    // true si la API responde que el productor no existe (404, o 400 si el id no es un número).
     const [noEncontrado, setNoEncontrado] = useState(false)
+    // true si la API no responde o responde con otro error (ej: 500, sin internet).
+    const [errorConexion, setErrorConexion] = useState(false)
 
     // Pedimos los datos al abrir la página. [id]: si cambia el id, los volvemos a pedir.
     useEffect(() => {
         async function cargarProductor() {
             try {
-                // 1) El productor. Si no existe, la API responde 404.
+                // 1) El productor. Si no existe, la API responde 404 (o 400 si el id no es un número).
                 const respuestaProductor = await fetch(URL_PROVEEDORES + "/" + id)
+                if (respuestaProductor.status === 404 || respuestaProductor.status === 400) {
+                    setNoEncontrado(true)
+                    setErrorConexion(false)
+                    setCargando(false)
+                    return
+                }
                 if (!respuestaProductor.ok) {
-                    throw new Error("Productor no encontrado")
+                    throw new Error("La solicitud no fue exitosa")
                 }
                 const datosProductor = await respuestaProductor.json()
 
@@ -57,9 +67,12 @@ function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito 
                 setProductor(datosProductor)
                 setProductos(datosProductos)
                 setNoEncontrado(false)
+                setErrorConexion(false)
             } catch (error) {
+                // Llegamos aquí si no hubo respuesta (sin internet) o si la API respondió con error.
                 console.error("Error:", error)
-                setNoEncontrado(true)
+                setNoEncontrado(false)
+                setErrorConexion(true)
             }
             setCargando(false)
         }
@@ -75,13 +88,24 @@ function PaginaProductor({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito 
         )
     }
 
-    // Si el id no existe (ej: /productores/99), mostramos un aviso.
+    // Si la API no respondió bien: Figma E2 "Algo salió mal".
+    if (errorConexion) {
+        return (
+            <>
+            <main className="contenedor">
+              <ErrorConexion></ErrorConexion>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
+    // Si el id no existe (ej: /productores/99): Figma E1 "No encontramos esta página".
     if (noEncontrado || !productor) {
         return (
             <>
             <main className="contenedor">
-              <h1>Productor no encontrado</h1>
-              <Link to="/productores" className="boton boton-primario">Ver todos los productores</Link>
+              <ErrorNoEncontrada></ErrorNoEncontrada>
             </main>
             <Footer></Footer>
             </>
