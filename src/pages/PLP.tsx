@@ -1,7 +1,9 @@
 // RESUMEN: catálogo (/catalogo) según el Figma "2. Productos: todos" y "3. Productos: quesos" (filtrado).
-// Pide productos, productores y categorías a la API y los muestra filtrados (categoría, productor,
-// conservación y disponibilidad), ordenados y de a 9 por página. Mientras carga, muestra tarjetas "esqueleto".
-// La disponibilidad viene con cada producto (campo "disponible"), así que no hay que pedir el stock aparte.
+// Pide productores y categorías a la API (para los filtros) y los productos DE A UNA PÁGINA:
+// la API filtra (categoría, productor, conservación y disponibilidad), ordena y devuelve solo 9
+// (GET /productos?pagina=2&limite=9&orden=precio_asc...). Mientras carga, muestra tarjetas "esqueleto".
+// Excepción: la API acepta UNA sola categoría. Si marcan 2 o más, pedimos todos los productos con los
+// otros filtros y separamos las categorías y la página aquí en el navegador (como se hacía antes).
 // Todo lo elegido (filtros, orden y página) se guarda en la URL.
 // Si la API no responde, muestra el error E2 del Figma ("Algo salió mal") en vez del catálogo.
 
@@ -19,7 +21,7 @@ import "../components/estilosPLP/estilosPLP.css"
 import { Footer } from "../components/footer/footer"
 import { ErrorConexion } from "../components/aviso_error/aviso_error"
 import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
-import type { ProductoApi, ProveedorApi, CategoriaApi } from "../datos/api"
+import type { ProductoApi, ProductosPaginadosApi, ProveedorApi, CategoriaApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
 import type { MarcarFavorito } from "../datos/favoritos"
 
@@ -28,6 +30,55 @@ const PRODUCTOS_POR_PAGINA = 9
 
 // Las 9 tarjetas "esqueleto" que se ven mientras carga. Solo necesitamos algo que recorrer con map.
 const esqueletos = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+// Tipos de conservación que acepta la API (sacados de Swagger). Antes los sacábamos de los productos,
+// pero ahora solo llegan los de una página y podrían faltar algunos.
+const CONSERVACIONES = ["Ambiente", "Refrigerado", "Congelado"]
+
+// Traduce el orden de nuestra URL al nombre que usa la API (Swagger, parámetro "orden").
+// Ej: "precio-menor" → "precio_asc". Ojo: la API ordena por el precio CON descuento (el que se ve en la tarjeta).
+function ordenParaApi(orden: string) {
+    if (orden === "precio-menor") {
+        return "precio_asc"
+    }
+    if (orden === "precio-mayor") {
+        return "precio_desc"
+    }
+    if (orden === "nombre") {
+        return "nombre_asc"
+    }
+    return "valoracion"   // "mejor-evaluados" (el de por defecto)
+}
+
+// Arma la dirección para pedir los productos a la API con los filtros elegidos.
+// Ej: ".../productos?orden=valoracion&categoriaId=1&pagina=2&limite=9"
+function direccionProductos(categoriasElegidas: number[], productor: number, conservacion: string, disponibilidad: string, orden: string, pagina: number) {
+    const filtros = new URLSearchParams()
+    filtros.set("orden", ordenParaApi(orden))
+    // Igual que en la URL del catálogo: 0 y "" significan "todos", así que no se mandan.
+    if (productor !== 0) {
+        filtros.set("proveedorId", String(productor))
+    }
+    if (conservacion !== "") {
+        filtros.set("tipoConservacion", conservacion)
+    }
+    if (disponibilidad === "con-stock") {
+        filtros.set("disponible", "true")
+    }
+    if (disponibilidad === "sin-stock") {
+        filtros.set("disponible", "false")
+    }
+    // Con 0 o 1 categoría, la API hace todo: filtra y nos da solo la página pedida.
+    // Con 2 o más no mandamos ni categoría ni página: llega la lista completa y la separamos nosotros.
+    if (categoriasElegidas.length <= 1) {
+        if (categoriasElegidas.length === 1) {
+            filtros.set("categoriaId", String(categoriasElegidas[0]))
+        }
+        filtros.set("pagina", String(pagina))
+        filtros.set("limite", String(PRODUCTOS_POR_PAGINA))
+    }
+    return URL_PRODUCTOS + "?" + filtros.toString()
+}
 
 type PaginaCatalogoProps = {
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App; se la pasamos a cada tarjeta de producto
@@ -56,46 +107,46 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     // Si no hay página en la URL, estamos en la 1.
     const pagina = Number(parametros.get("pagina")) || 1
 
+    // ¿Marcaron 2 o más categorías? Entonces la API no puede filtrarlas (ver direccionProductos).
+    const variasCategorias = categoriasElegidas.length > 1
+    // La dirección para pedir los productos con todo lo elegido. Cambia cada vez que cambia un filtro, el orden o la página.
+    const direccion = direccionProductos(categoriasElegidas, productorElegido, conservacionElegida, disponibilidadElegida, orden, pagina)
+
     // Datos que llegan de la API. Empiezan vacíos porque todavía no llegan.
-    const [productos, setProductos] = useState<ProductoApi[]>([])
+    const [productos, setProductos] = useState<ProductoApi[]>([])     // los de la página (o todos, si hay varias categorías)
+    const [totalProductos, setTotalProductos] = useState(0)            // cuántos cumplen los filtros, en todas las páginas
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
     const [categorias, setCategorias] = useState<CategoriaApi[]>([])
-    // true mientras esperamos a la API. Empieza en true: apenas se abre la página ya pedimos los datos.
-    const [cargando, setCargando] = useState(true)
+    // De qué dirección son los productos que tenemos guardados ("" = todavía ninguna).
+    const [direccionCargada, setDireccionCargada] = useState("")
     // Mensaje de error si algo falla. "" = no hay error.
     const [error, setError] = useState("")
 
-    // useEffect = "haz esto DESPUÉS de dibujar la página".
+    // Si los productos guardados son de OTRA dirección (o aún no llega ninguna), todavía estamos cargando.
+    // Así, al cambiar un filtro o de página, se ven los esqueletos hasta que llegue la respuesta nueva.
+    const cargando = direccionCargada !== direccion
+
+    // 1) Productores y categorías (para los filtros y el nombre en cada tarjeta).
     // El [] del final significa: hazlo UNA sola vez, cuando la página se abre.
     useEffect(() => {
         // Para usar "await", la función debe estar marcada con "async".
         // useEffect no acepta "async" directo, por eso creamos la función adentro.
-        async function cargarCatalogo() {
+        async function cargarFiltros() {
             try {                                             // "try" = intenta hacer todo esto...
-                // 1) Pedimos los productos y esperamos la respuesta.
-                const respuestaProductos = await fetch(URL_PRODUCTOS)
-                // Si la respuesta no fue exitosa, lanzamos un error (saltamos directo al "catch").
-                if (!respuestaProductos.ok) {
-                    throw new Error("La solicitud no fue exitosa")
-                }
-                const datosProductos = await respuestaProductos.json()  // texto JSON → datos
-
-                // 2) Pedimos los proveedores (para el filtro y para el nombre en cada tarjeta).
                 const respuestaProveedores = await fetch(URL_PROVEEDORES)
+                // Si la respuesta no fue exitosa, lanzamos un error (saltamos directo al "catch").
                 if (!respuestaProveedores.ok) {
                     throw new Error("La solicitud no fue exitosa")
                 }
-                const datosProveedores = await respuestaProveedores.json()
+                const datosProveedores = await respuestaProveedores.json()  // texto JSON → datos
 
-                // 3) Pedimos las categorías (para el filtro).
                 const respuestaCategorias = await fetch(URL_CATEGORIAS)
                 if (!respuestaCategorias.ok) {
                     throw new Error("La solicitud no fue exitosa")
                 }
                 const datosCategorias = await respuestaCategorias.json()
 
-                // 4) Guardamos todo → React vuelve a dibujar la página.
-                setProductos(datosProductos)
+                // Guardamos todo → React vuelve a dibujar la página.
                 setProveedores(datosProveedores)
                 setCategorias(datosCategorias)
             } catch (error) {
@@ -103,11 +154,55 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
                 console.error("Error:", error)
                 setError("No pudimos cargar los productos. Intenta más tarde.")
             }
-            setCargando(false)                                // 5) haya salido bien o mal, ya terminó de cargar
         }
 
-        cargarCatalogo()                                      // la llamamos
+        cargarFiltros()                                       // la llamamos
     }, [])
+
+    // 2) Los productos. El [direccion] del final significa: hazlo al abrir la página
+    // y DE NUEVO cada vez que cambie la dirección (otro filtro, otro orden u otra página).
+    useEffect(() => {
+        // "vigente" pasa a false si la dirección cambia antes de que llegue la respuesta
+        // (ej: apretaron "Siguiente" dos veces seguidas). Así no mostramos una página vieja.
+        let vigente = true
+
+        async function cargarProductos() {
+            try {
+                const respuesta = await fetch(direccion)
+                if (!respuesta.ok) {
+                    throw new Error("La solicitud no fue exitosa")
+                }
+                const datos = await respuesta.json()
+                if (!vigente) {
+                    return                                    // ya pidieron otra cosa: ignoramos esta respuesta
+                }
+                // Si pedimos una página, la API responde { productos, total, ... }.
+                // Si no (varias categorías), responde la lista completa.
+                if (datos.productos) {
+                    const pagina: ProductosPaginadosApi = datos
+                    setProductos(pagina.productos)
+                    setTotalProductos(pagina.total)
+                } else {
+                    const todos: ProductoApi[] = datos
+                    setProductos(todos)
+                    setTotalProductos(todos.length)
+                }
+                setDireccionCargada(direccion)                // ya llegó: deja de mostrar esqueletos
+            } catch (error) {
+                if (vigente) {
+                    console.error("Error:", error)
+                    setError("No pudimos cargar los productos. Intenta más tarde.")
+                }
+            }
+        }
+
+        cargarProductos()
+
+        // Esto corre cuando la dirección cambia (o al salir de la página): la respuesta anterior ya no sirve.
+        return () => {
+            vigente = false
+        }
+    }, [direccion])
 
     // Escribe en la URL los filtros y el orden que le pasemos.
     // OJO: no escribe la página, así que cualquier cambio de filtro u orden vuelve a la página 1.
@@ -185,48 +280,20 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         return ""
     }
 
-    // Tipos de conservación que existen en los productos, sin repetir. Ej: ["Ambiente", "Refrigerado"]
-    const conservaciones: string[] = []
-    for (const producto of productos) {
-        if (!conservaciones.includes(producto.tipoConservacion)) {
-            conservaciones.push(producto.tipoConservacion)
-        }
+    // Qué productos se ven y cuántos hay en total (para el texto "11 productos" y las páginas).
+    let productosVisibles = productos
+    let cantidad = totalProductos
+    if (variasCategorias) {
+        // La API nos dio TODOS los que cumplen los otros filtros, ya ordenados.
+        // Dejamos solo los de las categorías marcadas...
+        const deLasCategorias = productos.filter((producto) => categoriasElegidas.includes(producto.categoriaId))
+        cantidad = deLasCategorias.length
+        // ...y tomamos los 9 de la página actual. Ej: página 2 → del producto 9 al 18 (slice no incluye el último).
+        const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA
+        productosVisibles = deLasCategorias.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
     }
-
-    // 1) FILTRAR: un producto pasa si cumple LOS CUATRO filtros (categoría, productor, conservación y disponibilidad).
-    // Si un filtro no tiene nada elegido, no hace nada (deja pasar todo).
-    const productosFiltrados = productos.filter((producto) => {
-        const pasaCategoria = categoriasElegidas.length === 0 || categoriasElegidas.includes(producto.categoriaId)
-        const pasaProductor = productorElegido === 0 || producto.proveedorId === productorElegido
-        const pasaConservacion = conservacionElegida === "" || producto.tipoConservacion === conservacionElegida
-        const pasaDisponibilidad = disponibilidadElegida === ""
-            || (disponibilidadElegida === "con-stock" && producto.disponible)
-            || (disponibilidadElegida === "sin-stock" && !producto.disponible)
-        return pasaCategoria && pasaProductor && pasaConservacion && pasaDisponibilidad
-    })
-
-    // 2) ORDENAR: "sort" cambia la lista original, por eso primero hacemos una copia con [...].
-    // sort recibe una función que compara dos productos (a y b):
-    //   número negativo → a va primero · número positivo → b va primero
-    const productosOrdenados = [...productosFiltrados]
-    if (orden === "mejor-evaluados") {
-        // Los de más estrellas primero.
-        productosOrdenados.sort((a, b) => b.valoracion - a.valoracion)
-    } else if (orden === "precio-menor") {
-        productosOrdenados.sort((a, b) => a.precio - b.precio)
-    } else if (orden === "precio-mayor") {
-        productosOrdenados.sort((a, b) => b.precio - a.precio)
-    } else if (orden === "nombre") {
-        // localeCompare compara textos en orden alfabético (respetando tildes y la ñ)
-        productosOrdenados.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
-    }
-
-    // 3) PAGINAR: de la lista ordenada tomamos solo los 9 de la página actual.
     // Math.ceil redondea hacia arriba: 11 productos / 9 = 1,2 → 2 páginas. Mínimo 1 página.
-    const totalPaginas = Math.max(1, Math.ceil(productosOrdenados.length / PRODUCTOS_POR_PAGINA))
-    // Ej: página 2 → desde el producto 9 hasta el 18 (slice no incluye el último).
-    const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA
-    const productosVisibles = productosOrdenados.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
+    const totalPaginas = Math.max(1, Math.ceil(cantidad / PRODUCTOS_POR_PAGINA))
 
     // Si la API no respondió bien: en vez de la página, el Figma E2 "Algo salió mal".
     if (error) {
@@ -257,7 +324,7 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         proveedores={proveedores}
         productorElegido={productorElegido}
         onCambiarProductor={cambiarProductor}
-        conservaciones={conservaciones}
+        conservaciones={CONSERVACIONES}
         conservacionElegida={conservacionElegida}
         onCambiarConservacion={cambiarConservacion}
         disponibilidadElegida={disponibilidadElegida}
@@ -266,13 +333,13 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
 
       <div>
         <CabeceraCatalogo
-          cantidad={esperando ? 0 : productosOrdenados.length}
+          cantidad={esperando ? 0 : cantidad}
           orden={orden}
           onCambiarOrden={cambiarOrden}
         ></CabeceraCatalogo>
 
         {/* Si ya cargó y ningún producto pasa los filtros, avisamos */}
-        {!esperando && productosOrdenados.length === 0 && (
+        {!esperando && cantidad === 0 && (
           <p className="texto-muted">No hay productos con esos filtros.</p>
         )}
 
@@ -298,7 +365,7 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         {/* La paginación se muestra siempre que haya productos, aunque sea 1 sola página
             (como en el Figma "3. Productos: quesos": "Página 1 de 1" con los dos botones desactivados).
             No la mostramos mientras carga ni si ningún producto pasa los filtros. */}
-        {!esperando && productosOrdenados.length > 0 && (
+        {!esperando && cantidad > 0 && (
           <Paginacion pagina={pagina} totalPaginas={totalPaginas} onCambiarPagina={cambiarPagina}></Paginacion>
         )}
       </div>

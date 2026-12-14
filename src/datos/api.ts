@@ -2,6 +2,7 @@
 // las direcciones (URL), la forma de los datos (tipos, incluido el stock), la función iniciarSesion
 // y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil). También los pedidos y el ranking de ventas
 // para el Resumen del panel de administración, y guardarStock y crearConFotos para los formularios del panel.
+// También la forma de una página de productos (ProductosPaginadosApi) que usa el catálogo.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -42,6 +43,16 @@ type ProductoApi = {
     stock: number                 // unidades disponibles (0 = sin stock)
     disponible: boolean           // true = se puede comprar
     destacado: boolean            // true = sale en "Productos destacados" (antes se llamaba "favorito")
+}
+
+// Lo que devuelve GET /productos cuando le pedimos una página (con "?pagina=1&limite=9").
+// Sin "pagina", la API devuelve una lista simple de ProductoApi.
+type ProductosPaginadosApi = {
+    productos: ProductoApi[]      // solo los de esa página
+    total: number                 // cuántos productos cumplen los filtros (contando todas las páginas)
+    pagina: number                // la página que mandó, desde 1
+    limite: number                // cuántos productos por página
+    totalPaginas: number          // cuántas páginas hay en total
 }
 
 // Forma de cada proveedor (productor) que devuelve la API (copiada de Swagger).
@@ -429,5 +440,5 @@ async function pedirRecuperacionPassword(email: string) {
     }
 }
 
-export type {ProductoApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
+export type {ProductoApi, ProductosPaginadosApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
 export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}
