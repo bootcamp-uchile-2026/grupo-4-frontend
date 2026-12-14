@@ -1,6 +1,6 @@
 // RESUMEN: parte de arriba de la ficha de producto según el Figma "4. Ficha de producto":
-// a la izquierda la foto grande y sus miniaturas; a la derecha productor, ♡, nombre
-// (sin estrellas ni reseñas por ahora), precio con etiqueta de conservación, cantidad + "Agregar al carrito",
+// a la izquierda la foto grande y sus miniaturas; a la derecha productor, ♡, nombre,
+// calificación (estrellas + "N reseñas", Figma "Calificación"), precio con etiqueta de conservación, cantidad + "Agregar al carrito",
 // descripción, fecha de vencimiento y el acordeón (Ingredientes, Conservación, Productor).
 // "Agregar al carrito" agrega sin cambiar de página (Flujo 5).
 // No pide nada a la API: muestra lo que le pasa la página.
@@ -10,6 +10,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 import { formatoPrecio } from "../carrito/formato_precio"
 import { AcordeonProducto } from "../ficha_producto/acordeon_producto"
+import { Estrellas } from "../catalogo/estrellas"
 import { URL_BASE } from "../../datos/api"
 import type { ProductoApi, ProveedorApi } from "../../datos/api"
 import type { AgregarAlCarrito } from "../../datos/carrito"
@@ -19,6 +20,17 @@ import iconoCopoNieve from "../../assets/iconos/copo-nieve.svg"
 import iconoMenos from "../../assets/iconos/menos.svg"
 import iconoMas from "../../assets/iconos/mas.svg"
 import iconoCarritoBlanco from "../../assets/iconos/carrito-blanco.svg"
+
+// Texto al lado de las estrellas. Ej: 0 → "Sin reseñas aún" · 1 → "1 reseña" · 38 → "38 reseñas"
+function textoResenas(cantidad: number) {
+    if (cantidad === 0) {
+        return "Sin reseñas aún"
+    }
+    if (cantidad === 1) {
+        return "1 reseña"
+    }
+    return cantidad + " reseñas"
+}
 
 type GaleriaImagenesProps = {
     producto: ProductoApi                 // el producto (de la API) que muestra la página
@@ -118,6 +130,12 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
     </div>
 
     <h1 className="nombre-producto">{producto.nombre}</h1>
+
+    {/* Calificación (Figma): estrellas con el promedio y cuántas reseñas tiene (los dos datos vienen de la API) */}
+    <div className="calificacion-ficha">
+      <Estrellas valoracion={producto.valoracion}></Estrellas>
+      <p>{textoResenas(producto.cantidadResenas)}</p>
+    </div>
 
     <div className="precio-ficha">
       <p className="precio-producto">

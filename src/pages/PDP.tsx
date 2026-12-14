@@ -1,6 +1,6 @@
 // RESUMEN: ficha de un producto (/producto/:id) según el Figma "4. Ficha de producto".
 // Pide a la API el producto, los productores, su categoría y la lista de productos.
-// (Las reseñas se sacaron: por ahora la ficha no muestra estrellas ni "N reseñas".)
+// Bajo el nombre van las estrellas y "N reseñas" (campos valoracion y cantidadResenas del producto).
 // Muestra la miga de pan, la galería con la información y compra, y "También te puede gustar".
 // Mientras carga muestra un "esqueleto" (Figma "4.0 cargando"). El ♡ sin sesión abre el modal
 // "Inicia sesión para guardar tus favoritos" (Figma "4.1"), que vive en App.
