@@ -1,6 +1,8 @@
 // RESUMEN: paso 3 de 3 de la suscripción (/suscripcion/pago).
 // Muestra el resumen de todo lo elegido, el cobro mensual y el método de pago (SIMULADO).
 // Al pagar: guarda la suscripción en App y lleva a la confirmación.
+// Una tarjeta nueva terminada en 0002 simula un pago rechazado (Figma "S4. Suscripción: Pago rechazado"),
+// igual que en el checkout: se muestra el aviso "No pudimos procesar tu pago" y no se suscribe.
 
 import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router"
@@ -8,6 +10,7 @@ import { PasosSuscripcion } from "../components/suscripcion/pasos_suscripcion"
 import { EncabezadoPaso } from "../components/suscripcion/encabezado_paso"
 import { MetodoPago } from "../components/suscripcion/metodo_pago"
 import { BotonesPaso } from "../components/suscripcion/botones_paso"
+import { AvisoPagoRechazado, ID_AVISO_PAGO_RECHAZADO } from "../components/checkout/aviso_pago_rechazado"
 import { formatoPrecio } from "../components/carrito/formato_precio"
 import { Footer } from "../components/footer/footer"
 import "../components/suscripcion/suscripcion.css"
@@ -27,6 +30,8 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
     // La tarjeta elegida ("" = todavía no elige o le faltan datos).
     // No va en el borrador a propósito: los datos de pago no se guardan en el navegador.
     const [tarjeta, setTarjeta] = useState("")
+    // true = se ve el aviso "No pudimos procesar tu pago".
+    const [rechazado, setRechazado] = useState(false)
 
     useEffect(() => {
         window.scrollTo(0, 0)
@@ -62,6 +67,17 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
     const proximoCobro = fechaLarga(fechaDentroDe(30), false)
 
     function pagar() {
+        // SIMULACIÓN: la tarjeta terminada en 0002 sale rechazada por el "banco" (como en el checkout).
+        // endsWith revisa con qué termina un texto. Ej: "Tarjeta terminada en 0002" termina en "0002".
+        if (tarjeta.endsWith("0002")) {
+            setRechazado(true)
+            // Esperamos un instante a que se dibuje el aviso y bajamos la pantalla hasta él.
+            setTimeout(() => {
+                document.getElementById(ID_AVISO_PAGO_RECHAZADO)?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }, 0)
+            return
+        }
+
         // Armamos la suscripción con todo lo que eligió en los 3 pasos.
         const nuevaSuscripcion: Suscripcion = {
             plan: plan,
@@ -82,6 +98,12 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
         navigate("/suscripcion/confirmacion")
     }
 
+    // "Reintentar pago": cerramos el aviso y llevamos el cursor al número de tarjeta para revisarlo.
+    function reintentar() {
+        setRechazado(false)
+        document.getElementById("tarjeta-numero")?.focus()
+    }
+
     return (
         <>
         <main className="contenedor flujo-suscripcion flujo-suscripcion-ancho">
@@ -91,6 +113,14 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
                 titulo="Pago"
                 descripcion="Revisa tu configuración y simula el pago para activar la suscripción."
             ></EncabezadoPaso>
+
+            {rechazado && (
+                <AvisoPagoRechazado
+                    texto="Tu banco rechazó el primer cobro de la suscripción. Revisa los datos de tu tarjeta o elige otro método de pago. No se realizó ningún cobro."
+                    onReintentar={reintentar}
+                    onCerrar={() => setRechazado(false)}
+                ></AvisoPagoRechazado>
+            )}
 
             <div className="pago-columnas">
                 <div className="pago-principal">

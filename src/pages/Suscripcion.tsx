@@ -1,8 +1,10 @@
 // RESUMEN: página de suscripción (/suscripcion), según el Figma "2. Suscripción: elige el plan".
 // Secciones: ¿Cómo funciona? · planes · kit de bienvenida · preguntas frecuentes.
 // Carga los planes de la API (si vienen vacíos usa los locales) y deja elegir uno.
+// Mientras llegan los planes muestra 3 tarjetas "esqueleto" (Figma "2.0 ... cargando").
 // Al apretar "Suscribirme": si tiene sesión, pasa al paso 1 (Personaliza);
-// si no, primero le pide crear cuenta o iniciar sesión, y después pasa al paso 1.
+// si no, abre el modal "Inicia sesión para suscribirte" (Figma "2.1 Suscripción: suscribirse sin sesión"),
+// y al iniciar sesión o crear la cuenta pasa al paso 1.
 
 // useState permite que la página recuerde qué plan se eligió.
 // useEffect permite llamar a la API apenas se abre la página.
@@ -14,7 +16,10 @@ import { useLocation, useNavigate } from "react-router"
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
 import { ComoFunciona } from "../components/suscripcion/como_funciona"             // "¿Cómo funciona?" (4 pasos)
 import { TarjetaPlan } from "../components/suscripcion/tarjeta_plan"               // tarjeta de cada plan
-import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"                  // "Crear cuenta" o "Iniciar sesión"
+import { ModalPedirSesion } from "../components/cuenta/modal_pedir_sesion"        // "Inicia sesión para suscribirte"
+import { ModalAcceso } from "../components/cuenta/modal_acceso"                    // iniciar sesión / crear cuenta
+import type { Pantalla } from "../components/cuenta/modal_acceso"
+import { EsqueletoPlan } from "../components/esqueleto/esqueleto"                  // tarjeta gris mientras carga
 import { KitBienvenida } from "../components/suscripcion/kit_bienvenida"           // los 8 regalos del kit
 import { PreguntasFrecuentes } from "../components/suscripcion/preguntas_frecuentes" // acordeón + "Elegir mi plan"
 import "../components/suscripcion/suscripcion.css"
@@ -26,8 +31,6 @@ import { URL_BASE } from "../datos/api"                                         
 
 // id de la sección de planes: lo usa el botón "Elegir mi plan" para llegar hasta ella.
 const ID_PLANES = "planes"
-// id de la caja de abajo de los planes (crear cuenta / iniciar sesión).
-const ID_PASO = "paso-suscripcion"
 
 // Dirección de la API de suscripciones (la que se ve en Swagger).
 const URL_SUSCRIPCIONES = URL_BASE + "/suscripciones"
@@ -54,9 +57,10 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
     const navigate = useNavigate()
     const location = useLocation()
 
-    // El plan que apretó el usuario SIN haber iniciado sesión. Empieza en null.
-    // Mientras tenga un plan aquí, se muestra el formulario de cuenta debajo de los planes.
-    const [planElegido, setPlanElegido] = useState<Plan | null>(null)
+    // true = se ve el modal "Inicia sesión para suscribirte" (apretó "Suscribirme" sin sesión).
+    const [pidiendoSesion, setPidiendoSesion] = useState(false)
+    // Qué pantalla del modal de acceso mostrar ("ingresar" o "crear"). null = el modal está cerrado.
+    const [pantallaAcceso, setPantallaAcceso] = useState<Pantalla | null>(null)
 
     // Los planes que se muestran. Empiezan siendo los locales (los de siempre),
     // y se reemplazan por los de la API cuando lleguen.
@@ -111,8 +115,6 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                 // Si viene vacía, dejamos los planes de siempre (si no, la página quedaría sin planes).
                 if (traducidos.length > 0) {
                     setListaPlanes(traducidos)            // mostramos los planes nuevos
-                    // Si alcanzó a elegir un plan local antes de que llegara la API, ya no está en pantalla: lo olvidamos.
-                    setPlanElegido(null)
                 }
             } catch (error) {
                 // ...y si algo falla, entra aquí: no hay internet o la API está caída.
@@ -144,15 +146,26 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
             return
         }
 
-        // Si no, mostramos el formulario de cuenta debajo de los planes y bajamos hasta él.
-        setPlanElegido(plan)
-        // getElementById busca en la página el elemento con ese id; "?." evita un error si no lo encuentra.
-        // smooth = baja con una animación suave en vez de saltar de golpe.
-        document.getElementById(ID_PASO)?.scrollIntoView({ behavior: "smooth" })
+        // Si no, le pedimos que inicie sesión (el plan ya quedó guardado en el borrador).
+        setPidiendoSesion(true)
+    }
+
+    // En el modal "Inicia sesión para suscribirte" eligió "Iniciar sesión" o "Crear cuenta":
+    // cerramos ese modal y abrimos el de acceso en la pantalla elegida.
+    function elegirAcceso(pantalla: Pantalla) {
+        setPidiendoSesion(false)
+        setPantallaAcceso(pantalla)
+    }
+
+    // Cerró cualquiera de los dos modales sin iniciar sesión.
+    function cerrarModales() {
+        setPidiendoSesion(false)
+        setPantallaAcceso(null)
     }
 
     // Cuando termina de crear su cuenta (o de iniciar sesión): la guardamos en App y pasamos al paso 1.
     function cuentaLista(usuarioNuevo: Usuario) {
+        setPantallaAcceso(null)
         onCuentaCreada(usuarioNuevo)
         navigate("/suscripcion/personaliza")
     }
@@ -164,21 +177,24 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
           <ComoFunciona></ComoFunciona>
 
           {/* 2. Planes. El id permite que "Elegir mi plan" lleve hasta aquí. */}
-          <section id={ID_PLANES} className="suscripcion-seccion">
+          <section id={ID_PLANES} className="suscripcion-seccion suscripcion-seccion-planes">
             <div className="contenedor">
               <div className="suscripcion-encabezado">
                 <h2>Elige cómo quieres tu sobremesa</h2>
                 <p>Despacho incluido en tu suscripción · Kit de bienvenida en todos los planes · Pausa o cancela cuando quieras</p>
               </div>
 
-              {/* Mientras esperamos a la API mostramos un aviso */}
-              {cargando && <p className="texto-muted">Cargando planes...</p>}
-              {/* Si hubo error, mostramos el mensaje */}
+              {/* Si hubo error, mostramos el mensaje (y abajo, los planes de siempre) */}
               {error && <p className="texto-muted">{error}</p>}
 
-              {/* Una tarjeta por cada plan de la lista (locales o de la API) */}
-              <div className="planes-lista">
-                {listaPlanes.map((plan) => (
+              {/* aria-busy="true" avisa a los lectores de pantalla que la lista todavía está cargando */}
+              <div className="planes-lista" aria-busy={cargando}>
+                {/* Mientras esperamos a la API: 3 tarjetas "esqueleto" (cuadros grises) */}
+                {cargando && [1, 2, 3].map((numero) => (
+                  <EsqueletoPlan key={numero}></EsqueletoPlan>
+                ))}
+                {/* Ya cargó: una tarjeta por cada plan de la lista (locales o de la API) */}
+                {!cargando && listaPlanes.map((plan) => (
                   <TarjetaPlan
                     key={plan.id}
                     plan={plan}
@@ -187,21 +203,6 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                     onElegir={() => elegirPlan(plan)}
                   ></TarjetaPlan>
                 ))}
-              </div>
-
-              {/* Debajo de las tarjetas: si eligió plan sin haber iniciado sesión, le pedimos la cuenta.
-                  Si no hay nada que mostrar, la caja queda vacía y el CSS la oculta. */}
-              <div id={ID_PASO} className="paso-suscripcion">
-                {planElegido && !usuario && (
-                  // key: si elige otro plan, la tarjeta se "reinicia" y el modal vuelve a abrirse solo
-                  <AccesoCuenta
-                    key={planElegido.id}
-                    titulo={"Crea tu cuenta para suscribirte al plan " + planElegido.nombre}
-                    modoInicial="crear"
-                    abrirAlInicio={true}
-                    onCuentaCreada={cuentaLista}
-                  ></AccesoCuenta>
-                )}
               </div>
             </div>
           </section>
@@ -214,6 +215,24 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
         </main>
 
         <Footer></Footer>
+
+        {/* Modal "Inicia sesión para suscribirte": solo existe mientras está abierto */}
+        {pidiendoSesion && (
+          <ModalPedirSesion
+            titulo="Inicia sesión para suscribirte"
+            descripcion="Necesitas una cuenta para administrar tu suscripción, tus entregas y tus pagos."
+            onCerrar={cerrarModales}
+            onElegirAcceso={elegirAcceso}
+          ></ModalPedirSesion>
+        )}
+        {/* Modal de acceso que se abre desde el de arriba */}
+        {pantallaAcceso !== null && (
+          <ModalAcceso
+            pantallaInicial={pantallaAcceso}
+            onCerrar={cerrarModales}
+            onSesionIniciada={cuentaLista}
+          ></ModalAcceso>
+        )}
         </>
     )
 }

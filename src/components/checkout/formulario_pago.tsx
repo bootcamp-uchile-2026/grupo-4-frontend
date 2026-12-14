@@ -15,8 +15,7 @@ import {
 import type { DatosTarjeta } from "../../datos/pago"
 import iconoTarjeta from "../../assets/iconos/pago-tarjeta.svg"
 import iconoCandado from "../../assets/iconos/pago-candado.svg"
-import iconoAlerta from "../../assets/iconos/pago-rechazado.svg"
-import iconoCerrar from "../../assets/iconos/cerrar-aviso.svg"
+import { AvisoPagoRechazado, ID_AVISO_PAGO_RECHAZADO } from "./aviso_pago_rechazado"
 import "../estilos/estilos.css"
 import "./checkout.css"
 
@@ -69,7 +68,7 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
             if (esTarjeta && pagoRechazado(tarjeta)) {
                 setRechazado(true)
                 // Llevamos la pantalla hasta el aviso para que se vea.
-                document.getElementById("aviso-pago-rechazado")?.scrollIntoView({ behavior: "smooth", block: "center" })
+                document.getElementById(ID_AVISO_PAGO_RECHAZADO)?.scrollIntoView({ behavior: "smooth", block: "center" })
                 return
             }
             onPagoAprobado(textoMetodo)
@@ -90,21 +89,13 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
           <h1>Método de pago</h1>
         </div>
 
-        {/* Aviso "Pago rechazado". role="alert" hace que el lector de pantalla lo lea apenas aparece. */}
+        {/* Aviso "Pago rechazado" (componente compartido con la suscripción) */}
         {rechazado && (
-          <div id="aviso-pago-rechazado" className="aviso-pago-rechazado" role="alert">
-            <img src={iconoAlerta} alt="" width="24" height="24" />
-            <div className="aviso-pago-textos">
-              <strong>No pudimos procesar tu pago</strong>
-              <p>Tu banco rechazó la transacción. Revisa los datos de tu tarjeta o elige otro método de pago. No se realizó ningún cobro.</p>
-            </div>
-            <button type="button" className="boton boton-secundario boton-reintentar" onClick={reintentar}>
-              Reintentar pago
-            </button>
-            <button type="button" className="cerrar-aviso-pago" aria-label="Cerrar aviso" onClick={() => setRechazado(false)}>
-              <img src={iconoCerrar} alt="" width="20" height="20" />
-            </button>
-          </div>
+          <AvisoPagoRechazado
+            texto="Tu banco rechazó la transacción. Revisa los datos de tu tarjeta o elige otro método de pago. No se realizó ningún cobro."
+            onReintentar={reintentar}
+            onCerrar={() => setRechazado(false)}
+          ></AvisoPagoRechazado>
         )}
 
         {/* Los 4 métodos. <fieldset> agrupa los radios; <legend> lo nombra para el lector de pantalla. */}

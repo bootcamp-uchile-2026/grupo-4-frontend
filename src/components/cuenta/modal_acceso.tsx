@@ -2,7 +2,8 @@
 // Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.7).
 // Crear cuenta tiene 2 pasos: "Crear cuenta" (nombre, email y contraseña) y "Completa tu perfil"
 // (RUT, teléfono y fecha de nacimiento). El modal guarda lo del paso 1 mientras se completa el paso 2.
-// Lo abren el ícono de usuario del header y la tarjeta AccesoCuenta (Checkout, Suscripción y Mi cuenta).
+// Lo abren el ícono de usuario del header, la tarjeta AccesoCuenta (Checkout y Mi cuenta)
+// y los modales que piden sesión (favoritos y suscripción).
 import { useEffect, useRef, useState } from "react"
 import { pedirRecuperacionPassword } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"

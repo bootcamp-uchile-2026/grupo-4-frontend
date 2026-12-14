@@ -1,3 +1,5 @@
+/* RESUMEN: estilos de toda la suscripción: la página de planes, los 3 pasos (Personaliza, Entregas, Pago),
+   la confirmación y el esqueleto de carga de los planes. Solo escritorio. */
 /* =========================================================
    SUSCRIPCIÓN — estilos de la página "Elige el plan" (Figma: "2. Suscripción: elige el plan").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css. Usar siempre var(--token).
@@ -18,6 +20,11 @@
 /* Secciones 1 y 3 van más claras; 2 y 4 usan el fondo crema de la página (como en el Figma). */
 .suscripcion-seccion-clara {
   background-color: var(--color-surface);
+}
+
+/* Sección de los planes: fondo verde claro (Figma: background/resaltes) */
+.suscripcion-seccion-planes {
+  background-color: var(--color-fondo-resaltes);
 }
 
 .suscripcion-encabezado {
@@ -343,17 +350,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* ---------- Caja de abajo de los planes: crear cuenta, confirmar o mensaje de éxito ---------- */
-.paso-suscripcion {
-  max-width: 560px;
-  margin: var(--space-6) auto 0;
-  scroll-margin-top: 120px;   /* al bajar hasta aquí, deja espacio para el encabezado fijo */
-}
-
-.paso-suscripcion:empty {
-  display: none;              /* si no hay nada que mostrar, no ocupa espacio */
-}
-
 /* =========================================================
    PASOS PARA SUSCRIBIRSE: Personaliza → Entregas → Pago → Confirmación
    (Figma: "3. Selección regalos", "S3. Entregas", "S4. Pago", "S5. Confirmación")
@@ -513,6 +509,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+/* "¡Qué buen plan seleccionaste!": texto chico café, sin mayúsculas (Figma) */
+.resumen-plan-saludo {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .resumen-plan-nombre {
