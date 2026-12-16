@@ -1,7 +1,8 @@
 // RESUMEN: reglas para revisar los formularios de "Mi cuenta → Mis datos" (Figma C6):
 // - Editar datos: nombre, apellido y teléfono.
 // - Cambiar contraseña: la nueva y su repetición.
-// También arma el teléfono como lo pide la API (+56912345678) y como se muestra ("+56 9 1234 5678").
+// También arma el teléfono como lo pide la API (+56912345678) y como se muestra ("+56 9 1234 5678"),
+// y el RUT como se muestra ("12.345.678-5").
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 import { soloDigitosTelefono, telefonoValido } from "./checkout"
 
@@ -86,5 +87,26 @@ function formatoTelefono(telefono: string) {
     return "+56 " + digitos.slice(0, 1) + " " + digitos.slice(1, 5) + " " + digitos.slice(5)
 }
 
-export { validarDatosPersonales, validarContrasenas, telefonoParaApi, formatoTelefono }
+// El RUT con puntos y guion para mostrarlo. Ej: "12345678-5" → "12.345.678-5"
+function formatoRut(rut: string) {
+    // Dejamos solo números y la K (el dígito verificador puede ser K).
+    const limpio = rut.replace(/[^0-9kK]/g, "").toUpperCase()
+    if (limpio.length < 2) {
+        return rut   // muy corto: lo mostramos tal cual
+    }
+    const cuerpo = limpio.slice(0, -1)       // todo menos el último. Ej: "12345678"
+    const verificador = limpio.slice(-1)     // el último. Ej: "5"
+    // Recorremos el cuerpo y ponemos un punto cada 3 números, contando desde la derecha.
+    let conPuntos = ""
+    for (let i = 0; i < cuerpo.length; i++) {
+        conPuntos = conPuntos + cuerpo[i]
+        const quedan = cuerpo.length - i - 1   // cuántos números quedan a la derecha
+        if (quedan > 0 && quedan % 3 === 0) {
+            conPuntos = conPuntos + "."
+        }
+    }
+    return conPuntos + "-" + verificador
+}
+
+export { validarDatosPersonales, validarContrasenas, telefonoParaApi, formatoTelefono, formatoRut }
 export type { ErroresDatosPersonales, ErroresContrasena }

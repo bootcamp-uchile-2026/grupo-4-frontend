@@ -75,8 +75,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);                 /* 8px entre círculo y nombre */
-  font-size: var(--font-size-sm);      /* pasos que faltan: 14px */
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);      /* pasos que faltan: Body/m, 14px normal */
+  font-weight: 400;
   line-height: 20px;
   color: var(--color-texto-terciario);
 }
@@ -90,19 +90,23 @@
   border: 1px solid var(--color-borde-tarjeta);
   border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);   /* Label/s: 14px peso medio */
   line-height: 16px;
   letter-spacing: -0.12px;
   color: var(--color-texto-terciario);
 }
 
-/* Paso actual y pasos hechos: círculo verde relleno y nombre en café oscuro */
-.paso-checkout.actual,
-.paso-checkout.hecho {
-  font-size: var(--font-size-md);      /* Label/m: 16px */
+/* Paso actual: nombre en café oscuro, Label/m (16px seminegrita) */
+.paso-checkout.actual {
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.16px;
   color: var(--color-texto-primario);
+}
+
+/* Paso hecho: nombre en verde, 14px normal (Figma text/brand) */
+.paso-checkout.hecho {
+  color: var(--color-texto-marca);
 }
 
 .paso-checkout.actual .circulo-paso-checkout,
@@ -117,6 +121,11 @@
   width: 80px;
   height: 2px;
   background-color: var(--color-borde-suave);
+}
+
+/* Línea después de un paso hecho: verde */
+.conector-paso-checkout.hecho {
+  background-color: var(--color-accion-primaria);
 }
 
 /* ---------- Título del paso ---------- */

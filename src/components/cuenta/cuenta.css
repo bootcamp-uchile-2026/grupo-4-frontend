@@ -11,9 +11,9 @@
 /* LAYOUT */
 .contenedor-perfil {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 292px 1fr;   /* Figma "Menú Mi cuenta desktop": 292px de ancho */
   align-items: start;
-  gap: var(--space-6);
+  gap: var(--space-7);                /* 48px entre el menú y el contenido */
   margin-top: var(--space-7);
 }
 
@@ -165,8 +165,23 @@
 .acciones-suscripcion {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;   /* a la derecha, como en el Figma */
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Botones M del Figma: 44px de alto, 20px a los lados, texto de 16px seminegrita, esquinas de 12px */
+.acciones-suscripcion .boton {
+  --boton-alto: var(--alto-boton-m);
+  --boton-padding-x: 20px;
+  --boton-font-size: var(--font-size-md);
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* "Cancelar suscripción" (terciario) en café oscuro, no en verde */
+.acciones-suscripcion .boton-terciario {
+  color: var(--color-texto-primario);
 }
 
 /* Paneles de pausar y cancelar */

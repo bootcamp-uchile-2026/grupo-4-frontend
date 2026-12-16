@@ -1,11 +1,12 @@
 // RESUMEN: página "Mi cuenta → Mis datos" (/cuenta/mis-datos), según el Figma "C6. Mi cuenta: Mis datos".
 // Pide a la API los datos de quien inició sesión (GET /usuarios/me) y muestra Nombre, Email y Teléfono.
+// Si la cuenta tiene RUT, también lo muestra (Figma C6: Nombre, Email, Teléfono y RUT).
 // "Editar datos" abre un formulario para cambiar nombre, apellido y teléfono, y "Cambiar contraseña"
 // otro para la contraseña; los dos guardan con PATCH /usuarios/me.
 // "Direcciones de entrega" (Figma C6): lista con lápiz para editar y "+ Agregar dirección".
 // La API todavía no guarda direcciones: viven en el navegador (App las guarda) y se usan en el checkout.
 // Mientras carga muestra un esqueleto (Figma "C6.0"). Sin sesión muestra el ingreso.
-// El Figma también tiene RUT, foto de perfil y métodos de pago, pero la API todavía
+// El Figma también tiene foto de perfil y métodos de pago, pero la API todavía
 // no los tiene, así que NO los mostramos (no inventamos datos). Los métodos de pago tampoco
 // se guardan en el navegador: los datos de tarjetas nunca se guardan.
 
@@ -22,7 +23,7 @@ import "../components/esqueleto/esqueleto.css"
 import iconoEditar from "../assets/iconos/editar.svg"
 import { pedirMiPerfil, MENSAJE_SESION_EXPIRADA } from "../datos/api"
 import type { UsuarioApi } from "../datos/api"
-import { formatoTelefono } from "../datos/mis_datos"
+import { formatoTelefono, formatoRut } from "../datos/mis_datos"
 import type { Usuario } from "../datos/usuario"
 import type { DatosDireccion } from "../datos/checkout"
 import type { DireccionGuardada } from "../datos/direcciones"
@@ -193,6 +194,13 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
                           {/* El teléfono puede venir vacío (null) */}
                           <dd>{perfil.telefono ? formatoTelefono(perfil.telefono) : "Sin teléfono"}</dd>
                         </div>
+                        {/* El RUT solo lo traen las cuentas creadas después de que la API lo agregó */}
+                        {perfil.rut && (
+                          <div className="dato-personal">
+                            <dt>RUT</dt>
+                            <dd>{formatoRut(perfil.rut)}</dd>
+                          </div>
+                        )}
                       </dl>
                       <button type="button" className="boton boton-secundario boton-mis-datos" onClick={() => abrirFormulario("datos")}>
                         <img src={iconoEditar} alt="" />

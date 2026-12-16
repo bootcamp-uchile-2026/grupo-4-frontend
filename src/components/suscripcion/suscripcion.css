@@ -1,6 +1,7 @@
 /* RESUMEN: estilos de toda la suscripción: la página de planes, los 3 pasos (Personaliza, Entregas, Pago),
    la confirmación y el esqueleto de carga de los planes. Solo escritorio.
-   La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px. */
+   La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px.
+   Los pasos miden 960px (Pago 1120px) más los márgenes de 48px del contenedor. */
 /* =========================================================
    SUSCRIPCIÓN — estilos de la página "Elige el plan" (Figma: "2. Suscripción: elige el plan").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css. Usar siempre var(--token).
@@ -385,12 +386,13 @@
      Sin esto, un texto largo (ej: un <select>) estiraba la columna más allá del ancho de la página. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
-  max-width: 960px;
+  /* 960px de contenido + los márgenes de adentro del contenedor (48px a cada lado) */
+  max-width: calc(960px + 2 * var(--container-gutter));
   padding-block: var(--space-7) var(--space-8);
 }
 
 .flujo-suscripcion-ancho {
-  max-width: 1120px;   /* el paso Pago del Figma mide 1120px (no usa el ancho completo de 1344px) */
+  max-width: calc(1120px + 2 * var(--container-gutter));   /* el paso Pago del Figma mide 1120px (no el ancho completo de 1344px) */
 }
 
 /* ---------- Stepper (1 Personaliza — 2 Entregas — 3 Pago) ---------- */
