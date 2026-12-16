@@ -5,7 +5,7 @@
 .previsualizacion-carrito {
   position: fixed;
   top: 96px;
-  right: max(var(--space-5), calc((100vw - 1120px) / 2));
+  right: max(var(--container-gutter), calc((100vw - var(--container-max)) / 2 + var(--container-gutter)));  /* alineado con el borde derecho del contenido */
   left: auto;
   margin: 0;
   width: 380px;

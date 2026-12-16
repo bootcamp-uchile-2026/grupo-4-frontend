@@ -14,7 +14,7 @@ const grupos = [
 function KitBienvenida() {
     return (
         <section className="suscripcion-seccion suscripcion-seccion-clara">
-            <div className="contenedor">
+            <div className="contenedor kit-contenedor">
                 <div className="suscripcion-encabezado">
                     <h2>Prepárate para elegir tu kit de bienvenida</h2>
                     <p>¿Tienes claro si eres más de picnic o más indoor? Elige tu estilo y recibe un kit de bienvenida según tu plan.</p>

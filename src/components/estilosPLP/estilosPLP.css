@@ -1,5 +1,5 @@
 /* RESUMEN: estilos del catálogo (/catalogo) según el Figma "2. Productos: todos":
-   panel de filtros a la izquierda, barra "N productos" + "Ordenar" arriba y paginación abajo.
+   panel de filtros a la izquierda, barra "N productos" + "Ordenar" (con su ícono verde) arriba y paginación abajo.
    Los estilos de cada tarjeta de producto están en catalogo/tarjeta_producto.css.
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
@@ -108,9 +108,15 @@
   color: var(--color-texto-primario);
 }
 
-/* El select de "Ordenar" (Figma "Dropdown ordenar desktop") */
+/* El select de "Ordenar" (Figma "Dropdown ordenar desktop"): 220px, con el ícono de ordenar a la izquierda
+   y la flecha a la derecha, los dos verdes. Se pintan como imágenes de fondo (el <select> no puede tener <img> adentro).
+   Con dos imágenes, cada valor separado por coma va con la imagen del mismo orden. */
 .selector-orden .campo-select {
   width: 220px;
+  padding: 0 36px 0 36px;   /* 12px + ícono de 16px + 8px de separación, a cada lado */
+  background-image: url("../../assets/iconos/ordenar-verde.svg"), url("../../assets/iconos/chevron-abajo-verde-16.svg");
+  background-position: left 12px center, right 12px center;
+  font-size: 12px;   /* Body/s */
 }
 
 /* PAGINACIÓN (Figma "Paginación desktop") */

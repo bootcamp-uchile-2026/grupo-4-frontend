@@ -54,7 +54,7 @@
     --color-disabled-text-soft: #a9a89c;
   
     /* Neutros */
-    --color-bg: #fcf9eb;               /* crema de fondo */
+    --color-bg: #fefdf8;               /* background/primary del Figma: fondo de las páginas (casi blanco) */
     --color-surface: #ffffff;
     --color-surface-alt: #f4f0dc;
     --color-text: #2e1a07;             /* café oscuro de títulos */
@@ -116,8 +116,10 @@
     --shadow-sm: 0 1px 2px rgba(46, 26, 7, 0.08);
   
     /* Layout */
-    --container-max: 1120px;
-    --container-gutter: var(--space-5);
+    /* Figma (página "Desktop" 442:30581): el contenido mide 1344px con 48px a cada lado (spacing/2xl).
+       1344 + 48 + 48 = 1440px de máximo, contando los márgenes de adentro. */
+    --container-max: 1440px;
+    --container-gutter: 48px;
   
     /* Transiciones */
     --transition-fast: 150ms ease;
@@ -446,9 +448,10 @@
     border-radius: var(--radius-md);
   }
   
+  /* Al pasar el mouse y en la sección actual: verde text/brand del Figma (#016330) */
   .menu-navegacion a:hover,
   .menu-navegacion a[aria-current="page"] {
-    color: var(--color-primary);
+    color: var(--color-texto-marca);
   }
   
   .iconos-usuario {
@@ -489,7 +492,7 @@
      y títulos, links e íconos en crema (text/on-brand). */
   .pie-pagina {
     margin-top: var(--space-8);
-    padding-block: 40px var(--space-5);
+    padding-block: 40px;   /* Figma "Footer desktop": 40px arriba y abajo */
     background-color: var(--color-fondo-footer);
     color: var(--color-texto-sobre-marca);
   }
@@ -554,15 +557,6 @@
     min-width: 0;
   }
   
-  .copyright {
-    margin-top: var(--space-7);
-    padding-top: var(--space-4);
-    /* línea crema medio transparente: se ve suave sobre el verde */
-    border-top: var(--border-width) solid rgba(255, 254, 253, 0.2);
-    text-align: center;
-    font-size: var(--font-size-xs);
-    color: var(--color-texto-sobre-marca);
-  }
   
   
   

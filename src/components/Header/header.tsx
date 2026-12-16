@@ -7,8 +7,9 @@
 // El 🛒 muestra cuántas unidades hay en el carrito y abre su previsualización (Figma Flujo 5).
 // El ♡ lleva a Mi cuenta → Favoritos (/cuenta/favoritos).
 // El logo es la imagen del Figma ("Logo" naranjo de "Header desktop"), no texto.
+// El enlace de la sección en la que estás (Productos, Productores o Suscripción) se pinta verde.
 import { useState } from "react"
-import { Link, useNavigate } from "react-router"
+import { Link, useLocation, useNavigate } from "react-router"
 import { ModalAcceso } from "../cuenta/modal_acceso"
 import type { Pantalla } from "../cuenta/modal_acceso"
 import { ModalPedirSesion } from "../cuenta/modal_pedir_sesion"
@@ -35,6 +36,13 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
     const [carritoAbierto, setCarritoAbierto] = useState(false)
     // useNavigate permite cambiar de página desde el código (sin que el usuario haga clic en un Link).
     const navegar = useNavigate()
+
+    // En qué dirección estamos. Ej: "/producto/3"
+    const direccion = useLocation().pathname
+    // ¿Estamos en esta sección? startsWith = "empieza con". La ficha de un producto cuenta como "Productos".
+    const enProductos = direccion.startsWith("/catalogo") || direccion.startsWith("/producto/")
+    const enProductores = direccion.startsWith("/productores")
+    const enSuscripcion = direccion.startsWith("/suscripcion")
 
     // Cuántas unidades hay en el carrito: sumamos la cantidad de cada producto.
     let unidadesCarrito = 0
@@ -64,9 +72,11 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
           </Link>
 
           <nav className="menu-navegacion" aria-label="Principal">
-            <Link to="/catalogo">Productos</Link>
-            <Link to="/productores">Productores</Link>
-            <Link to="/suscripcion">Suscripción</Link>
+            {/* aria-current="page" le dice al lector de pantalla (y al CSS, que lo pinta verde) cuál es la sección actual.
+                undefined = no se pone el atributo. */}
+            <Link to="/catalogo" aria-current={enProductos ? "page" : undefined}>Productos</Link>
+            <Link to="/productores" aria-current={enProductores ? "page" : undefined}>Productores</Link>
+            <Link to="/suscripcion" aria-current={enSuscripcion ? "page" : undefined}>Suscripción</Link>
           </nav>
 
           {/* En React los atributos de los dibujos (SVG) se escriben juntos: strokeWidth, no stroke-width */}
