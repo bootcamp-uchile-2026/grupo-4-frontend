@@ -2,6 +2,7 @@
 // Izquierda: indicador de pasos y el formulario de dirección y tipo de despacho.
 // Derecha: "Resumen del pedido". El envío dice "Calculando" hasta que elige Estándar o Express;
 // después muestra su costo y lo suma al total.
+// Si la cuenta tiene direcciones guardadas (Mis datos), el formulario deja elegir una para no escribirla.
 import { Navigate, useNavigate } from "react-router"
 
 import { PasosCheckout } from "../components/checkout/pasos_checkout"
@@ -11,14 +12,16 @@ import { Footer } from "../components/footer/footer"
 import { buscarDespacho, validarDatosContacto } from "../datos/checkout"
 import type { BorradorCheckout } from "../datos/checkout"
 import type { Producto } from "../datos/carrito"
+import type { DireccionGuardada } from "../datos/direcciones"
 
 type CheckoutEntregaProps = {
     productos: Producto[]
+    direcciones: DireccionGuardada[]                         // las guardadas en Mis datos (vacía sin sesión)
     borrador: BorradorCheckout                              // lo que lleva escrito en el checkout
     onCambiarBorrador: (borrador: BorradorCheckout) => void
 }
 
-function CheckoutEntrega({ productos, borrador, onCambiarBorrador }: CheckoutEntregaProps) {
+function CheckoutEntrega({ productos, direcciones, borrador, onCambiarBorrador }: CheckoutEntregaProps) {
     const navegar = useNavigate()
 
     // Con el carrito vacío no hay nada que comprar: volvemos al carrito.
@@ -48,6 +51,7 @@ function CheckoutEntrega({ productos, borrador, onCambiarBorrador }: CheckoutEnt
 
             <FormularioEntrega
               productos={productos}
+              direcciones={direcciones}
               datos={borrador}
               onCambiarDatos={onCambiarBorrador}
               onContinuar={() => navegar("/checkout/pago")}

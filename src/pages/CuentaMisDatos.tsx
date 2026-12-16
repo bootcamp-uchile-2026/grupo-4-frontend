@@ -2,9 +2,12 @@
 // Pide a la API los datos de quien inició sesión (GET /usuarios/me) y muestra Nombre, Email y Teléfono.
 // "Editar datos" abre un formulario para cambiar nombre, apellido y teléfono, y "Cambiar contraseña"
 // otro para la contraseña; los dos guardan con PATCH /usuarios/me.
+// "Direcciones de entrega" (Figma C6): lista con lápiz para editar y "+ Agregar dirección".
+// La API todavía no guarda direcciones: viven en el navegador (App las guarda) y se usan en el checkout.
 // Mientras carga muestra un esqueleto (Figma "C6.0"). Sin sesión muestra el ingreso.
-// El Figma también tiene RUT, foto de perfil, direcciones y métodos de pago, pero la API todavía
-// no los tiene, así que NO los mostramos (no inventamos datos).
+// El Figma también tiene RUT, foto de perfil y métodos de pago, pero la API todavía
+// no los tiene, así que NO los mostramos (no inventamos datos). Los métodos de pago tampoco
+// se guardan en el navegador: los datos de tarjetas nunca se guardan.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
@@ -12,6 +15,7 @@ import { MenuLateral } from "../components/cuenta/menu_lateral"         // menú
 import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"       // "Crear cuenta" o "Iniciar sesión"
 import { EditarDatos } from "../components/cuenta/editar_datos"         // formulario "Editar datos"
 import { CambiarContrasena } from "../components/cuenta/cambiar_contrasena" // formulario "Cambiar contraseña"
+import { DireccionesEntrega } from "../components/cuenta/direcciones_entrega" // "Direcciones de entrega"
 import { Footer } from "../components/footer/footer"                     // pie de página
 import "../components/cuenta/cuenta.css"
 import "../components/esqueleto/esqueleto.css"
@@ -20,20 +24,26 @@ import { pedirMiPerfil, MENSAJE_SESION_EXPIRADA } from "../datos/api"
 import type { UsuarioApi } from "../datos/api"
 import { formatoTelefono } from "../datos/mis_datos"
 import type { Usuario } from "../datos/usuario"
+import type { DatosDireccion } from "../datos/checkout"
+import type { DireccionGuardada } from "../datos/direcciones"
 
 type CuentaMisDatosProps = {
     usuario: Usuario | null                          // null = nadie ha iniciado sesión
     onCuentaCreada: (usuario: Usuario) => void       // guarda el usuario en App al ingresar
     onActualizarUsuario: (usuario: Usuario) => void  // guarda en App el nombre nuevo (para el saludo)
     onCerrarSesion: () => void
+    direcciones: DireccionGuardada[]                                // las direcciones de esta cuenta
+    onGuardarDireccion: (datos: DatosDireccion, id: number) => void // id = 0 → nueva; otro → la edita
+    onEliminarDireccion: (id: number) => void
 }
 
-function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrarSesion }: CuentaMisDatosProps) {
+function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrarSesion, direcciones, onGuardarDireccion, onEliminarDireccion }: CuentaMisDatosProps) {
     // Los datos que llegan de la API (null = todavía no llegan).
     const [perfil, setPerfil] = useState<UsuarioApi | null>(null)
     // Mensaje si la API falla ("" = sin error).
     const [error, setError] = useState("")
-    // Qué formulario está abierto: "" = ninguno, "datos" = Editar datos, "contrasena" = Cambiar contraseña.
+    // Qué formulario está abierto: "" = ninguno, "datos" = Editar datos, "contrasena" = Cambiar contraseña,
+    // "direccion-nueva" = Agregar dirección, "direccion-" + id = editar esa dirección (ej: "direccion-1734567890").
     const [formulario, setFormulario] = useState("")
     // Mensaje verde después de guardar ("" = ninguno).
     const [aviso, setAviso] = useState("")
@@ -92,6 +102,20 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
     function contrasenaCambiada() {
         setFormulario("")
         setAviso("Tu contraseña se cambió. Úsala la próxima vez que inicies sesión.")
+    }
+
+    // Se llama al guardar una dirección (nueva o editada).
+    function direccionGuardada(datos: DatosDireccion, id: number) {
+        onGuardarDireccion(datos, id)
+        setFormulario("")
+        setAviso(id === 0 ? "Agregamos tu dirección." : "Tu dirección se guardó.")
+    }
+
+    // Se llama al apretar "Eliminar dirección".
+    function direccionEliminada(id: number) {
+        onEliminarDireccion(id)
+        setFormulario("")
+        setAviso("Eliminamos la dirección.")
     }
 
     // Abre un formulario (y borra el aviso anterior).
@@ -177,6 +201,16 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
                     </>
                   )}
                 </div>
+
+                {/* Direcciones de entrega (guardadas en el navegador) */}
+                <DireccionesEntrega
+                  direcciones={direcciones}
+                  abierto={formulario}
+                  onAbrir={abrirFormulario}
+                  onCerrar={() => setFormulario("")}
+                  onGuardar={direccionGuardada}
+                  onEliminar={direccionEliminada}
+                ></DireccionesEntrega>
 
                 {/* Contraseña: separada con una línea arriba (como en el Figma) */}
                 <div className="seccion-mis-datos seccion-contrasena">

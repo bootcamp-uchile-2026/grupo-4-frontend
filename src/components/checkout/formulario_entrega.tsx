@@ -3,10 +3,14 @@
 // el tipo de despacho (Estándar o Express) y muestra la caja "Cómo llega tu pedido".
 // El botón "Continuar al pago" queda gris hasta que elige un tipo de despacho (así está en el Figma).
 // Todo se guarda en el borrador del checkout, así no se pierde al avanzar, volver o recargar.
+// Si la cuenta tiene direcciones guardadas en Mis datos, arriba aparece "Usar una dirección guardada":
+// al elegir una, se llenan región, comuna, calle, número y depto (igual se pueden cambiar).
 import { useEffect, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { formatoPrecio } from "../carrito/formato_precio"
-import { DESPACHOS, buscarDespacho, validarDireccion } from "../../datos/checkout"
+import { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta } from "../../datos/checkout"
+import { mismaDireccion } from "../../datos/direcciones"
+import type { DireccionGuardada } from "../../datos/direcciones"
 import type { BorradorCheckout } from "../../datos/checkout"
 import { conservacionDe } from "../../datos/carrito"
 import type { Producto } from "../../datos/carrito"
@@ -23,12 +27,13 @@ import "./checkout.css"
 
 type FormularioEntregaProps = {
     productos: Producto[]                              // para "Sale desde" y la cadena de frío
+    direcciones: DireccionGuardada[]                   // las guardadas en Mis datos (vacía si no tiene)
     datos: BorradorCheckout                            // lo que ya escribió
     onCambiarDatos: (datos: BorradorCheckout) => void  // guarda cada cambio en el borrador
     onContinuar: () => void                            // pasa al paso 3 (Pago)
 }
 
-function FormularioEntrega({ productos, datos, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
+function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
     // La lista de regiones (con sus comunas). Empieza vacía mientras se carga.
     const [regiones, setRegiones] = useState<Region[]>([])
     // false = todavía no aprieta "Continuar al pago": no mostramos errores antes de tiempo.
@@ -87,6 +92,35 @@ function FormularioEntrega({ productos, datos, onCambiarDatos, onContinuar }: Fo
         costos.push(formatoPrecio(despacho.costo) + " (" + despacho.nombre + ")")
     }
 
+    // ¿Lo escrito es igual a alguna dirección guardada? Esa sale elegida en el menú ("" = ninguna).
+    let idGuardadaElegida = ""
+    for (const direccion of direcciones) {
+        if (mismaDireccion(direccion, datos)) {
+            idGuardadaElegida = String(direccion.id)
+        }
+    }
+
+    // Elige una dirección guardada: copiamos sus datos al borrador.
+    // Si elige "Escribir otra dirección" (""), vaciamos los campos para que escriba una nueva.
+    function elegirGuardada(id: string) {
+        if (id === "") {
+            onCambiarDatos({ ...datos, region: "", comuna: "", calle: "", numero: "", depto: "" })
+            return
+        }
+        for (const direccion of direcciones) {
+            if (String(direccion.id) === id) {
+                onCambiarDatos({
+                    ...datos,
+                    region: direccion.region,
+                    comuna: direccion.comuna,
+                    calle: direccion.calle,
+                    numero: direccion.numero,
+                    depto: direccion.depto,
+                })
+            }
+        }
+    }
+
     // Cambia la región: como las comunas son otras, borramos la comuna que tenía elegida.
     function cambiarRegion(region: string) {
         onCambiarDatos({ ...datos, region: region, comuna: "" })
@@ -114,6 +148,23 @@ function FormularioEntrega({ productos, datos, onCambiarDatos, onContinuar }: Fo
           <h1>Dirección de entrega</h1>
           <p>Ingresa dónde quieres recibir tu pedido.</p>
         </div>
+
+        {/* Solo si tiene direcciones guardadas en Mis datos */}
+        {direcciones.length > 0 && (
+          <div className="direccion-guardada-checkout">
+            <CampoSelect
+              id="entrega-guardada"
+              etiqueta="Usar una dirección guardada"
+              valor={idGuardadaElegida}
+              onCambiar={elegirGuardada}
+            >
+              <option value="">Escribir otra dirección</option>
+              {direcciones.map((direccion) => (
+                <option key={direccion.id} value={String(direccion.id)}>{direccionCompleta(direccion)}</option>
+              ))}
+            </CampoSelect>
+          </div>
+        )}
 
         {/* Los campos van de a dos por fila */}
         <div className="campos-entrega">

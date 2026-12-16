@@ -1,6 +1,6 @@
 /* RESUMEN: estilos del checkout (Flujo 7): paso 1 "Datos", paso 2 "Entrega" (dirección, tipo de despacho,
    "Cómo llega tu pedido"), paso 3 "Pago" (métodos y datos de la tarjeta)
-   y la "Confirmación compra". Solo diseño de escritorio (no se diseña para celulares).
+   y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). Solo diseño de escritorio (no se diseña para celulares).
    Se quitaron los estilos del formulario provisorio de compra (ya no existe).
    El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css. */
 
@@ -271,6 +271,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);                 /* 24px entre bloques */
+}
+
+/* "Usar una dirección guardada": del ancho de una columna de los campos de abajo */
+.direccion-guardada-checkout {
+  width: calc(50% - 30px);
 }
 
 /* Campos de a dos por fila: Región | Comuna, Calle | Número, Depto | Indicaciones */

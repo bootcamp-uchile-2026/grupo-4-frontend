@@ -7,6 +7,8 @@
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:numero.
+// Las direcciones de entrega (Mis datos) se guardan en el navegador, cada una con el email de su cuenta:
+// se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
 import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -21,7 +23,9 @@ import { CheckoutEntrega } from "./pages/CheckoutEntrega"
 import { CheckoutPago } from "./pages/CheckoutPago"
 import { CheckoutConfirmacion } from "./pages/CheckoutConfirmacion"
 import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
-import type { BorradorCheckout } from "./datos/checkout"
+import type { BorradorCheckout, DatosDireccion } from "./datos/checkout"
+import { direccionesDe } from "./datos/direcciones"
+import type { DireccionGuardada } from "./datos/direcciones"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { CuentaFavoritos } from "./pages/CuentaFavoritos"
@@ -112,6 +116,34 @@ function App() {
   const [borradorGuardado, setBorradorCheckout] = useEstadoGuardado<BorradorCheckout>("sobremesa-checkout-borrador", borradorCheckoutVacio)
   // Un borrador guardado antes de existir el paso Entrega no trae región, comuna, etc.: completamos lo que falte.
   const borradorCheckout = completarBorrador(borradorGuardado)
+
+  // Las direcciones de entrega de TODAS las cuentas que usaron este navegador (la API todavía no las guarda).
+  // Cada una lleva el email de su dueño; misDirecciones son solo las de quien inició sesión.
+  const [direcciones, setDirecciones] = useEstadoGuardado<DireccionGuardada[]>("sobremesa-direcciones", [])
+  const misDirecciones = usuario ? direccionesDe(direcciones, usuario.email) : []
+
+  // Guarda una dirección desde Mis datos. id = 0 → es nueva; si no, reemplaza la que tiene ese id.
+  function guardarDireccion(datos: DatosDireccion, id: number) {
+      if (!usuario) {
+          return
+      }
+      if (id === 0) {
+          // Date.now() = los milisegundos desde 1970: un número distinto cada vez, nos sirve de id.
+          const nueva: DireccionGuardada = { ...datos, id: Date.now(), email: usuario.email }
+          setDirecciones([...direcciones, nueva])
+          return
+      }
+      // map arma una lista nueva: la que tiene ese id cambia, las demás quedan igual.
+      const lista = direcciones.map((direccion) =>
+          direccion.id === id ? { ...direccion, ...datos } : direccion
+      )
+      setDirecciones(lista)
+  }
+
+  // Elimina una dirección: filter deja todas menos la que tiene ese id.
+  function eliminarDireccion(id: number) {
+      setDirecciones(direcciones.filter((direccion) => direccion.id !== id))
+  }
 
   // Los favoritos que trajo la API, junto con el token de la sesión que los pidió.
   // Guardamos el token para saber si la lista es de la sesión ACTUAL (si cambió, todavía no llega la nueva).
@@ -414,6 +446,7 @@ function App() {
       <Route path="/checkout/entrega" element={
         <CheckoutEntrega
           productos={productos}
+          direcciones={misDirecciones}
           borrador={borradorCheckout}
           onCambiarBorrador={setBorradorCheckout}
         ></CheckoutEntrega>
@@ -471,6 +504,7 @@ function App() {
           pedidos={pedidos}
           suscripcion={suscripcion}
           favoritos={favoritos}
+          cantidadDirecciones={misDirecciones.length}
           onCuentaCreada={setUsuario}
           onCerrarSesion={cerrarSesion}
         ></CuentaPage>
@@ -492,6 +526,9 @@ function App() {
           onCuentaCreada={setUsuario}
           onActualizarUsuario={setUsuario}
           onCerrarSesion={cerrarSesion}
+          direcciones={misDirecciones}
+          onGuardarDireccion={guardarDireccion}
+          onEliminarDireccion={eliminarDireccion}
         ></CuentaMisDatos>
       } />
       {/* Mi cuenta → Favoritos (Figma C7): la lista de productos marcados con ♡ */}

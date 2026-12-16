@@ -5,6 +5,7 @@
 // Paso 2 "Entrega": región, comuna, calle, número, depto, indicaciones (validarDireccion)
 // y el tipo de despacho: Estándar o Express, con su costo y sus días (DESPACHOS).
 // soloDigitosTelefono y telefonoValido también los usan "Mis datos", Crear cuenta y el panel de administración.
+// validarDireccion y direccionCompleta también las usan las direcciones guardadas de "Mis datos" (datos/direcciones.ts).
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 
 type BorradorCheckout = {
@@ -133,6 +134,16 @@ const esquemaDireccion = z.object({
     numero: z.string().trim().min(1, "Ingresa el número de la dirección"),
 })
 
+// Los datos de una dirección. El borrador del checkout los tiene, y también cada dirección guardada.
+// (Por eso validarDireccion y direccionCompleta reciben este tipo: sirven para los dos.)
+type DatosDireccion = {
+    region: string
+    comuna: string
+    calle: string
+    numero: string
+    depto: string
+}
+
 type ErroresDireccion = {
     region?: string
     comuna?: string
@@ -140,9 +151,9 @@ type ErroresDireccion = {
     numero?: string
 }
 
-// Revisa la dirección del borrador y devuelve los errores encontrados ({} = todo bien).
-function validarDireccion(borrador: BorradorCheckout): ErroresDireccion {
-    const resultado = esquemaDireccion.safeParse(borrador)
+// Revisa una dirección (la del borrador o una guardada) y devuelve los errores encontrados ({} = todo bien).
+function validarDireccion(direccion: DatosDireccion): ErroresDireccion {
+    const resultado = esquemaDireccion.safeParse(direccion)
     const errores: ErroresDireccion = {}
     if (!resultado.success) {
         for (const problema of resultado.error.issues) {
@@ -157,12 +168,12 @@ function validarDireccion(borrador: BorradorCheckout): ErroresDireccion {
 
 // La dirección en una sola línea (sin la región, que el pedido guarda aparte).
 // Ej: "Avenida Irarrázaval 1234, depto 206, Ñuñoa"
-function direccionCompleta(borrador: BorradorCheckout) {
-    let texto = borrador.calle.trim() + " " + borrador.numero.trim()
-    if (borrador.depto.trim() !== "") {
-        texto = texto + ", " + borrador.depto.trim()
+function direccionCompleta(direccion: DatosDireccion) {
+    let texto = direccion.calle.trim() + " " + direccion.numero.trim()
+    if (direccion.depto.trim() !== "") {
+        texto = texto + ", " + direccion.depto.trim()
     }
-    return texto + ", " + borrador.comuna
+    return texto + ", " + direccion.comuna
 }
 
 // En cuántos días llega un despacho, en palabras. Ej: "3 a 5 días" o "llega mañana".
@@ -186,4 +197,4 @@ function completarBorrador(borrador: BorradorCheckout): BorradorCheckout {
 
 export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono, telefonoValido }
 export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, textoDiasDespacho, completarBorrador }
-export type { BorradorCheckout, ErroresDatosContacto, Despacho, ErroresDireccion }
+export type { BorradorCheckout, ErroresDatosContacto, Despacho, DatosDireccion, ErroresDireccion }
