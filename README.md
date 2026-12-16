@@ -1,7 +1,12 @@
-# 🧺 LaSobremesa — Frontend
+<!-- RESUMEN: presentación del frontend de La Sobremesa: qué es, cómo instalarlo, qué páginas tiene,
+     qué partes de la API usa, qué se guarda en el navegador y cómo trabaja el equipo. -->
 
-Ecommerce de productos artesanales chilenos (mermeladas, quesos, aceites)
+# 🧺 La Sobremesa — Frontend
+
+Ecommerce de productos artesanales chilenos (mermeladas, quesos, aceites, vinos)
 con suscripción mensual de cajas. Proyecto del Bootcamp DCC 2026 — Grupo 4.
+
+El diseño sale del Figma **"Wireframes finales"** (letra Poppins, solo versión de escritorio).
 
 <!-- Pendiente: agregar una captura del Home en docs/captura-home.png y descomentar la línea de abajo -->
 <!-- ![Captura del Home](docs/captura-home.png) -->
@@ -13,11 +18,12 @@ con suscripción mensual de cajas. Proyecto del Bootcamp DCC 2026 — Grupo 4.
 - [React Router 8](https://reactrouter.com) — navegación entre páginas
 - [Zod](https://zod.dev) — validación de formularios
 - ESLint — revisión de estilo de código
+- CSS propio (sin librerías de estilos), con los colores y medidas del Figma en variables (`src/components/estilos/estilos.css`)
 
 ## 📋 Requisitos previos
 
 - Node.js 20 o superior
-- npm (o pnpm, según lo que acuerde el equipo)
+- npm
 
 ## 🚀 Instalación
 
@@ -39,30 +45,68 @@ Abre http://localhost:5173 en el navegador.
 | `npm run preview` | Muestra la versión final localmente               |
 | `npm run lint`    | Revisa el código con ESLint                       |
 
+## 🗺️ Páginas
+
+| Ruta | Página |
+|------|--------|
+| `/` | Home: carrusel, categorías, destacados, productores y newsletter |
+| `/catalogo` | Catálogo (PLP): filtros por categoría, productor, conservación y disponibilidad, orden y paginación de a 9 |
+| `/producto/:id` | Ficha de producto (PDP): fotos, compra, acordeón de información, **reseñas** y "También te puede gustar" |
+| `/productores` · `/productores/:id` | Productores y el perfil de cada uno con sus productos |
+| `/categorias` | Categorías (solo ver) |
+| `/carrito` | Carrito |
+| `/checkout` → `/checkout/entrega` → `/checkout/pago` | Checkout en 3 pasos: Datos, Entrega y Pago |
+| `/checkout/confirmacion/:numero` | Compra confirmada |
+| `/suscripcion` | Planes de suscripción y "¿Cómo funciona?" |
+| `/suscripcion/personaliza` → `/entregas` → `/pago` → `/confirmacion` | Pasos para suscribirse |
+| `/cuenta` | Mi cuenta: resumen (o crear cuenta / iniciar sesión si no hay sesión) |
+| `/cuenta/pedidos` · `/cuenta/pedidos/:numero` | Mis pedidos y el detalle de cada uno |
+| `/cuenta/suscripcion` | Mi suscripción: pausar o cancelar |
+| `/cuenta/favoritos` | Favoritos |
+| `/cuenta/mis-datos` | Mis datos: datos personales, **direcciones de entrega** y cambiar contraseña |
+| `/admin` | Panel de administración: resumen (solo rol ADMIN) |
+| `/admin/productos` · `/admin/categorias` · `/admin/proveedores` · `/admin/usuarios` | CRUD de cada uno (solo rol ADMIN) |
+| cualquier otra | Página no encontrada (404) |
+
 ## 🔌 API (backend)
 
-El frontend consume la API **LaSobremesa API**.
-URL base: https://13-184-190-150.sslip.io/
+El frontend usa la **LaSobremesa API**.
+URL base: https://13-184-190-150.sslip.io/ ·
 Documentación Swagger: https://13-184-190-150.sslip.io/api
 
-| Página      | Endpoint                             | Cómo se usa                              |
-|-------------|--------------------------------------|------------------------------------------|
-| Catálogo    | `GET /productos`, `GET /proveedores`, `GET /categorias` | Filtros por categoría y productor (`?categoria=1&productor=2`) |
-| Home        | `GET /categorias`, `GET /productos/top-ventas`, `GET /proveedores` | Categorías principales, productos y productores destacados |
-| Producto    | `GET /productos/{id}`, `GET /proveedores/{id}`, `GET /categorias/{id}` | Ficha del producto con "Agregar al carrito" |
-| Productores | `GET /proveedores`                   | Se cargan solos al abrir la página       |
-| Productor   | `GET /proveedores/{id}`, `GET /productos?proveedorId={id}` | Perfil y sus productos con "Agregar" |
-| Admin       | `POST /productos/{id}/imagenes`, `POST /proveedores/{id}/imagenes` | Subir fotos (archivo con FormData) |
-| Suscripción | `GET /suscripciones`                 | Se cargan solos; si viene vacía, se usan los planes locales |
-| Categorías  | `GET /categorias`                    | Lista pública de categorías              |
-| Mi cuenta   | `POST /registro`                     | Crear cuenta (siempre rol CLIENTE)       |
-| Mi cuenta   | `POST /autenticacion/login`          | Iniciar sesión; devuelve `{ access_token }` (dura 15 minutos) |
-| Mi cuenta   | `GET /usuarios/me`                   | Datos de quien inició sesión (nombre, apellido, email, rol) |
-| Admin       | `/productos`, `/categorias`, `/proveedores`, `/usuarios` | CRUD completo con `Authorization: Bearer <token>` (solo rol ADMIN) |
+| Dónde | Endpoint | Para qué |
+|-------|----------|----------|
+| Home | `GET /categorias`, `GET /productos/top-ventas`, `GET /proveedores` | Categorías, más vendidos y productores |
+| Catálogo | `GET /productos?pagina=1&limite=9&orden=precio_asc…` (+ filtros) | Productos paginados, filtrados y ordenados por la API |
+| Ficha de producto | `GET /productos/{id}`, `GET /proveedores`, `GET /categorias/{id}` | El producto, su productor y su categoría |
+| Ficha de producto | `GET /resenas?productoId=` · `POST /resenas` | Ver reseñas y dejar una (solo cuentas CLIENTE) |
+| Productores | `GET /proveedores/{id}`, `GET /productos?proveedorId=` | Perfil y productos de un productor |
+| Suscripción | `GET /suscripciones` | Precio y estado de los planes |
+| Ingreso | `POST /registro`, `POST /autenticacion/login`, `POST /recuperacion-password` | Crear cuenta, iniciar sesión (el token dura 15 minutos) y recuperar contraseña |
+| Mi cuenta | `GET /usuarios/me`, `PATCH /usuarios/me` | Ver y editar mis datos y mi contraseña |
+| Favoritos | `GET/POST/DELETE /usuarios/me/favoritos` | Los ♡ de cada cuenta |
+| Carrito | `GET/DELETE /carrito`, `POST/PATCH/DELETE /carrito/items` | Con sesión, el carrito también se guarda en la cuenta |
+| Admin | `/productos`, `/categorias`, `/proveedores`, `/usuarios`, `/roles`, `/stock`, `/pedidos` | CRUD, fotos (`POST /…/{id}/imagenes`) y resumen, con `Authorization: Bearer <token>` |
+
+## 💾 Qué se guarda en el navegador
+
+Algunas cosas todavía no existen en la API, así que se guardan en `localStorage`
+con el hook `useEstadoGuardado` (no se pierden al recargar):
+
+| Clave | Qué guarda |
+|-------|------------|
+| `sobremesa-usuario-api` | Quién inició sesión (nombre, email, rol y token) |
+| `sobremesa-carrito-api` | El carrito (sin sesión, o como copia del de la cuenta) |
+| `sobremesa-pedidos-api` | Los pedidos hechos en el checkout |
+| `sobremesa-checkout-borrador` | Lo que se va escribiendo en los pasos del checkout |
+| `sobremesa-suscripcion-v2` · `sobremesa-suscripcion-borrador` | La suscripción y lo que se va eligiendo al suscribirse |
+| `sobremesa-direcciones` | Las direcciones de entrega de Mis datos (cada una con el email de su cuenta) |
+
+> 🔒 Los datos de tarjetas **nunca** se guardan ni se envían.
 
 ## 🔐 Cuentas y panel de administración
 
-Hay **un solo ingreso** para todos, en `/cuenta` (también aparece en Checkout y Suscripción).
+Hay **un solo ingreso** para todos (en Mi cuenta, y también en modales del Checkout, la Suscripción, los ♡ y las reseñas).
 Las cuentas creadas desde la web quedan siempre como **CLIENTE**: solo un ADMIN puede cambiar roles.
 
 ```
@@ -76,9 +120,8 @@ Iniciar sesión ─────────────────────�
                                                ▼
                     App guarda el usuario (con rol y token) → "Hola, Camilo"
                                                │
-                    ¿rol === "ADMIN"? → el header muestra "Administrar ▼"
-                                         (Productos / Categorías / Productores / Usuarios)
-                                         y el menú de Mi cuenta, "🔐 Panel de administración"
+                    ¿rol === "ADMIN"? → el menú de Mi cuenta muestra
+                                         "Panel de administración"
 
 Alguien escribe /admin/productos
    └─ RutaAdmin: ¿no hay usuario o su rol no es ADMIN? → <Navigate to="/cuenta" />
@@ -94,46 +137,29 @@ Dentro del panel, cada acción envía "Authorization: Bearer <token>"
 
 ```
 src/
-├── pages/        # Una página por ruta (Home, PLP, PDP, Carrito...)
-├── components/   # Piezas reutilizables, agrupadas por sección
-├── datos/        # Conexión con la API (api.ts), carrito, planes de suscripción y tipos
+├── pages/        # Una página por ruta (Home, PLP, PDP, Checkout..., y admin/ con el panel)
+├── components/   # Piezas de cada sección (catalogo, ficha_producto, checkout, cuenta, admin...)
+│   └── estilos/  # estilos.css: colores, letras y medidas del Figma, y los botones
+├── datos/        # Conexión con la API (api.ts), validaciones con Zod y tipos de cada parte
 ├── hooks/        # Hooks propios (useEstadoGuardado → localStorage)
-├── assets/       # Imágenes
-├── App.tsx       # Todas las rutas
+├── assets/       # Logo, íconos del Figma e imágenes
+├── App.tsx       # Datos compartidos (usuario, carrito, favoritos, direcciones...) y todas las rutas
 └── main.tsx      # Punto de entrada
 ```
-
-## 🗺️ Páginas
-
-| Ruta               | Página                    |
-|--------------------|---------------------------|
-| `/`                | Home                      |
-| `/catalogo`        | Catálogo (PLP)            |
-| `/producto/:id`    | Detalle de producto (PDP) |
-| `/productores`     | Productores               |
-| `/productores/:id` | Perfil de un productor    |
-| `/carrito`         | Carrito                   |
-| `/checkout`        | Pago                      |
-| `/suscripcion`     | Suscripción               |
-| `/cuenta`          | Mi cuenta (crear cuenta / iniciar sesión) |
-| `/categorias`      | Categorías (solo ver)     |
-| `/admin/productos` | Admin: CRUD de productos (solo ADMIN)   |
-| `/admin/categorias` | Admin: CRUD de categorías (solo ADMIN) |
-| `/admin/proveedores` | Admin: CRUD de productores (solo ADMIN) |
-| `/admin/usuarios`  | Admin: CRUD de usuarios (solo ADMIN)    |
 
 ## 🌿 Flujo de trabajo
 
 - `main`: versión estable · `develop`: integración
-- Cada tarea en su rama: `feature/<número-de-issue>` (ej: `feature/53`)
+- Cada tarea en su rama: `feature/<número>` (ej: `feature/85`), creada desde `develop`
 - Pull Request hacia `develop`, con al menos 1 revisión del equipo
 - Mensajes de commit en español, en presente: "Se agrega el componente Productor"
 
 ## ✍️ Convenciones
 
 - Componentes en PascalCase (`TarjetaPlan`), archivos en snake_case (`tarjeta_plan.tsx`)
+- Cada archivo empieza con un comentario `RESUMEN:` que cuenta qué hace
 - Comentarios en español, explicando el "por qué"
-- Correr `npm run lint` antes de abrir un PR
+- Correr `npm run lint` y `npm run build` antes de abrir un PR
 
 ## 👥 Equipo
 
