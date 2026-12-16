@@ -82,7 +82,6 @@ function FormularioDatos({ usuario, datos, onCambiarDatos, onIniciarSesion, onCo
             placeholder="Ej: Camila Rojas"
             autoComplete="name"
             error={errores.nombre}
-            iconoError={false}
           />
           <CampoTexto
             id="checkout-email"
@@ -93,7 +92,6 @@ function FormularioDatos({ usuario, datos, onCambiarDatos, onIniciarSesion, onCo
             placeholder="email@ejemplo.com"
             autoComplete="email"
             error={errores.email}
-            iconoError={false}
           />
           <CampoTexto
             id="checkout-telefono"
@@ -104,7 +102,6 @@ function FormularioDatos({ usuario, datos, onCambiarDatos, onIniciarSesion, onCo
             placeholder="+56 9 1234 5678"
             autoComplete="tel"
             error={errores.telefono}
-            iconoError={false}
           />
 
           {/* Casilla opcional: solo para el invitado. La cuenta se le ofrece al final de la compra. */}

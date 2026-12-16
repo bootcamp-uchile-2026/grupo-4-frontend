@@ -151,7 +151,7 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
 
             <CampoTexto id="categoria-nombre" etiqueta="Nombre de la categoría *" tipo="text"
               valor={nombre} onCambiar={setNombre}
-              placeholder="Ej: Quesos" error={errorNombre} iconoError={false} />
+              placeholder="Ej: Quesos" error={errorNombre} />
 
             {errorGeneral && <p className="mensaje-error-modal" role="alert">{errorGeneral}</p>}
 

@@ -1,5 +1,5 @@
 // RESUMEN: los campos de los formularios del modal de acceso (Figma: "Input texto" y "Contraseña").
-// Cada campo tiene etiqueta, caja y, si hay error, el borde y el texto en rojo con un "⚠".
+// Cada campo tiene etiqueta, caja y, si hay error, el borde y el texto en rojo (sin "⚠", como en el Figma).
 // Los usan Iniciar sesión, Crear cuenta y Recuperar contraseña, el paso Datos del checkout
 // y los formularios del panel de administración (que además usan CampoSelect, el menú desplegable).
 // CampoFechaNacimiento = los 3 menús Día, Mes y Año (Figma "8.7 Completa tu perfil").
@@ -19,11 +19,10 @@ type CampoTextoProps = {
     autoComplete?: string               // le ayuda al navegador a autocompletar
     error?: string                      // "" o sin error = se ve normal
     marcarError?: boolean               // true = borde rojo aunque el mensaje vaya en otro campo
-    iconoError?: boolean                // false = el mensaje de error va sin "⚠" (así está en el checkout)
     soloLectura?: boolean               // true = se ve y se puede copiar, pero no se puede cambiar
 }
 
-function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error, marcarError, iconoError = true, soloLectura = false }: CampoTextoProps) {
+function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoComplete, error, marcarError, soloLectura = false }: CampoTextoProps) {
     // Si hay error, sumamos la clase "con-error" (pinta todo en rojo en el CSS).
     const hayError = Boolean(error) || marcarError === true
     const clase = hayError ? "campo-modal con-error" : "campo-modal"
@@ -45,7 +44,7 @@ function CampoTexto({ id, etiqueta, tipo, valor, onCambiar, placeholder, autoCom
                     aria-describedby={error ? id + "-error" : undefined}
                 />
             </div>
-            {error && <p id={id + "-error"} className="campo-modal-error">{iconoError ? "⚠ " : ""}{error}</p>}
+            {error && <p id={id + "-error"} className="campo-modal-error">{error}</p>}
         </div>
     )
 }
@@ -59,11 +58,10 @@ type CampoContrasenaProps = {
     placeholder?: string   // si no se pasa, se ven puntitos "••••••••"
     error?: string
     marcarError?: boolean  // true = borde rojo aunque el mensaje vaya en otro lado
-    iconoError?: boolean   // false = el mensaje de error va sin "⚠" (así está en el panel de administración)
     obligatorio?: boolean  // false = se puede dejar vacío (ej: "Nueva contraseña" al editar un usuario)
 }
 
-function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError, iconoError = true, obligatorio = true }: CampoContrasenaProps) {
+function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeholder = "••••••••", error, marcarError, obligatorio = true }: CampoContrasenaProps) {
     // true = se ve la contraseña, false = se ve con puntitos.
     const [visible, setVisible] = useState(false)
     const hayError = Boolean(error) || marcarError === true
@@ -93,7 +91,7 @@ function CampoContrasena({ id, etiqueta, valor, onCambiar, autoComplete, placeho
                     <img src={visible ? iconoOcultar : iconoVer} alt="" width="20" height="20" />
                 </button>
             </div>
-            {error && <p id={id + "-error"} className="campo-modal-error">{iconoError ? "⚠ " : ""}{error}</p>}
+            {error && <p id={id + "-error"} className="campo-modal-error">{error}</p>}
         </div>
     )
 }

@@ -31,9 +31,11 @@
   box-shadow: 0 8px 12px rgba(66, 36, 8, 0.12);
 }
 
-/* ::backdrop = el fondo oscuro que el navegador pone detrás del modal */
+/* ::backdrop = el fondo oscuro que el navegador pone detrás del modal.
+   Figma "Fondo oscuro": café #1c0f03 al 40% y la página de atrás un poco borrosa (igual que el carrito). */
 .modal-acceso::backdrop {
-  background-color: rgba(31, 20, 8, 0.5);
+  background-color: rgba(28, 15, 3, 0.4);
+  backdrop-filter: blur(3px);   /* desenfoca lo que hay detrás */
 }
 
 /* Mientras el modal está abierto, la página de atrás no se mueve con la rueda del mouse */
@@ -54,12 +56,6 @@ body:has(.modal-acceso[open]) {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-}
-
-.modal-acceso-textos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);   /* 24px entre título y descripción (Figma) */
 }
 
 .modal-acceso-titulo {
@@ -336,6 +332,15 @@ body:has(.modal-acceso[open]) {
 }
 .modal-acceso .enlace-centrado { align-self: center; }
 .modal-acceso .enlace-derecha { align-self: flex-end; }   /* "¿Olvidaste tu contraseña?" */
+/* "¿Olvidaste tu contraseña?" en el Figma (Links S): 12px normal, verde oscuro, 44px de alto para tocarlo fácil */
+.modal-acceso .enlace-olvido {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+  font-weight: var(--font-weight-regular);
+  line-height: 16px;
+  color: #002a14;
+}
 
 /* En el Figma el botón principal queda un poco más separado del último campo (24px en vez de 16px) */
 .formulario-modal > .boton-modal {

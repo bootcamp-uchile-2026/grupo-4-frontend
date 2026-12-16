@@ -118,14 +118,13 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
           <div className="modal-acceso-interior">
             {/* Encabezado: título + botón cerrar (X) */}
             <div className="modal-acceso-encabezado">
-              <div className="modal-acceso-textos">
-                <h2 id="modal-acceso-titulo" className="modal-acceso-titulo">{titulo}</h2>
-                <p className="modal-acceso-descripcion">{descripcion}</p>
-              </div>
+              <h2 id="modal-acceso-titulo" className="modal-acceso-titulo">{titulo}</h2>
               <button type="button" className="boton-cerrar-modal" aria-label="Cerrar" onClick={onCerrar}>
                 <img src={iconoCerrar} alt="" width="24" height="24" />
               </button>
             </div>
+            {/* La descripción va debajo del encabezado para usar todo el ancho del modal (como en el Figma) */}
+            <p className="modal-acceso-descripcion">{descripcion}</p>
 
             {conPestanas && (
               // En el Figma, pestañas, botones sociales, divisor y formulario van más juntos (16px):

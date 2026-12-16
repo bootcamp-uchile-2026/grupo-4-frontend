@@ -70,7 +70,7 @@ function EditarDatos({ perfil, token, onGuardado, onCancelar }: EditarDatosProps
           </div>
 
           {/* role="alert": el lector de pantalla lee el error apenas aparece */}
-          {errorApi !== "" && <p className="campo-modal-error" role="alert">⚠ {errorApi}</p>}
+          {errorApi !== "" && <p className="campo-modal-error" role="alert">{errorApi}</p>}
 
           <div className="botones-mis-datos">
             <button type="submit" className="boton boton-primario" disabled={guardando}>

@@ -67,6 +67,10 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
             setProcesando(false)
             if (esTarjeta && pagoRechazado(tarjeta)) {
                 setRechazado(true)
+                // Como en el Figma "Pago rechazado": se borran los datos de la tarjeta para escribirlos de nuevo.
+                // intentoPagar vuelve a false para que los campos vacíos no se pinten en rojo.
+                setTarjeta(tarjetaVacia)
+                setIntentoPagar(false)
                 // Llevamos la pantalla hasta el aviso para que se vea.
                 document.getElementById(ID_AVISO_PAGO_RECHAZADO)?.scrollIntoView({ behavior: "smooth", block: "center" })
                 return
@@ -136,7 +140,6 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
                     placeholder="0000 0000 0000 0000"
                     autoComplete="cc-number"
                     error={errores.numero}
-                    iconoError={false}
                   />
                   <p className="nota-marca">
                     {marca === "" ? "Detectamos la marca de tu tarjeta automáticamente." : "Tarjeta " + marca + "."}
@@ -152,7 +155,6 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
                       placeholder="MM / AA"
                       autoComplete="cc-exp"
                       error={errores.vencimiento}
-                      iconoError={false}
                     />
                     <CampoTexto
                       id="pago-cvv"
@@ -163,7 +165,6 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
                       placeholder="000"
                       autoComplete="cc-csc"
                       error={errores.cvv}
-                      iconoError={false}
                     />
                   </div>
 
@@ -176,7 +177,6 @@ function FormularioPago({ total, onPagoAprobado }: FormularioPagoProps) {
                     placeholder="Como aparece en la tarjeta"
                     autoComplete="cc-name"
                     error={errores.nombre}
-                    iconoError={false}
                   />
                 </div>
               )}

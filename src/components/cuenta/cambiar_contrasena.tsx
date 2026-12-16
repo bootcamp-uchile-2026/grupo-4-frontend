@@ -53,7 +53,7 @@ function CambiarContrasena({ token, onCambiada, onCancelar }: CambiarContrasenaP
               autoComplete="new-password" valor={repetir} onCambiar={setRepetir} error={errores.repetir}></CampoContrasena>
           </div>
 
-          {errorApi !== "" && <p className="campo-modal-error" role="alert">⚠ {errorApi}</p>}
+          {errorApi !== "" && <p className="campo-modal-error" role="alert">{errorApi}</p>}
 
           <div className="botones-mis-datos">
             <button type="submit" className="boton boton-primario" disabled={guardando}>

@@ -120,7 +120,7 @@ function ModalResena({ productoId, nombreProducto, token, onCreada, onCerrar }: 
 
               <CampoTexto id="resena-titulo" etiqueta="Título *" tipo="text"
                 valor={formulario.titulo} onCambiar={(valor) => setFormulario({ ...formulario, titulo: valor })}
-                placeholder="Ej: Muy sabroso" error={errores.titulo} iconoError={false} />
+                placeholder="Ej: Muy sabroso" error={errores.titulo} />
 
               {/* Comentario: texto largo (<textarea>). Usa las mismas clases que los otros campos del modal. */}
               <div className={errores.detalle ? "campo-modal con-error" : "campo-modal"}>

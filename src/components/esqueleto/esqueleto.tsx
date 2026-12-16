@@ -9,16 +9,26 @@ function EsqueletoTitulo() {
     return <span className="esqueleto esqueleto-titulo" aria-hidden="true"></span>
 }
 
-// Tarjeta de producto falsa: foto, nombre, productor, estrellas y precio.
+// Tarjeta de producto falsa (Figma "Skeleton · Card producto"): foto, nombre, productor, estrellas,
+// y abajo una fila con el precio a la izquierda y los botones ♡ y 🛒 a la derecha.
+// conBotones = true solo en el catálogo: las tarjetas del Inicio (Productos destacados) no tienen ♡ ni 🛒.
 // style={{ width: "70%" }}: cada línea tiene un ancho distinto para que parezca texto real.
-function EsqueletoTarjetaProducto() {
+type EsqueletoTarjetaProductoProps = {
+    conBotones?: boolean   // true = se dibujan los dos círculos de ♡ y 🛒
+}
+
+function EsqueletoTarjetaProducto({ conBotones = false }: EsqueletoTarjetaProductoProps) {
     return (
         <div className="esqueleto-tarjeta" aria-hidden="true">
             <span className="esqueleto esqueleto-foto-producto"></span>
-            <span className="esqueleto esqueleto-linea" style={{ width: "85%" }}></span>
-            <span className="esqueleto esqueleto-linea" style={{ width: "50%" }}></span>
-            <span className="esqueleto esqueleto-linea" style={{ width: "30%" }}></span>
-            <span className="esqueleto esqueleto-linea" style={{ width: "40%" }}></span>
+            <span className="esqueleto esqueleto-linea-nombre" style={{ width: "73%" }}></span>
+            <span className="esqueleto esqueleto-linea" style={{ width: "43%" }}></span>
+            <span className="esqueleto esqueleto-linea-puntaje" style={{ width: "27%" }}></span>
+            <div className="esqueleto-fila-precio">
+                <span className="esqueleto esqueleto-precio"></span>
+                {conBotones && <span className="esqueleto esqueleto-boton-icono"></span>}
+                {conBotones && <span className="esqueleto esqueleto-boton-icono"></span>}
+            </div>
         </div>
     )
 }

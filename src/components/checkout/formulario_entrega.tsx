@@ -205,7 +205,6 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
             placeholder="Ejemplo: Avenida Providencia"
             autoComplete="address-line1"
             error={errores.calle}
-            iconoError={false}
           />
           <CampoTexto
             id="entrega-numero"
@@ -215,7 +214,6 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
             onCambiar={(valor) => onCambiarDatos({ ...datos, numero: valor })}
             placeholder="Ejemplo: 1234"
             error={errores.numero}
-            iconoError={false}
           />
           <CampoTexto
             id="entrega-depto"

@@ -146,10 +146,10 @@ function CompletarPerfil({ cuenta, perfilInicial, onVolver, onEmailRepetido, onC
           <div className="fila-campos-modal">
             <CampoTexto id="perfil-rut" etiqueta="RUT" tipo="text" placeholder="12.345.678-5"
               valor={formulario.rut} onCambiar={(valor) => cambiarCampo("rut", valor)}
-              error={errores.rut} iconoError={false}></CampoTexto>
+              error={errores.rut}></CampoTexto>
             <CampoTexto id="perfil-telefono" etiqueta="Teléfono" tipo="tel" placeholder="+56 9 1234 5678" autoComplete="tel"
               valor={formulario.telefono} onCambiar={(valor) => cambiarCampo("telefono", valor)}
-              error={errores.telefono} iconoError={false}></CampoTexto>
+              error={errores.telefono}></CampoTexto>
           </div>
 
           <CampoFechaNacimiento id="perfil-fecha" dia={formulario.dia} mes={formulario.mes} anio={formulario.anio}
@@ -172,7 +172,7 @@ function CompletarPerfil({ cuenta, perfilInicial, onVolver, onEmailRepetido, onC
           </div>
 
           {/* Solo se muestra si hay un error general. role="alert" = el lector de pantalla lo lee apenas aparece. */}
-          {mensaje && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
+          {mensaje && <p className="mensaje-error-modal" role="alert">{mensaje}</p>}
 
           {/* Figma "Acciones": Volver (secundario) y Guardar (principal), mitad y mitad */}
           <div className="acciones-perfil">

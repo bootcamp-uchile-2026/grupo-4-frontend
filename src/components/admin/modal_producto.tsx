@@ -242,7 +242,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
 
               <CampoTexto id="producto-nombre" etiqueta="Nombre del producto *" tipo="text"
                 valor={formulario.nombre} onCambiar={(valor) => cambiarCampo("nombre", valor)}
-                placeholder="Ej: Queso maduro Don Pedro" error={errores.nombre} iconoError={false} />
+                placeholder="Ej: Queso maduro Don Pedro" error={errores.nombre} />
 
               <div className="fila-campos-modal">
                 <CampoSelect id="producto-productor" etiqueta="Productor *"
@@ -267,13 +267,13 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
               <div className="fila-campos-modal fila-tres-campos">
                 <CampoTexto id="producto-precio" etiqueta="Precio *" tipo="number"
                   valor={formulario.precio} onCambiar={(valor) => cambiarCampo("precio", valor)}
-                  placeholder="$0" error={errores.precio} iconoError={false} />
+                  placeholder="$0" error={errores.precio} />
                 <CampoTexto id="producto-descuento" etiqueta="Descuento (%)" tipo="number"
                   valor={formulario.descuento} onCambiar={(valor) => cambiarCampo("descuento", valor)}
-                  placeholder="0" error={errores.descuento} iconoError={false} />
+                  placeholder="0" error={errores.descuento} />
                 <CampoTexto id="producto-stock" etiqueta="Stock disponible *" tipo="number"
                   valor={formulario.stock} onCambiar={(valor) => cambiarCampo("stock", valor)}
-                  placeholder="0" error={errores.stock} iconoError={false} />
+                  placeholder="0" error={errores.stock} />
               </div>
 
               <div className="fila-campos-modal">
@@ -288,12 +288,12 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                 {/* En el Figma aquí va "Formato o peso", pero la API no tiene ese dato y sí pide Ingredientes */}
                 <CampoTexto id="producto-ingredientes" etiqueta="Ingredientes *" tipo="text"
                   valor={formulario.ingredientes} onCambiar={(valor) => cambiarCampo("ingredientes", valor)}
-                  placeholder="Ej: Leche, sal y cuajo" error={errores.ingredientes} iconoError={false} />
+                  placeholder="Ej: Leche, sal y cuajo" error={errores.ingredientes} />
               </div>
 
               <CampoTexto id="producto-descripcion" etiqueta="Descripción *" tipo="text"
                 valor={formulario.descripcion} onCambiar={(valor) => cambiarCampo("descripcion", valor)}
-                placeholder="Cuenta cómo se elabora, su sabor y cómo disfrutarlo" error={errores.descripcion} iconoError={false} />
+                placeholder="Cuenta cómo se elabora, su sabor y cómo disfrutarlo" error={errores.descripcion} />
 
               {/* Casilla (mismo diseño que la de Términos en Crear cuenta). Los destacados salen en el Home. */}
               <label className="casilla-modal">

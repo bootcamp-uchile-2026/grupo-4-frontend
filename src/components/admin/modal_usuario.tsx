@@ -211,15 +211,15 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
               <div className="fila-campos-modal">
                 <CampoTexto id="usuario-nombre" etiqueta="Nombre *" tipo="text"
                   valor={formulario.nombre} onCambiar={(valor) => cambiarCampo("nombre", valor)}
-                  placeholder="Ej: Camila" error={errores.nombre} iconoError={false} />
+                  placeholder="Ej: Camila" error={errores.nombre} />
                 <CampoTexto id="usuario-apellido" etiqueta="Apellido *" tipo="text"
                   valor={formulario.apellido} onCambiar={(valor) => cambiarCampo("apellido", valor)}
-                  placeholder="Ej: Soto" error={errores.apellido} iconoError={false} />
+                  placeholder="Ej: Soto" error={errores.apellido} />
               </div>
 
               <CampoTexto id="usuario-email" etiqueta="Email *" tipo="email"
                 valor={formulario.email} onCambiar={(valor) => cambiarCampo("email", valor)}
-                placeholder="email@ejemplo.com" error={errores.email} iconoError={false} />
+                placeholder="email@ejemplo.com" error={errores.email} />
 
               {/* RUT, teléfono, fecha de nacimiento y contraseña: solo al crear (la API los pide para abrir la cuenta) */}
               {esNuevo && (
@@ -227,16 +227,16 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                   <div className="fila-campos-modal">
                     <CampoTexto id="usuario-rut" etiqueta="RUT *" tipo="text"
                       valor={formulario.rut} onCambiar={(valor) => cambiarCampo("rut", valor)}
-                      placeholder="12.345.678-5" error={errores.rut} iconoError={false} />
+                      placeholder="12.345.678-5" error={errores.rut} />
                     <CampoTexto id="usuario-telefono" etiqueta="Teléfono *" tipo="tel"
                       valor={formulario.telefono} onCambiar={(valor) => cambiarCampo("telefono", valor)}
-                      placeholder="+56 9 1234 5678" error={errores.telefono} iconoError={false} />
+                      placeholder="+56 9 1234 5678" error={errores.telefono} />
                   </div>
                   <CampoFechaNacimiento id="usuario-fecha" dia={formulario.dia} mes={formulario.mes} anio={formulario.anio}
                     onCambiar={(campo, valor) => cambiarCampo(campo, valor)} error={errores.fecha} />
                   <CampoContrasena id="usuario-password" etiqueta="Contraseña *"
                     valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
-                    autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} iconoError={false} />
+                    autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} />
                 </>
               )}
 
@@ -245,7 +245,7 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 <>
                   <CampoContrasena id="usuario-password" etiqueta="Nueva contraseña"
                     valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
-                    autoComplete="new-password" placeholder="Déjala vacía para no cambiarla" error={errores.password} iconoError={false}
+                    autoComplete="new-password" placeholder="Déjala vacía para no cambiarla" error={errores.password}
                     obligatorio={false} />
                   <p className="nota-campo-admin">Mínimo 8 caracteres. Avísale a la persona su contraseña nueva.</p>
                 </>
