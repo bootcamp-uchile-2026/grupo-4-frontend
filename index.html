@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<!-- RESUMEN: la única página HTML del sitio. React dibuja todo dentro de <div id="root">.
+     Aquí se carga la letra Poppins desde Google Fonts (la del Figma y del design system,
+     ver --font-primary en src/components/estilos/estilos.css). Sin estas líneas el navegador
+     usaba la letra del sistema. lang="es" porque el sitio está en español. -->
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>grupo-4-frontend</title>
+    <title>La Sobremesa</title>
+    <!-- Poppins en los 4 grosores que usa el proyecto: 400 normal, 500 medio, 600 semibold y 700 bold.
+         "preconnect" adelanta la conexión con Google para que la letra llegue antes.
+         "display=swap" muestra el texto altiro con otra letra y cambia a Poppins apenas llega. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" />
   </head>
   <body>
     <div id="root"></div>
