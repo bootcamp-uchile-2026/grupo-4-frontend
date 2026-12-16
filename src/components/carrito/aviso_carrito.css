@@ -3,7 +3,7 @@
 
 .aviso-carrito {
   position: fixed;          /* "fijo": queda en el mismo lugar de la pantalla aunque bajemos */
-  top: 96px;
+  top: 109px;               /* justo bajo el header de 108px (Figma: el aviso empieza en y = 109) */
   right: max(var(--space-5), calc((100vw - 1120px) / 2));  /* alineado con el borde del contenido */
   z-index: 50;              /* encima de la página */
   display: flex;

@@ -6,6 +6,7 @@
 // "Inicia sesión en La Sobremesa" (Figma 8.0) y desde ahí el de "Iniciar sesión / Crear cuenta".
 // El 🛒 muestra cuántas unidades hay en el carrito y abre su previsualización (Figma Flujo 5).
 // El ♡ lleva a Mi cuenta → Favoritos (/cuenta/favoritos).
+// El logo es la imagen del Figma ("Logo" naranjo de "Header desktop"), no texto.
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ModalAcceso } from "../cuenta/modal_acceso"
@@ -15,6 +16,7 @@ import { PrevisualizacionCarrito } from "../carrito/previsualizacion_carrito"
 import type { Usuario } from "../../datos/usuario"
 import type { Producto } from "../../datos/carrito"
 import iconoCarrito from "../../assets/iconos/carrito.svg"
+import logo from "../../assets/logo-la-sobremesa.svg"
 import "./header.css"
 import "../estilos/estilos.css"
 
@@ -56,7 +58,10 @@ function Encabezado({ usuario, onSesionIniciada, productosCarrito }: EncabezadoP
     return(
         <header className="encabezado">
         <div className="contenedor encabezado-interior">
-          <Link to="/" className="logo">La Sobremesa</Link>
+          {/* El logo lleva al inicio. alt = lo que lee un lector de pantalla (el nombre de la tienda). */}
+          <Link to="/" className="logo">
+            <img src={logo} alt="La Sobremesa" width="70" height="41" />
+          </Link>
 
           <nav className="menu-navegacion" aria-label="Principal">
             <Link to="/catalogo">Productos</Link>
