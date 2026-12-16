@@ -268,6 +268,12 @@
 }
 
 /* ---------- 3. KIT DE BIENVENIDA ---------- */
+/* El Figma (442:33034) deja los regalos en 1082px de ancho, no en el ancho completo de 1344px.
+   Sumamos los márgenes de adentro del contenedor (48px a cada lado). */
+.kit-contenedor {
+  max-width: calc(1082px + 2 * var(--container-gutter));
+}
+
 .kit-grupo + .kit-grupo {
   margin-top: var(--space-6);
 }
@@ -384,7 +390,7 @@
 }
 
 .flujo-suscripcion-ancho {
-  max-width: var(--container-max);
+  max-width: 1120px;   /* el paso Pago del Figma mide 1120px (no usa el ancho completo de 1344px) */
 }
 
 /* ---------- Stepper (1 Personaliza — 2 Entregas — 3 Pago) ---------- */

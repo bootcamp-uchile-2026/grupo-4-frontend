@@ -1,5 +1,5 @@
 /* RESUMEN: estilos de la ficha de producto (/producto/:id) según el Figma "4. Ficha de producto":
-   miga de pan, galería con miniaturas, información y compra (con la calificación), cajas de datos, acordeón
+   miga de pan, galería con miniaturas, información y compra (con la calificación), cajas de datos, acordeón (18px peso medio, como el Figma 551:52981)
    y "También te puede gustar".
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
@@ -287,31 +287,46 @@
   color: var(--color-texto-primario);
 }
 
-/* ---------- ACORDEÓN (Figma "Acordeón desktop") ---------- */
+/* ---------- ACORDEÓN (Figma "Acordeón desktop", ficha 551:52981) ----------
+   Cada parte: 16px arriba y abajo, 8px entre el título y el texto, línea abajo.
+   Entre una parte y otra hay 24px. Cerrada mide 60px de alto. */
+.acordeon-producto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);   /* 24px */
+}
+
 .acordeon-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);   /* 8px */
+  padding-block: var(--space-4);   /* 16px */
   border-bottom: var(--border-width) solid var(--color-borde-suave);
 }
 
-/* El título es un botón que ocupa todo el ancho, con la flecha a la derecha */
+/* El título es un botón que ocupa todo el ancho, con la flecha a la derecha.
+   Label/l del Figma: 18px, peso medio (igual que "Reseñas") */
 .acordeon-titulo {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 44px;
-  padding-block: var(--space-4);
+  min-height: 28px;
+  padding: 0;
   border: none;
   background: none;
   cursor: pointer;
   font: inherit;
-  font-size: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-size: 1.125rem;   /* 18px */
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
   color: var(--color-texto-primario);
   text-align: left;
 }
 
+/* Texto de adentro: Body/s (12px) café claro */
 .acordeon-contenido {
-  padding-bottom: var(--space-4);
+  margin: 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--color-texto-secundario);

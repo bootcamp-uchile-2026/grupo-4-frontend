@@ -1,4 +1,4 @@
-/* RESUMEN: estilos del header y de algunas secciones del Home (franja de confianza, categorías, productores, newsletter),
+/* RESUMEN: estilos del header y de algunas secciones del Home (franja de confianza, categorías, productores, newsletter verde con la copa del Figma),
    más el número naranjo del 🛒 del header (Flujo 5). La franja de confianza sigue el Figma "banner/Desktop".
    Se quitaron los estilos del menú "Administrar": el panel admin ahora está en Mi cuenta.
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
@@ -106,45 +106,71 @@
     border-radius: var(--radius-full);
   }
   
-  /* NEWSLETTER (banda oscura) */
+  /* NEWSLETTER (Figma "Barra newsletter desktop"): fondo verde #348259, 32px arriba y abajo,
+     textos crema y el botón verde oscuro. El dibujo de la copa se sale por arriba y por abajo:
+     overflow: hidden corta lo que sobra. */
   .banda-newsletter {
-    background-color: var(--color-dark);
-    color: var(--color-on-primary);
-    padding-block: var(--space-7);
+    position: relative;   /* para ubicar la copa respecto de la franja */
+    overflow: hidden;
+    background-color: #348259;   /* color/green/400 */
+    color: var(--color-texto-sobre-marca);
+    padding-block: var(--space-6);   /* 32px */
   }
-  
+
+  /* En el Home la newsletter va justo antes del footer: sin espacio entre los dos (como el Figma) */
+  .banda-newsletter + .pie-pagina {
+    margin-top: 0;
+  }
+
+  /* La copa: pegada al borde derecho, 32px más arriba que la franja (Figma: top -21.49%) */
+  .copa-newsletter {
+    position: absolute;
+    top: -32px;
+    right: 5px;
+  }
+
   .banda-newsletter-interior {
+    position: relative;   /* queda encima de la copa */
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: var(--space-5);
   }
-  
-  .banda-newsletter h2 {
-    margin-block: var(--space-2);
-    color: var(--color-on-primary);
-  }
-  
+
+  /* "Newsletter": 14px normal (en el Figma no va en mayúsculas) */
   .banda-newsletter .texto-eyebrow {
-    color: var(--color-primary-muted);
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-texto-sobre-marca);
   }
-  
-  .banda-newsletter p {
-    color: var(--color-disabled-text);
+
+  /* Título: 24px seminegrita */
+  .banda-newsletter h2 {
+    margin-block: var(--space-2) var(--space-1);
+    font-size: 1.5rem;
+    line-height: 30px;
+    color: var(--color-texto-sobre-marca);
   }
-  
-  /* Botón secundario sobre fondo oscuro: fondo claro para contraste */
-  .banda-newsletter .boton-secundario {
-    background-color: var(--color-surface);
-    border-color: var(--color-surface);
+
+  /* "Descubre nuevos sabores cada mes.": 18px peso medio */
+  .banda-newsletter-bajada {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--color-texto-sobre-marca);
   }
-  
-  .banda-newsletter .boton-secundario:hover {
-    background-color: var(--color-primary-subtle);
-  }
-  
-  .banda-newsletter .boton-secundario:active {
-    background-color: var(--color-primary-muted);
+
+  /* Botón grande del Figma (Button L): 52px de alto, texto de 18px, esquinas de 12px */
+  .boton-newsletter {
+    --boton-alto: 52px;
+    --boton-padding-x: 24px;
+    --boton-font-size: 1.125rem;
+    border-radius: var(--radius-lg);
+    font-weight: 500;
   }
   
   
