@@ -1,0 +1,199 @@
+/* RESUMEN: estilos de las reseñas en la ficha del producto (Figma 551:52510).
+   - Acordeón "Reseñas": título de 18px con una flecha y una línea abajo.
+   - Cada reseña: un círculo verde con un ícono, el título, las estrellas y el comentario.
+   - Botón "Agregar reseña +" a la derecha.
+   - Modal para escribir la reseña: estrellas para elegir y un cuadro de texto largo. */
+
+/* ---------- Bloque completo ---------- */
+.resenas-producto {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;   /* Figma: 24px entre los bloques de la columna */
+}
+
+/* ---------- Título del acordeón (Label/l: 18px, peso medio) ---------- */
+.resenas-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 16px 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-borde-suave);
+  font: inherit;
+  font-size: 1.125rem;   /* 18px */
+  font-weight: 500;
+  color: var(--color-texto-primario);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Textos sueltos: "Cargando...", error o "todavía no tiene reseñas" */
+.resenas-mensaje {
+  margin: 0;
+  padding: 16px 0;
+  font-size: var(--font-size-sm);   /* 14px */
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Lista de reseñas ---------- */
+.lista-resenas {
+  margin: 0;
+  padding: 0;
+  list-style: none;   /* sin viñetas */
+}
+
+/* Ítem de reseña: 16px arriba y abajo, 8px entre filas, línea abajo */
+.item-resena {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-borde-suave);
+}
+
+/* Fila de arriba: círculo + título + estrellas */
+.item-resena-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Círculo de 32px con fondo verde clarito */
+.item-resena-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;   /* que no se aplaste si el título es largo */
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* Título de la reseña: 14px peso medio. "flex: 1" lo estira y empuja las estrellas a la derecha */
+.item-resena-titulo {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-texto-primario);
+}
+
+/* Comentario: 14px con 20px de alto de línea */
+.item-resena-texto {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-primario);
+}
+
+/* Aviso de "¡Gracias! Publicamos tu reseña." */
+.resenas-aviso {
+  margin: 16px 0 0;
+  padding: 12px;
+  border-radius: 4px;
+  background-color: var(--color-fondo-resaltes);
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+}
+
+/* ---------- Botón "Agregar reseña +" ---------- */
+.resenas-acciones {
+  display: flex;
+  justify-content: flex-end;   /* a la derecha, como en el Figma */
+  margin-top: 24px;
+}
+
+.boton-agregar-resena {
+  --boton-alto: 44px;
+  --boton-font-size: 1rem;   /* 16px */
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* ---------- Modal: elegir las estrellas ---------- */
+.selector-estrellas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;   /* el <fieldset> trae un borde por defecto */
+}
+
+.selector-estrellas legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-texto-primario);
+}
+
+.selector-estrellas-opciones {
+  display: flex;
+  gap: 4px;
+}
+
+/* Cada estrella es un <label>: al hacer clic marca su botón de opción */
+.opcion-estrella {
+  position: relative;   /* para que el botón escondido quede dentro de la estrella */
+  display: flex;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* El botón de opción redondo no se ve (la estrella hace de botón), pero sigue funcionando con el teclado */
+.opcion-estrella input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.opcion-estrella img {
+  width: 28px;
+  height: 28px;
+}
+
+/* Estrellas después de la elegida: clarito */
+.opcion-estrella img.vacia {
+  opacity: 0.25;
+}
+
+/* Cuando se usa el teclado, se marca la estrella que tiene el foco */
+.opcion-estrella input:focus-visible + img {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- Modal: comentario largo ---------- */
+.campo-modal-caja-larga {
+  height: auto;          /* la caja normal mide 48px; esta crece con el texto */
+  padding: 12px 16px;
+}
+
+.campo-modal-caja-larga textarea {
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;   /* el foco ya lo muestra la caja */
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-texto-primario);
+  resize: vertical;   /* solo se puede estirar hacia abajo */
+}
+
+/* Botones Cancelar / Publicar reseña, a la derecha */
+.acciones-modal-resena {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 8px;
+}
