@@ -72,7 +72,7 @@ type Suscripcion = {
 }
 
 // Los 3 planes del diseño (Figma: "Elige cómo quieres tu sobremesa").
-// Se usan mientras la API de suscripciones no tenga planes cargados.
+// La página de suscripción muestra SIEMPRE estos 3; de la API solo toma el precio (ver pages/Suscripcion.tsx).
 const planes: Plan[] = [
     {
         id: "1",
@@ -129,7 +129,7 @@ const planes: Plan[] = [
 ]
 
 // Busca, entre los 3 planes del diseño, el que tiene el mismo nombre que un plan de la API.
-// La API no trae foto, beneficios ni reglas del kit: con esto los sacamos del plan local.
+// La API no trae foto, beneficios ni reglas del kit: por eso la página usa el plan local y solo le copia el precio.
 // Comparamos sin mayúsculas ni tildes, así "La mismisima sobremesa" (API) = "La mismísima sobremesa" (local).
 // Devuelve el plan local, o undefined si ninguno se llama igual.
 function buscarPlanLocal(nombre: string) {
@@ -141,10 +141,6 @@ function buscarPlanLocal(nombre: string) {
 function normalizar(texto: string) {
     return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
 }
-
-// Las 3 fotos de planes, en orden. Se usan para los planes de la API que no se llaman
-// como ninguno del diseño (para que no queden con el cuadro gris).
-const fotosPlanes = [fotoPicoteo, fotoSobremesa, fotoFiesta]
 
 // Forma de un regalo del kit de bienvenida.
 type Regalo = {
@@ -194,4 +190,4 @@ function textoEntrega(numero: number) {
 const detalleBeneficio = "Tope de $5.000 · Actívalo desde Mi cuenta"
 
 export type {Plan, Estilo, BorradorSuscripcion, EstadoSuscripcion, Suscripcion, Regalo}
-export {planes, regalos, estilos, opcionesEntrega, textoEntrega, borradorVacio, detalleBeneficio, buscarPlanLocal, fotosPlanes}
+export {planes, regalos, estilos, opcionesEntrega, textoEntrega, borradorVacio, detalleBeneficio, buscarPlanLocal}

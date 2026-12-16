@@ -1,5 +1,6 @@
 /* RESUMEN: estilos de toda la suscripción: la página de planes, los 3 pasos (Personaliza, Entregas, Pago),
-   la confirmación y el esqueleto de carga de los planes. Solo escritorio. */
+   la confirmación y el esqueleto de carga de los planes. Solo escritorio.
+   La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px. */
 /* =========================================================
    SUSCRIPCIÓN — estilos de la página "Elige el plan" (Figma: "2. Suscripción: elige el plan").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css. Usar siempre var(--token).
@@ -7,9 +8,11 @@
    para no chocar con estilos de otras páginas (todo el CSS de Vite es global).
    ========================================================= */
 
-/* Radio de las tarjetas: el diseño usa 24px y el design system no tiene ese tamaño, por eso vive aquí. */
+/* Radio de las tarjetas: el diseño usa 24px y el design system no tiene ese tamaño, por eso vive aquí.
+   Fondo: el crema #fcfbf1 del Figma (el mismo del header), en toda la página. */
 .pagina-suscripcion {
   --radio-tarjeta-suscripcion: 24px;
+  background-color: var(--color-fondo-header);
 }
 
 /* ---------- SECCIONES (fondo a todo el ancho, contenido centrado) ---------- */
@@ -17,9 +20,22 @@
   padding-block: var(--space-8);   /* 64px arriba y abajo */
 }
 
-/* Secciones 1 y 3 van más claras; 2 y 4 usan el fondo crema de la página (como en el Figma). */
+/* En el Figma todas las secciones (menos la de planes) usan el crema #fcfbf1, el mismo del header.
+   Antes la 1 y la 3 eran blancas. */
 .suscripcion-seccion-clara {
-  background-color: var(--color-surface);
+  background-color: var(--color-fondo-header);
+}
+
+/* 1. ¿Cómo funciona? (Figma "Sección · ¿Cómo funciona? (GIF)"): fondo crema de la página y, encima,
+   una caja de 1236px apenas más oscura (#fbf9f3), sin aire arriba ni abajo. */
+.suscripcion-seccion-como {
+  background-color: var(--color-fondo-header);
+}
+
+.como-funciona-caja {
+  max-width: 1236px;
+  padding-block: var(--space-7);   /* 48px adentro de la caja */
+  background-color: #fbf9f3;       /* color medido en el Figma (no hay token con este valor) */
 }
 
 /* Sección de los planes: fondo verde claro (Figma: background/resaltes) */

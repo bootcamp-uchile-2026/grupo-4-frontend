@@ -3,6 +3,7 @@
 // La animación recorre los 4 pasos en 16 segundos (4 s por paso): mientras un paso está "activo",
 // su dibujo se anima, su número se pinta verde y su línea se va llenando hacia el paso siguiente.
 // Es contenido fijo: no tiene botones ni recibe props.
+// Va dentro de una caja crema de 1236px (Figma "Sección · ¿Cómo funciona? (GIF)").
 import "../estilos/estilos.css"
 import "./suscripcion.css"
 // Las ilustraciones animadas (cada SVG trae su propia animación adentro)
@@ -24,8 +25,10 @@ const pasos = [
 
 function ComoFunciona() {
     return (
-        <section className="suscripcion-seccion suscripcion-seccion-clara">
-            <div className="contenedor">
+        // En el Figma la sección es una caja apenas más oscura que la página, de 1236px de ancho,
+        // pegada al header (arriba) y a la sección de planes (abajo).
+        <section className="suscripcion-seccion-como">
+            <div className="contenedor como-funciona-caja">
                 <div className="suscripcion-encabezado">
                     <h2>¿Cómo funciona?</h2>
                 </div>
