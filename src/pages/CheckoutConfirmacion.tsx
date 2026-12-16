@@ -1,6 +1,7 @@
 // RESUMEN: página /checkout/confirmacion/:numero, la "Confirmación compra" del checkout (Figma Flujo 7: "12. Confirmación compra").
 // Muestra "¡Bacán! Tu compra ya va camino a tu mesa", el número de pedido, en cuántos días llega
 // y el detalle (entrega estimada, dirección, despacho y total pagado).
+// "Volver al inicio" va en café, como en el Figma.
 // Si compró como invitado y marcó "Crear una cuenta con estos datos" en el paso 1, le ofrecemos crearla aquí.
 // El pedido se busca por su número en la lista de pedidos guardados, así la página funciona aunque se recargue.
 import { useState } from "react"
@@ -113,7 +114,7 @@ function CheckoutConfirmacion({ pedidos, usuario, borrador, onSesionIniciada }: 
           <Link to={"/cuenta/pedidos/" + pedido.numero} className="boton boton-primario boton-bloque boton-confirmacion">
             Ver mi pedido
           </Link>
-          <Link to="/" className="boton boton-terciario">Volver al inicio</Link>
+          <Link to="/" className="boton boton-terciario boton-volver-confirmacion">Volver al inicio</Link>
         </main>
 
         {modalAbierto && (

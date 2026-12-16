@@ -1,6 +1,6 @@
 /* RESUMEN: estilos del checkout (Flujo 7): paso 1 "Datos", paso 2 "Entrega" (dirección, tipo de despacho,
    "Cómo llega tu pedido"), paso 3 "Pago" (métodos y datos de la tarjeta)
-   y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). Solo diseño de escritorio (no se diseña para celulares).
+   y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). La Confirmación mide 560px como el Figma. Solo diseño de escritorio (no se diseña para celulares).
    Se quitaron los estilos del formulario provisorio de compra (ya no existe).
    El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css. */
 
@@ -565,7 +565,8 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  max-width: 560px;
+  /* 560px de contenido como en el Figma + los márgenes de adentro del contenedor (48px a cada lado) */
+  max-width: calc(560px + 2 * var(--container-gutter));
   padding-block: var(--space-8);
   text-align: center;
 }
@@ -689,4 +690,12 @@
   --boton-alto: 52px;
   --boton-font-size: 1.125rem;
   border-radius: var(--radius-lg);
+}
+
+/* "Volver al inicio": botón terciario M del Figma (44px, texto 16px) en café, no en verde */
+.boton-volver-confirmacion {
+  --boton-alto: var(--alto-boton-m);
+  --boton-padding-x: 20px;
+  --boton-font-size: var(--font-size-md);
+  color: var(--color-texto-primario);
 }

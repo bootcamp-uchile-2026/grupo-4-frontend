@@ -1,7 +1,8 @@
 /* RESUMEN: estilos de toda la suscripción: la página de planes, los 3 pasos (Personaliza, Entregas, Pago),
    la confirmación y el esqueleto de carga de los planes. Solo escritorio.
    La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px.
-   Los pasos miden 960px (Pago 1120px) más los márgenes de 48px del contenedor. */
+   Los pasos miden 960px (Pago 1120px) más los márgenes de 48px del contenedor.
+   Los botones Volver / Continuar de cada paso son los L del Figma (.boton-paso). */
 /* =========================================================
    SUSCRIPCIÓN — estilos de la página "Elige el plan" (Figma: "2. Suscripción: elige el plan").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css. Usar siempre var(--token).
@@ -886,6 +887,24 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  padding: 10px;   /* el Figma deja 10px alrededor de los dos botones */
+}
+
+/* Botón L del Figma: 52px de alto, 24px a los lados, esquinas de 12px, texto 18px medium,
+   8px entre el texto y la flecha */
+.boton-paso {
+  --boton-alto: 52px;
+  --boton-padding-x: var(--space-5);
+  --boton-font-size: 18px;
+  gap: var(--space-2);
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.18px;
+}
+
+/* "Volver" va en café (texto primario), no en verde */
+.boton-volver-paso {
+  color: var(--color-texto-primario);
 }
 
 /* ---------- Confirmación ---------- */

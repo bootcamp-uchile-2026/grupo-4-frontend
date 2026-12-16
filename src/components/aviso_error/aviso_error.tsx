@@ -1,6 +1,7 @@
 // RESUMEN: las dos pantallas de error del Figma (sección "Errores"):
 // - ErrorNoEncontrada (E1 · 404): la dirección no existe, o el producto/productor ya no está.
 // - ErrorConexion (E2 · servidor): la API no respondió o respondió con error.
+// El texto de E1 corta en dos líneas igual que el Figma (con <br />).
 // Las dos tienen la misma forma: círculo con ícono, título, texto y dos botones.
 import { Link } from "react-router"
 import iconoBuscar from "../../assets/iconos/error-buscar.svg"
@@ -19,7 +20,10 @@ function ErrorNoEncontrada() {
           </div>
           <h1 className="titulo-aviso-error">No encontramos esta página</h1>
           <p className="texto-aviso-error">
-            Puede que el enlace esté roto o que la página ya no exista. Vuelve al inicio o explora nuestros productos.
+            Puede que el enlace esté roto o que la página ya no exista.
+            {/* <br /> = salto de línea, para que corte igual que en el Figma */}
+            <br />
+            Vuelve al inicio o explora nuestros productos.
           </p>
           <div className="acciones-aviso-error">
             <Link to="/" className="boton boton-primario boton-aviso-error">
