@@ -1,6 +1,6 @@
 // RESUMEN: página "Mi cuenta" → Resumen (/cuenta), según Figma Flujo 9 "C1. Mi cuenta (Cliente)".
 // Sin sesión muestra el ingreso (crear cuenta o iniciar sesión). Con sesión muestra:
-// la caja de la suscripción, 3 tarjetas con números (pedidos, favoritos, direcciones)
+// la caja de la suscripción, 3 tarjetas con números (pedidos, favoritos y direcciones guardadas en Mis datos)
 // y los pedidos recientes. Si el rol es ADMIN, el menú agrega el enlace al panel de administración.
 // (No tiene esqueleto "C1.0 cargando": todo viene guardado en el navegador y aparece al instante.)
 
@@ -21,11 +21,12 @@ type CuentaPageProps = {
     pedidos: Pedido[]
     suscripcion: Suscripcion | null
     favoritos: number[]        // ids de los productos favoritos (solo usamos cuántos son)
+    cantidadDirecciones: number  // cuántas direcciones guardó en Mis datos
     onCuentaCreada: (usuario: Usuario) => void
     onCerrarSesion: () => void
 }
 
-function CuentaPage({ usuario, pedidos, suscripcion, favoritos, onCuentaCreada, onCerrarSesion }: CuentaPageProps){
+function CuentaPage({ usuario, pedidos, suscripcion, favoritos, cantidadDirecciones, onCuentaCreada, onCerrarSesion }: CuentaPageProps){
     // Si nadie ha iniciado sesión, en vez del panel mostramos el ingreso.
     if (!usuario) {
         return (
@@ -37,15 +38,6 @@ function CuentaPage({ usuario, pedidos, suscripcion, favoritos, onCuentaCreada, 
             <Footer></Footer>
             </>
         )
-    }
-
-    // Direcciones distintas que ha usado en sus compras (la API todavía no guarda direcciones).
-    // Si dos pedidos van a la misma dirección, la contamos una sola vez.
-    const direcciones: string[] = []
-    for (const pedido of pedidos) {
-        if (!direcciones.includes(pedido.direccion)) {
-            direcciones.push(pedido.direccion)
-        }
     }
 
     return(
@@ -63,7 +55,7 @@ function CuentaPage({ usuario, pedidos, suscripcion, favoritos, onCuentaCreada, 
             <AccesosRapidos
               cantidadPedidos={pedidos.length}
               cantidadFavoritos={favoritos.length}
-              cantidadDirecciones={direcciones.length}
+              cantidadDirecciones={cantidadDirecciones}
             ></AccesosRapidos>
 
             <PedidosRecientes pedidos={pedidos}></PedidosRecientes>

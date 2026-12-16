@@ -1,6 +1,6 @@
 // RESUMEN: las 3 tarjetas con números del Resumen de Mi cuenta (Figma C1, "Accesos rápidos"):
-// cuántos pedidos hizo, cuántos favoritos tiene y cuántas direcciones distintas ha usado.
-// Solo "Favoritos" es un enlace: "Mis pedidos" y las direcciones todavía no tienen página.
+// cuántos pedidos hizo, cuántos favoritos tiene y cuántas direcciones guardó en Mis datos.
+// "Favoritos" y "Direcciones" son enlaces (a Favoritos y a Mis datos, donde se editan las direcciones).
 import { Link } from "react-router"
 import "../estilos/estilos.css"
 import "./cuenta.css"
@@ -48,9 +48,10 @@ function AccesosRapidos({ cantidadPedidos, cantidadFavoritos, cantidadDireccione
           <ContenidoAcceso icono={iconoCorazon} numero={cantidadFavoritos} titulo="Favoritos" bajada="productos guardados"></ContenidoAcceso>
         </Link>
 
-        <div className="tarjeta-acceso">
+        {/* Las direcciones se ven y se editan en Mis datos */}
+        <Link to="/cuenta/mis-datos" className="tarjeta-acceso tarjeta-acceso-enlace">
           <ContenidoAcceso icono={iconoUbicacion} numero={cantidadDirecciones} titulo="Direcciones" bajada="direcciones guardadas"></ContenidoAcceso>
-        </div>
+        </Link>
       </section>
     )
 }

@@ -1,6 +1,6 @@
 /* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
    tarjetas con números y pedidos recientes), Mis pedidos, Detalle del pedido, Mi suscripción,
-   Favoritos y Mis datos.
+   Favoritos y Mis datos (con sus "Direcciones de entrega").
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
@@ -454,6 +454,92 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+/* ---------- Mis datos: Direcciones de entrega (Figma C6, nodo 26:12936) ---------- */
+
+/* En esta sección el Figma deja 8px entre el título, las tarjetas y el enlace */
+.seccion-direcciones {
+  gap: var(--space-2);
+}
+
+.lista-direcciones {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;   /* sin viñetas */
+}
+
+/* Cada dirección: tarjeta crema con borde, pin + texto + lápiz en una fila */
+.item-direccion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);                         /* 16px */
+  padding: var(--space-4);                     /* 16px */
+  background-color: var(--color-fondo-campo);  /* #fffefd */
+  border: var(--border-width) solid var(--color-borde-suave);
+  border-radius: var(--radius-lg);             /* 12px */
+}
+
+/* El texto ocupa todo el espacio del medio y empuja el lápiz a la derecha */
+.item-direccion p {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-md);   /* 16px */
+  line-height: 24px;
+  color: var(--color-texto-primario);
+}
+
+/* Botón redondo de 44px con el lápiz verde */
+.boton-editar-direccion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.boton-editar-direccion:hover {
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* "+ Agregar dirección": se ve como enlace verde (Figma "Link"), pero es un botón */
+.enlace-agregar-direccion {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);   /* 4px 8px */
+  background: none;
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: var(--font-size-md);
+  line-height: 24px;
+  color: var(--color-texto-marca);
+  cursor: pointer;
+}
+
+.enlace-agregar-direccion:hover {
+  text-decoration: underline;
+}
+
+/* "*Campos obligatorios" del formulario de dirección */
+.nota-obligatorios-mis-datos {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-texto-secundario);
+}
+
+/* "Eliminar dirección" en rojo, a la derecha de los otros botones */
+.boton-eliminar-direccion {
+  margin-left: auto;
+  color: #c83c3c;
 }
 
 /* Esqueleto: tres bloques grises del alto de un dato */
