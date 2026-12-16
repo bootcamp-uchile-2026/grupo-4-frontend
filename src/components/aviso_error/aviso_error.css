@@ -1,13 +1,14 @@
 /* RESUMEN: estilos de las pantallas de error del Figma (components/aviso_error/aviso_error.tsx):
-   E1 "No encontramos esta página" y E2 "Algo salió mal". Medidas sacadas del Figma. */
+   E1 "No encontramos esta página" y E2 "Algo salió mal". Medidas sacadas del Figma
+   (131px de espacio arriba y abajo). */
 
-/* Todo centrado en columna, 24px entre cada parte y 48px arriba y abajo */
+/* Todo centrado en columna, 24px entre cada parte y 131px arriba y abajo (así lo mide el Figma) */
 .aviso-error {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  padding-block: var(--space-7);
+  padding-block: 131px;
   text-align: center;
 }
 
