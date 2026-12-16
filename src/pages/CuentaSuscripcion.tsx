@@ -1,7 +1,7 @@
 // RESUMEN: página "Mi cuenta → Mi suscripción" (/cuenta/suscripcion).
 // Figma: "C4. Mi suscripción activa" y "C5. Mi suscripción pausada".
 // Muestra el plan, su estado (Activa / Pausada), las fechas, el kit de bienvenida
-// y los botones para gestionar, pausar, reactivar o cancelar.
+// y los botones para cancelar, pausar (o reactivar) y gestionar, a la derecha como en el Figma.
 // Todo es LOCAL (se guarda en el navegador): la API todavía no tiene suscripciones de usuario.
 
 import { useState } from "react"
@@ -190,22 +190,23 @@ function DetalleSuscripcion({ suscripcion, panel, onAbrirPanel, onPausar, onReac
           <p className="kit-estado">En preparación</p>
         </section>
 
-        {/* Botones. El del medio cambia: "Pausar" si está activa, "Reactivar" si está pausada. */}
+        {/* Botones a la derecha, en el orden del Figma (C4): Cancelar · Pausar · Gestionar.
+            El del medio cambia: "Pausar" si está activa, "Reactivar" si está pausada. */}
         <div className="acciones-suscripcion">
-          {/* "Gestionar" lleva a cambiar de plan (el Figma no muestra qué hace: confirmarlo con diseño) */}
-          <Link to="/suscripcion#planes" className="boton boton-primario boton-lg">Gestionar suscripción</Link>
+          <button type="button" className="boton boton-terciario" onClick={() => onAbrirPanel("cancelar")}>
+            Cancelar suscripción
+          </button>
           {estaPausada ? (
-            <button type="button" className="boton boton-secundario boton-lg" onClick={onReactivar}>
+            <button type="button" className="boton boton-secundario" onClick={onReactivar}>
               Reactivar suscripción
             </button>
           ) : (
-            <button type="button" className="boton boton-secundario boton-lg" onClick={() => onAbrirPanel("pausar")}>
+            <button type="button" className="boton boton-secundario" onClick={() => onAbrirPanel("pausar")}>
               Pausar suscripción
             </button>
           )}
-          <button type="button" className="boton boton-terciario boton-lg" onClick={() => onAbrirPanel("cancelar")}>
-            Cancelar suscripción
-          </button>
+          {/* "Gestionar" lleva a cambiar de plan (el Figma no muestra qué hace: confirmarlo con diseño) */}
+          <Link to="/suscripcion#planes" className="boton boton-primario">Gestionar suscripción</Link>
         </div>
 
         {/* El panel que corresponda (o ninguno) */}

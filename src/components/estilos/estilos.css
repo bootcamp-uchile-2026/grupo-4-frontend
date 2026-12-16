@@ -1,5 +1,5 @@
 /* RESUMEN: el design system del proyecto: tokens (colores, espacios, tipografía), estilos base,
-   botones, header y footer compartidos por todas las páginas. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
+   botones, header y footer compartidos por todas las páginas (el footer queda siempre abajo, ver #root). Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* =========================================================
    LA SOBREMESA — DESIGN SYSTEM
@@ -146,6 +146,19 @@
     line-height: var(--line-height-base);
     color: var(--color-text);
     background-color: var(--color-bg);
+  }
+
+  /* Footer siempre abajo: #root (donde React dibuja todo) ocupa al menos el alto de la pantalla
+     y pone header, página y footer en columna. El <main> de cada página se estira (flex-grow: 1)
+     y empuja el footer al fondo cuando la página es corta (ej: 404 o Productores). */
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  #root > main {
+    flex-grow: 1;
   }
   
   h1, h2, h3, h4 {

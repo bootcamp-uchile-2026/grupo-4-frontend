@@ -1,6 +1,7 @@
 // RESUMEN: el indicador de pasos del checkout (Figma "Stepper checkout compra desktop").
 // Muestra 1 Datos — 2 Entrega — 3 Pago. El paso actual va en un círculo verde relleno,
-// los pasos ya hechos llevan un ✓ y los que faltan van en un círculo con borde gris.
+// los pasos ya hechos llevan un ✓ con su nombre en verde (y la línea que sigue también verde),
+// y los que faltan van en un círculo con borde gris (Figma 442:31967).
 // Fragment agrupa varios elementos sin agregar una etiqueta extra al HTML.
 import { Fragment } from "react"
 import iconoCheck from "../../assets/iconos/check-casilla.svg"
@@ -38,7 +39,7 @@ function PasosCheckout({ pasoActual }: PasosCheckoutProps) {
                 <li className={clase} aria-current={esActual ? "step" : undefined}>
                   <span className="circulo-paso-checkout">
                     {/* Paso hecho = ✓. Si no, su número. */}
-                    {estaHecho ? <img src={iconoCheck} alt="" width="18" height="18" /> : numero}
+                    {estaHecho ? <img src={iconoCheck} alt="" width="16" height="16" /> : numero}
                   </span>
                   <span>
                     {nombre}
@@ -47,8 +48,11 @@ function PasosCheckout({ pasoActual }: PasosCheckoutProps) {
                   </span>
                 </li>
 
-                {/* La línea que une los pasos va entre ellos, no después del último. */}
-                {!esUltimo && <li className="conector-paso-checkout" aria-hidden="true"></li>}
+                {/* La línea que une los pasos va entre ellos, no después del último.
+                    Si el paso de su izquierda ya está hecho, la línea va verde. */}
+                {!esUltimo && (
+                  <li className={estaHecho ? "conector-paso-checkout hecho" : "conector-paso-checkout"} aria-hidden="true"></li>
+                )}
               </Fragment>
             )
         })}
