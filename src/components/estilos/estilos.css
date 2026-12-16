@@ -69,6 +69,7 @@
     --color-texto-sobre-marca: #fffefd; /* text/on-brand: texto crema sobre fondo verde */
     --color-fondo-footer: #014622;      /* background/footer (= color/green/700) */
     --color-fondo-resaltes: #e6efea;    /* background/resaltes: ítem activo del menú */
+    --color-fondo-header: #fcfbf1;      /* background/header: fondo del header (Figma "Header desktop") */
     --color-icono-secundario: #684f39;  /* icon-color/secondary: íconos en reposo */
     --alto-boton-m: 44px;               /* button/height/m: área mínima de click */
 
@@ -405,36 +406,44 @@
      --------------------------------------------------------- */
   
   /* Encabezado */
+  /* Header según el Figma "Header desktop": fondo crema, 32px arriba y abajo (108px de alto en total),
+     el logo naranjo como imagen, los enlaces en semibold de 16px y los íconos de 20px en botones de 44px. */
   .encabezado {
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: var(--color-surface);
-    border-bottom: var(--border-width) solid var(--color-border);
+    background-color: var(--color-fondo-header);
   }
   
   .encabezado-interior {
     display: flex;
     align-items: center;
-    gap: var(--space-6);
-    min-height: 64px;
+    gap: 2px;                          /* el Figma pega el logo a "Productos": la separación la dan los 20px de cada enlace */
+    padding-block: var(--space-6);     /* 32px */
   }
   
+  /* Caja del logo: 82px de ancho como en el Figma (la imagen mide 70 × 41) */
   .logo {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-primary);
+    display: flex;
+    width: 82px;
+    flex-shrink: 0;
   }
   
   .menu-navegacion {
     display: flex;
-    gap: var(--space-5);
     margin-right: auto;
   }
   
+  /* Cada enlace es un botón "terciario" del Figma: 44px de alto y 20px a cada lado */
   .menu-navegacion a {
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: 20px;
+    font-size: var(--font-size-md);              /* 16px */
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-texto-primario);
+    border-radius: var(--radius-md);
   }
   
   .menu-navegacion a:hover,
@@ -442,17 +451,20 @@
     color: var(--color-primary);
   }
   
-  .menu-navegacion a[aria-current="page"] {
-    font-weight: var(--font-weight-medium);
-  }
-  
   .iconos-usuario {
     display: flex;
-    gap: var(--space-1);
   }
   
+  /* Botones de ícono: 44 × 44 con el ícono de 20px (el Figma no tiene separación entre ellos) */
   .iconos-usuario .boton {
-    color: var(--color-text);
+    --boton-alto: 44px;
+    color: var(--color-texto-primario);
+  }
+  
+  .iconos-usuario .boton svg,
+  .iconos-usuario .boton img {
+    width: 20px;
+    height: 20px;
   }
   
   .iconos-usuario .boton:hover,

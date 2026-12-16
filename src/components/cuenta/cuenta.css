@@ -20,7 +20,7 @@
 /* MENÚ LATERAL */
 .menu-lateral {
   position: sticky;
-  top: 88px;
+  top: 132px;                                    /* 108px del header + 24px de aire */
   padding: var(--space-4);                       /* spacing/m del Figma */
   background-color: var(--color-surface);
   border: var(--border-width) solid var(--color-border);

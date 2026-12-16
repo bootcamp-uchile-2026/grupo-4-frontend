@@ -1,23 +1,30 @@
-/* RESUMEN: estilos del header y de algunas secciones del Home (categorías, productores, newsletter),
-   más el número naranjo del 🛒 del header (Flujo 5).
+/* RESUMEN: estilos del header y de algunas secciones del Home (franja de confianza, categorías, productores, newsletter),
+   más el número naranjo del 🛒 del header (Flujo 5). La franja de confianza sigue el Figma "banner/Desktop".
    Se quitaron los estilos del menú "Administrar": el panel admin ahora está en Mi cuenta.
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* HERO / CARRUSEL: sus estilos están en carrusel/carrusel.css */
 
-  /* FRANJA DE CONFIANZA */
+  /* FRANJA DE CONFIANZA (Figma "banner/Desktop"): 53px de alto, fondo verde claro,
+     ~57px entre frase y frase y 7px entre el ícono y su texto */
   .franja-confianza {
-    background-color: var(--color-surface-alt);
-    padding-block: var(--space-4);
+    background-color: var(--color-fondo-resaltes);
   }
   
   .franja-confianza-lista {
     display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-3) var(--space-6);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+    align-items: center;
+    gap: 57px;
+    min-height: 53px;
+    font-size: var(--font-size-sm);              /* 14px */
+    color: var(--color-texto-primario);
+  }
+  
+  .franja-confianza-lista li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
   }
   
   /* CATEGORÍAS */
