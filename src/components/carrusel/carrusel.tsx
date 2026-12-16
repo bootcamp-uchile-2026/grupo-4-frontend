@@ -1,13 +1,17 @@
-// RESUMEN: carrusel del Home (Figma "Carrusel - desktop" + portadas "0. home productos / suscripción / productores").
-// Tiene 3 diapositivas (Productos, Suscripción y Productores), cada una con su color, texto, botón y foto.
+// RESUMEN: carrusel del Home (Figma "Desktop ready for dev" → Flujo 1 → las 3 pantallas "1. Inicio").
+// Tiene 3 diapositivas en el orden del Figma: Suscripción (verde), Productos (naranjo) y Productores (amarillo).
+// Cada una tiene su color, texto, botón "Ver más", foto en forma de píldora y dibujos blancos encima.
 // Se cambia de diapositiva con las flechas o con los puntos. Usa solo useState (no cambia sola).
 import { useState } from "react"
 import { Link } from "react-router"
+import fotoSuscripcion from "../../assets/carrusel/foto-suscripcion-pildora.png"
 import fotoProductos from "../../assets/carrusel/foto-productos.png"
-import fotoSuscripcion from "../../assets/carrusel/foto-suscripcion.png"
-import fotoProductores from "../../assets/carrusel/foto-productores.png"
+import fotoProductores from "../../assets/carrusel/foto-productores-pildora.png"
+import dibujoVela1 from "../../assets/carrusel/dibujo-vela-1.svg"
+import dibujoVela2 from "../../assets/carrusel/dibujo-vela-2.svg"
 import dibujoBotella from "../../assets/carrusel/dibujo-botella.svg"
 import dibujoCopa from "../../assets/carrusel/dibujo-copa.svg"
+import dibujoTabla from "../../assets/carrusel/dibujo-tabla.svg"
 import iconoChevron from "../../assets/iconos/chevron-derecha-crema.svg"
 import iconoFlechaIzquierda from "../../assets/iconos/flecha-circulo-izquierda.svg"
 import iconoFlechaDerecha from "../../assets/iconos/flecha-circulo-derecha.svg"
@@ -16,37 +20,43 @@ import "./carrusel.css"
 
 // Los datos de cada diapositiva. Para agregar una, basta con sumarla a esta lista.
 // clase = la clase CSS que le da el color de fondo (ver carrusel.css).
-// rotacion = cuántos grados se gira la foto redonda, igual que en el Figma (0 = no se gira).
+// dibujos = los dibujos blancos que van encima de la foto. Cada uno tiene su imagen
+//           y su clase CSS, que dice dónde va (las posiciones salen del Figma).
 const diapositivas = [
+    {
+        clase: "carrusel-suscripcion",
+        eyebrow: "Suscripción",
+        titulo: "¿Ganas de una buena sobremesa todos los meses?",
+        descripcion: "Descubre una selección de productos para compartir, probar y disfrutar.",
+        enlace: "/suscripcion",
+        foto: fotoSuscripcion,
+        dibujos: [
+            { imagen: dibujoVela1, clase: "carrusel-dibujo-vela-1" },
+            { imagen: dibujoVela2, clase: "carrusel-dibujo-vela-2" },
+        ],
+    },
     {
         clase: "carrusel-productos",
         eyebrow: "Productos",
         titulo: "Productos artesanales que vale la pena descubrir",
         descripcion: "Sabores de productores locales, seleccionados para llegar directo a tu mesa",
-        boton: "Ver más",
         enlace: "/catalogo",
         foto: fotoProductos,
-        rotacion: 0,
-    },
-    {
-        clase: "carrusel-suscripcion",
-        eyebrow: "Suscripción",
-        titulo: "Que nunca falte una buena sobremesa.",
-        descripcion: "Cada mes, una nueva selección de sabores para descubrir, disfrutar y compartir.",
-        boton: "Conoce la suscripción",
-        enlace: "/suscripcion",
-        foto: fotoSuscripcion,
-        rotacion: -37.28,
+        dibujos: [
+            { imagen: dibujoBotella, clase: "carrusel-dibujo-botella" },
+            { imagen: dibujoCopa, clase: "carrusel-dibujo-copa" },
+        ],
     },
     {
         clase: "carrusel-productores",
         eyebrow: "Productores",
-        titulo: "Lo bueno nace de nuestra tierra.",
-        descripcion: "Descubre las personas, los oficios y las historias detrás de cada sabor.",
-        boton: "Conoce a los productores",
+        titulo: "Detrás de cada producto hay una historia",
+        descripcion: "Conoce quién lo hace, de dónde viene y por qué son tan especiales cada uno de sus productos.",
         enlace: "/productores",
         foto: fotoProductores,
-        rotacion: 77.56,
+        dibujos: [
+            { imagen: dibujoTabla, clase: "carrusel-dibujo-tabla" },
+        ],
     },
 ]
 
@@ -85,7 +95,8 @@ function Carrusel(){
           <h1>{diapositiva.titulo}</h1>
           <p className="carrusel-descripcion">{diapositiva.descripcion}</p>
           <Link to={diapositiva.enlace} className="carrusel-boton">
-            {diapositiva.boton}
+            {/* En el Figma las 3 diapositivas dicen "Ver más" */}
+            Ver más
             <img src={iconoChevron} alt="" />
           </Link>
 
@@ -116,25 +127,13 @@ function Carrusel(){
         </div>
 
         {/* key={actual}: al cambiar de diapositiva, React crea la caja de la foto de nuevo.
-            Sin esto, mientras carga la foto nueva se vería un instante la anterior (girada). */}
+            Sin esto, mientras carga la foto nueva se vería un instante la anterior. */}
         <div className="carrusel-foto" key={actual}>
-          {/* La de "Productos" (rotacion 0) es una píldora con dibujos encima.
-              Las otras dos son fotos redondas, giradas como en el Figma. */}
-          {diapositiva.rotacion === 0 ? (
-            <>
-              <img src={diapositiva.foto} alt="" className="carrusel-foto-pildora" />
-              <img src={dibujoBotella} alt="" className="carrusel-dibujo-botella" />
-              <img src={dibujoCopa} alt="" className="carrusel-dibujo-copa" />
-            </>
-          ) : (
-            // style={{ transform: ... }}: el giro es distinto en cada foto, por eso va aquí y no en el CSS.
-            <img
-              src={diapositiva.foto}
-              alt=""
-              className="carrusel-foto-circulo"
-              style={{ transform: "rotate(" + diapositiva.rotacion + "deg)" }}
-            />
-          )}
+          {/* La foto en forma de píldora y, encima, los dibujos de esta diapositiva */}
+          <img src={diapositiva.foto} alt="" className="carrusel-foto-pildora" />
+          {diapositiva.dibujos.map((dibujo) => (
+            <img key={dibujo.clase} src={dibujo.imagen} alt="" className={dibujo.clase} />
+          ))}
         </div>
       </div>
     </section>

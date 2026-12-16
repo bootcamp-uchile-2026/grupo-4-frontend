@@ -92,11 +92,11 @@ function FormularioDireccion({ inicial, titulo, onGuardar, onCancelar, onElimina
             <CampoTexto id="direccion-calle" etiqueta="Calle o avenida*" tipo="text" autoComplete="address-line1"
               placeholder="Ejemplo: Avenida Providencia"
               valor={datos.calle} onCambiar={(valor) => setDatos({ ...datos, calle: valor })}
-              error={errores.calle} iconoError={false}></CampoTexto>
+              error={errores.calle}></CampoTexto>
 
             <CampoTexto id="direccion-numero" etiqueta="Número*" tipo="text" placeholder="Ejemplo: 1234"
               valor={datos.numero} onCambiar={(valor) => setDatos({ ...datos, numero: valor })}
-              error={errores.numero} iconoError={false}></CampoTexto>
+              error={errores.numero}></CampoTexto>
 
             <CampoTexto id="direccion-depto" etiqueta="Departamento, casa u oficina (opcional)" tipo="text"
               autoComplete="address-line2" placeholder="Ejemplo: depto 206"

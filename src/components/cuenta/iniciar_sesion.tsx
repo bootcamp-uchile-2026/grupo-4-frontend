@@ -51,11 +51,11 @@ function IniciarSesion({ onSesionIniciada, onOlvidePassword }: IniciarSesionProp
                 valor={password} onCambiar={setPassword} error={erroresEnCampos ? mensaje : ""}></CampoContrasena>
 
             {/* Otros errores (sin conexión, servidor lento...). role="alert" = el lector de pantalla lo lee apenas aparece. */}
-            {mensaje && !erroresEnCampos && <p className="mensaje-error-modal" role="alert">⚠ {mensaje}</p>}
+            {mensaje && !erroresEnCampos && <p className="mensaje-error-modal" role="alert">{mensaje}</p>}
 
             {/* Es un botón (no un enlace) porque no cambia de página: solo cambia la pantalla del modal.
                 En el Figma va a la derecha (enlace-derecha). */}
-            <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-derecha" onClick={onOlvidePassword}>
+            <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-derecha enlace-olvido" onClick={onOlvidePassword}>
                 ¿Olvidaste tu contraseña?
             </button>
 

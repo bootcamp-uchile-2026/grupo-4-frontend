@@ -1,8 +1,9 @@
 // RESUMEN: después de elegir el estilo, muestra sus 4 regalos para marcar los que quiere.
 // Se pueden marcar varios (por eso son casillas, "checkbox"), pero no más de los que incluye el plan.
 //
-// OJO: este estado NO está dibujado en el Figma (solo dice "luego elige 3").
-// Lo armamos con las mismas tarjetas del kit de bienvenida: confirmarlo con diseño.
+// Según el Figma "3. Selección regalos" (Desktop ready for dev): las 4 tarjetas van justo debajo
+// de las de estilo, sin título a la vista, con la casilla arriba a la derecha de la foto
+// y el nombre centrado. El título y el contador quedan solo para el lector de pantalla (sr-only).
 import { regalos } from "../../datos/suscripcion"
 import type { Estilo } from "../../datos/suscripcion"
 import "../estilos/estilos.css"
@@ -33,14 +34,12 @@ function ElegirRegalos({ estilo, elegidos, maximo, onCambiar }: ElegirRegalosPro
     }
 
     return (
-        <fieldset className="grupo-opciones">
-            <legend className="encabezado-seccion-paso">
-                <span className="suscripcion-antetitulo">Regalos</span>
-                <span className="encabezado-seccion-titulo">Elige tus regalos</span>
-            </legend>
-            {/* El contador va a la derecha, en verde (Figma: "0 de 3 regalos seleccionados").
-                aria-live="polite": el lector de pantalla avisa cuando el número cambia. */}
-            <p className="encabezado-seccion-contador" aria-live="polite">
+        <fieldset className="grupo-opciones grupo-regalos">
+            {/* sr-only = no se ve en pantalla (el Figma no lo dibuja), pero el lector de pantalla
+                sí lo lee, así sabe qué son estas casillas */}
+            <legend className="sr-only">Elige tus regalos</legend>
+            {/* aria-live="polite": el lector de pantalla avisa cuando el número cambia */}
+            <p className="sr-only" aria-live="polite">
                 {elegidos.length} de {maximo} regalos seleccionados
             </p>
 
@@ -56,16 +55,15 @@ function ElegirRegalos({ estilo, elegidos, maximo, onCambiar }: ElegirRegalosPro
                                 La clase extra pinta el borde verde cuando está elegido. */}
                             <label className={estaElegido ? "kit-regalo regalo-opcion regalo-elegido" : "kit-regalo regalo-opcion"}>
                                 <img src={regalo.imagen} alt="" />
-                                <span className="regalo-opcion-pie">
-                                    <input
-                                        type="checkbox"
-                                        className="casilla"
-                                        checked={estaElegido}
-                                        disabled={desactivado}
-                                        onChange={() => alternar(regalo.nombre)}
-                                    />
-                                    {regalo.nombre}
-                                </span>
+                                {/* La casilla va arriba a la derecha, sobre la foto (ver suscripcion.css) */}
+                                <input
+                                    type="checkbox"
+                                    className="casilla casilla-regalo"
+                                    checked={estaElegido}
+                                    disabled={desactivado}
+                                    onChange={() => alternar(regalo.nombre)}
+                                />
+                                <span className="regalo-opcion-pie">{regalo.nombre}</span>
                             </label>
                         </li>
                     )

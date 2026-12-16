@@ -52,6 +52,41 @@
   border-radius: var(--radius-l) var(--radius-l) 0 0;
 }
 
+/* Medidas del Figma "Skeleton · Card producto": nombre de 20px, puntaje de 14px,
+   y una fila con el precio (80 × 20) y dos círculos de 24px (♡ y 🛒) a la derecha */
+.esqueleto-linea-nombre {
+  height: 20px;
+}
+
+.esqueleto-linea-puntaje {
+  height: 14px;
+}
+
+.esqueleto-fila-precio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);   /* 12px entre los dos botones */
+  margin-top: var(--space-1);
+}
+
+.esqueleto-precio {
+  width: 80px;
+  height: 20px;
+  margin-right: auto;   /* empuja los dos círculos hasta la derecha */
+}
+
+.esqueleto-boton-icono {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+}
+
+/* Cantidad de productos del catálogo mientras carga (Figma "2.0 Productos: cargando": 110 × 20) */
+.esqueleto-cantidad {
+  width: 110px;
+  height: 20px;
+}
+
 .esqueleto-foto-categoria {
   height: 100px;
   border-radius: var(--radius-l) var(--radius-l) 0 0;

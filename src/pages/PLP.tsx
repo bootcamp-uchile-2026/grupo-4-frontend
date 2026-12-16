@@ -336,6 +336,7 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
           cantidad={esperando ? 0 : cantidad}
           orden={orden}
           onCambiarOrden={cambiarOrden}
+          cargando={esperando}
         ></CabeceraCatalogo>
 
         {/* Si ya cargó y ningún producto pasa los filtros, avisamos */}
@@ -346,7 +347,7 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         <section className="grilla-productos" aria-label="Productos" aria-busy={esperando}>
         {/* Mientras esperamos a la API: 9 tarjetas "esqueleto" (cuadros grises) */}
         {esperando && esqueletos.map((numero) => (
-          <EsqueletoTarjetaProducto key={numero}></EsqueletoTarjetaProducto>
+          <EsqueletoTarjetaProducto key={numero} conBotones={true}></EsqueletoTarjetaProducto>
         ))}
         {/* Una tarjeta por cada producto de esta página */}
         {!esperando && productosVisibles.map((producto) => (

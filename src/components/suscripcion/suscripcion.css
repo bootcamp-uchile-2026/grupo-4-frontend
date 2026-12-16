@@ -2,7 +2,8 @@
    la confirmación y el esqueleto de carga de los planes. Solo escritorio.
    La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px.
    Los pasos miden 960px (Pago 1120px) más los márgenes de 48px del contenedor.
-   Los botones Volver / Continuar de cada paso son los L del Figma (.boton-paso). */
+   Los botones Volver / Continuar de cada paso son los L del Figma (.boton-paso).
+   Regalos del paso Personaliza y nota informativa según "Desktop ready for dev". */
 /* =========================================================
    SUSCRIPCIÓN — estilos de la página "Elige el plan" (Figma: "2. Suscripción: elige el plan").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css. Usar siempre var(--token).
@@ -573,15 +574,6 @@
   color: var(--color-text-muted);
 }
 
-/* "0 de 3 regalos seleccionados": a la derecha, en verde */
-.encabezado-seccion-contador {
-  margin-top: calc(-1 * var(--space-6));   /* sube a la altura del título */
-  text-align: right;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-primary);
-}
-
 .estilos-opciones {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -598,9 +590,10 @@
   cursor: pointer;
 }
 
-/* :has(input:checked) = "si adentro tiene el radio marcado": borde verde */
+/* :has(input:checked) = "si adentro tiene el radio marcado": borde verde y fondo verde claro */
 .estilo-tarjeta:has(input:checked) {
   border-color: var(--color-primary);
+  background-color: var(--color-fondo-resaltes);   /* background/resaltes del Figma */
 }
 
 /* :focus-visible dentro = navegando con teclado: mostramos el anillo de foco en toda la tarjeta */
@@ -654,11 +647,32 @@
   cursor: pointer;
 }
 
-/* Tarjetas de regalo que se pueden marcar (reusan .kit-regalo) */
+/* Los regalos van 16px debajo de las tarjetas de estilo (el paso deja 32px entre bloques) */
+.grupo-regalos {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+/* En el paso, las 4 tarjetas de regalo van separadas 16px, como en el Figma */
+.grupo-regalos .kit-regalos {
+  gap: var(--space-4);
+}
+
+/* Tarjetas de regalo que se pueden marcar (reusan .kit-regalo).
+   position: relative para poner la casilla encima de la foto. */
 .regalo-opcion {
+  position: relative;
   display: block;
   height: 100%;
   cursor: pointer;
+}
+
+/* La casilla va arriba a la derecha, sobre la foto (Figma: 24px, a 14px del borde) */
+.casilla-regalo {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 24px;
+  height: 24px;
 }
 
 .regalo-elegido {
@@ -675,12 +689,14 @@
   outline-offset: 2px;
 }
 
+/* El nombre del regalo, centrado (Label/m: 16px semibold) */
 .regalo-opcion-pie {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: block;
   padding: var(--space-4);
+  text-align: center;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.16px;
 }
 
 /* ---------- Paso 2: Entregas ---------- */
@@ -842,15 +858,19 @@
 }
 
 /* Nota en crema con ícono (ej: "Pago simulado...") */
+/* Figma "Nota informativa desktop" (Simple): fondo crema #fcfbf1, esquinas de 8px,
+   texto de 12px en café dorado (feedback/warning/strong #6c5824) */
 .nota-simple {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: 40px;
   padding: var(--space-2) var(--space-4);
-  background-color: var(--color-bg);
-  border-radius: var(--radius-md);
+  background-color: var(--color-fondo-header);
+  border-radius: 8px;
   font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  line-height: 16px;
+  color: #6c5824;
 }
 
 .nota-simple img {
@@ -912,7 +932,8 @@
   display: grid;
   justify-items: center;
   gap: var(--space-5);
-  max-width: 560px;
+  /* 560px de contenido como en el Figma + los márgenes de adentro del contenedor (48px a cada lado) */
+  max-width: calc(560px + 2 * var(--container-gutter));
   padding-block: var(--space-6) var(--space-8);
   text-align: center;
 }

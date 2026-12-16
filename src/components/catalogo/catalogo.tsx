@@ -20,6 +20,7 @@ type CabeceraCatalogoProps = {
     cantidad: number                          // cuántos productos pasaron los filtros
     orden: string                             // el orden elegido, ej: "precio-menor"
     onCambiarOrden: (orden: string) => void   // se llama al elegir otra opción del selector
+    cargando?: boolean                        // true = aún no llegan los productos: barra gris en vez de "0 productos"
 }
 
 // Opciones del selector "Ordenar": valor (lo que va en la URL) y texto (lo que se ve).
@@ -31,10 +32,13 @@ const opcionesOrden = [
     { valor: "nombre", texto: "Nombre: A a Z" },
 ]
 
-function CabeceraCatalogo({ cantidad, orden, onCambiarOrden }: CabeceraCatalogoProps) {
+function CabeceraCatalogo({ cantidad, orden, onCambiarOrden, cargando = false }: CabeceraCatalogoProps) {
     return(
         <div className="cabecera-catalogo">
-      <p className="cantidad-productos">{cantidad} {cantidad === 1 ? "producto" : "productos"}</p>
+      {/* Mientras carga: barra gris (Figma "2.0 Productos: cargando"). Si no, "11 productos". */}
+      {cargando
+        ? <span className="esqueleto esqueleto-cantidad" aria-hidden="true"></span>
+        : <p className="cantidad-productos">{cantidad} {cantidad === 1 ? "producto" : "productos"}</p>}
 
       <label className="selector-orden">
         {/* sr-only: el texto "Ordenar por" no se ve, pero lo leen los lectores de pantalla */}

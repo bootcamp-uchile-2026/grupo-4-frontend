@@ -237,15 +237,15 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
 
               <CampoTexto id="proveedor-nombre" etiqueta="Nombre del productor *" tipo="text"
                 valor={formulario.nombre} onCambiar={(valor) => cambiarCampo("nombre", valor)}
-                placeholder="Ej: Quesería Don Pedro" error={errores.nombre} iconoError={false} />
+                placeholder="Ej: Quesería Don Pedro" error={errores.nombre} />
 
               <div className="fila-campos-modal">
                 <CampoTexto id="proveedor-email" etiqueta="Email de contacto *" tipo="email"
                   valor={formulario.email} onCambiar={(valor) => cambiarCampo("email", valor)}
-                  placeholder="contacto@productor.cl" error={errores.email} iconoError={false} />
+                  placeholder="contacto@productor.cl" error={errores.email} />
                 <CampoTexto id="proveedor-telefono" etiqueta="Teléfono *" tipo="tel"
                   valor={formulario.telefono} onCambiar={(valor) => cambiarCampo("telefono", valor)}
-                  placeholder="+56 9 1234 5678" error={errores.telefono} iconoError={false} />
+                  placeholder="+56 9 1234 5678" error={errores.telefono} />
               </div>
 
               <div className="fila-campos-modal">
@@ -259,16 +259,16 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
                 </CampoSelect>
                 <CampoTexto id="proveedor-comuna" etiqueta="Comuna *" tipo="text"
                   valor={formulario.comuna} onCambiar={(valor) => cambiarCampo("comuna", valor)}
-                  placeholder="Ej: Paine" error={errores.comuna} iconoError={false} />
+                  placeholder="Ej: Paine" error={errores.comuna} />
               </div>
 
               <CampoTexto id="proveedor-origen" etiqueta="Origen (opcional)" tipo="text"
                 valor={formulario.origen} onCambiar={(valor) => cambiarCampo("origen", valor)}
-                placeholder="Ej: Valle del Maipo" error={errores.origen} iconoError={false} />
+                placeholder="Ej: Valle del Maipo" error={errores.origen} />
 
               <CampoTexto id="proveedor-descripcion" etiqueta="Historia del productor *" tipo="text"
                 valor={formulario.descripcion} onCambiar={(valor) => cambiarCampo("descripcion", valor)}
-                placeholder="Cuenta quiénes son y cómo trabajan" error={errores.descripcion} iconoError={false} />
+                placeholder="Cuenta quiénes son y cómo trabajan" error={errores.descripcion} />
 
               {/* La cuenta del productor: solo al crear (la API la crea junto con el productor y no deja cambiarla al editar) */}
               {esNuevo && (
@@ -278,18 +278,18 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
                   <div className="fila-campos-modal">
                     <CampoTexto id="proveedor-responsable" etiqueta="Nombre del responsable *" tipo="text"
                       valor={formulario.nombreResponsable} onCambiar={(valor) => cambiarCampo("nombreResponsable", valor)}
-                      placeholder="Ej: Pedro" error={errores.nombreResponsable} iconoError={false} />
+                      placeholder="Ej: Pedro" error={errores.nombreResponsable} />
                     <CampoTexto id="proveedor-apellido" etiqueta="Apellido del responsable *" tipo="text"
                       valor={formulario.apellido} onCambiar={(valor) => cambiarCampo("apellido", valor)}
-                      placeholder="Ej: González" error={errores.apellido} iconoError={false} />
+                      placeholder="Ej: González" error={errores.apellido} />
                   </div>
                   <div className="fila-campos-modal">
                     <CampoTexto id="proveedor-rut" etiqueta="RUT del responsable *" tipo="text"
                       valor={formulario.rut} onCambiar={(valor) => cambiarCampo("rut", valor)}
-                      placeholder="12.345.678-5" error={errores.rut} iconoError={false} />
+                      placeholder="12.345.678-5" error={errores.rut} />
                     <CampoContrasena id="proveedor-password" etiqueta="Contraseña de su cuenta *"
                       valor={formulario.password} onCambiar={(valor) => cambiarCampo("password", valor)}
-                      autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} iconoError={false} />
+                      autoComplete="new-password" placeholder="Mínimo 8 caracteres" error={errores.password} />
                   </div>
                   <CampoFechaNacimiento id="proveedor-fecha" dia={formulario.dia} mes={formulario.mes} anio={formulario.anio}
                     onCambiar={(campo, valor) => cambiarCampo(campo, valor)} error={errores.fecha} />
