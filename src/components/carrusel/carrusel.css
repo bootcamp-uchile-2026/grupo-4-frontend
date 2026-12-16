@@ -1,5 +1,6 @@
-/* RESUMEN: estilos del carrusel del Home (Figma "Carrusel - desktop").
-   El color de fondo cambia según la diapositiva (naranjo, verde o amarillo).
+/* RESUMEN: estilos del carrusel del Home (Figma "Carrusel - desktop", página "Desktop ready for dev").
+   El color de fondo cambia según la diapositiva (verde, naranjo o amarillo).
+   Las 3 fotos son píldoras con dibujos blancos encima (velas, botella y copa, tabla).
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* La franja completa. El color de fondo lo pone cada diapositiva con su clase (ver abajo). */
@@ -122,7 +123,7 @@
   justify-content: center;
 }
 
-/* Forma de píldora (diapositiva "Productos"): esquinas totalmente redondas y sombra */
+/* Forma de píldora: esquinas totalmente redondas y sombra (las 3 diapositivas) */
 .carrusel-foto-pildora {
   width: 100%;
   height: 100%;
@@ -131,15 +132,7 @@
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
 }
 
-/* Forma de círculo (diapositivas "Suscripción" y "Productores").
-   La rotación de cada foto la pone el componente con style, igual que en el Figma. */
-.carrusel-foto-circulo {
-  height: 100%;
-  width: auto;
-  aspect-ratio: 1 / 1;
-}
-
-/* Dibujos blancos encima de la foto de "Productos": la botella y la copa.
+/* Dibujos de "Productos": la botella y la copa.
    Las posiciones (en %) salen del Figma, medidas sobre la caja de la foto.
    No les damos ancho ni alto: se dibujan con su tamaño original, que es el del Figma. */
 .carrusel-dibujo-botella {
@@ -156,3 +149,24 @@
   transform: scaleX(-1);
 }
 
+
+/* Dibujos de "Suscripción": dos velas blancas */
+.carrusel-dibujo-vela-1 {
+  position: absolute;
+  top: 21.75%;
+  left: 51.97%;
+}
+
+.carrusel-dibujo-vela-2 {
+  position: absolute;
+  top: 32.98%;
+  left: 43.4%;
+}
+
+/* Dibujo de "Productores": la tabla de picoteo, un poco girada como en el Figma */
+.carrusel-dibujo-tabla {
+  position: absolute;
+  top: 18.95%;
+  left: 32.67%;
+  transform: rotate(-9.77deg);
+}
