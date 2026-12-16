@@ -4,6 +4,7 @@
 // descripción, fecha de vencimiento y el acordeón (Ingredientes, Conservación, Productor).
 // "Agregar al carrito" agrega sin cambiar de página (Flujo 5).
 // No pide nada a la API: muestra lo que le pasa la página.
+// Debajo de las fotos dibuja lo que la página le pase como "children" (las reseñas, Figma 551:52510).
 import "../estilos PDP/estilosPDP.css"
 import "../estilos/estilos.css"
 import { useState } from "react"
@@ -38,9 +39,10 @@ type GaleriaImagenesProps = {
     esFavorito: boolean                   // true = el ♡ sale marcado
     onFavorito: MarcarFavorito            // viene de App: se llama al apretar el ♡
     onAgregarAlCarrito: AgregarAlCarrito  // viene de App, pasando por PaginaProducto
+    children?: React.ReactNode            // lo que va debajo de las fotos (las reseñas). "?" = puede no venir
 }
 
-function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgregarAlCarrito }: GaleriaImagenesProps) {
+function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgregarAlCarrito, children }: GaleriaImagenesProps) {
     const nombreProveedor = productor ? productor.nombre : ""
     // El precio que se cobra: con descuento si tiene.
     const tieneDescuento = producto.descuento > 0
@@ -107,6 +109,9 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
         ))}
       </div>
     )}
+
+    {/* Lo que nos pasa la página entre <GaleriaImagenes> y </GaleriaImagenes> (las reseñas) */}
+    {children}
   </div>
 
   {/* ---------- Derecha: información y compra ---------- */}

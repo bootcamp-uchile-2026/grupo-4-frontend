@@ -383,7 +383,7 @@ function App() {
         <PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaCatalogo>
       } />
       {/* ":id" es una parte variable: /producto/1, /producto/2... La página la lee con useParams */}
-      <Route path="/producto/:id" element={<PaginaProducto onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaProducto>} />
+      <Route path="/producto/:id" element={<PaginaProducto onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito} usuario={usuario} onCuentaCreada={setUsuario}></PaginaProducto>} />
       <Route path="/productores" element={<PaginaProductores></PaginaProductores>} />
       <Route path="/productores/:id" element={
         <PaginaProductor onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaProductor>

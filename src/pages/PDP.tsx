@@ -5,6 +5,8 @@
 // Mientras carga muestra un "esqueleto" (Figma "4.0 cargando"). Si el producto no existe muestra
 // el error E1 del Figma, y si la API no responde, el error E2 ("Algo salió mal"). El ♡ sin sesión abre el modal
 // "Inicia sesión para guardar tus favoritos" (Figma "4.1"), que vive en App.
+// Debajo de las fotos van las reseñas (Figma 551:52510): se leen y se agregan con la API /resenas.
+// Al publicar una, se actualizan las estrellas y el "N reseñas" de arriba sin volver a pedir el producto.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
@@ -13,6 +15,7 @@ import { useParams } from "react-router";
 import { Breadscrumbs } from "../components/breadscrumbs/breadcrumbs";
 import { Footer } from "../components/footer/footer";
 import { GaleriaImagenes } from "../components/galeria imagenes/galeria_imagenes";
+import { ResenasProducto } from "../components/ficha_producto/resenas_producto"
 import { TarjetaProductoApi } from "../components/catalogo/catalogo"
 import { EsqueletoFichaProducto } from "../components/esqueleto/esqueleto"
 import { ErrorNoEncontrada, ErrorConexion } from "../components/aviso_error/aviso_error"
@@ -22,6 +25,7 @@ import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
 import type { ProductoApi, ProveedorApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
 import type { MarcarFavorito } from "../datos/favoritos"
+import type { Usuario } from "../datos/usuario"
 
 // Cuántos productos mostramos en "También te puede gustar" (4, como en el Figma).
 const CANTIDAD_RELACIONADOS = 4
@@ -31,9 +35,11 @@ type PaginaProductoProps = {
     favoritos: number[]                   // viene de App: ids de los productos favoritos
     enCarrito: number[]                   // viene de App: ids de los productos que ya están en el carrito
     onFavorito: MarcarFavorito            // viene de App: se llama al apretar un ♡
+    usuario: Usuario | null               // viene de App: quién inició sesión (null = nadie). Lo usan las reseñas
+    onCuentaCreada: (usuario: Usuario) => void  // viene de App: guarda al usuario que ingresa desde las reseñas
 }
 
-function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }: PaginaProductoProps) {
+function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito, usuario, onCuentaCreada }: PaginaProductoProps) {
     // "id" sale de la ruta "/producto/:id" definida en App.tsx (siempre llega como texto, ej: "3").
     const { id } = useParams()
 
@@ -170,6 +176,18 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
         return proveedor ? proveedor.nombre : ""
     }
 
+    // Se llama cuando alguien publica una reseña: sumamos 1 al total y recalculamos el promedio.
+    // Ej: 4 reseñas con promedio 4.5 y llega una de 3 estrellas → (4.5 * 4 + 3) / 5 = 4.2
+    function sumarResena(estrellas: number) {
+        if (!producto) {
+            return
+        }
+        const cantidad = producto.cantidadResenas
+        const nuevoPromedio = (producto.valoracion * cantidad + estrellas) / (cantidad + 1)
+        // Copiamos el producto ({...producto}) y cambiamos solo esos dos datos
+        setProducto({ ...producto, cantidadResenas: cantidad + 1, valoracion: nuevoPromedio })
+    }
+
     return(
         <>
         <main className="contenedor">
@@ -183,7 +201,16 @@ function PaginaProducto({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
             esFavorito={favoritos.includes(producto.id)}
             onFavorito={onFavorito}
             onAgregarAlCarrito={onAgregarAlCarrito}
-        ></GaleriaImagenes>
+        >
+            {/* Lo que va aquí adentro, la galería lo dibuja debajo de las fotos */}
+            <ResenasProducto
+                productoId={producto.id}
+                nombreProducto={producto.nombre}
+                usuario={usuario}
+                onSesionIniciada={onCuentaCreada}
+                onResenaCreada={sumarResena}
+            ></ResenasProducto>
+        </GaleriaImagenes>
 
         {/* Solo mostramos la sección si hay otros productos */}
         {relacionados.length > 0 && (
