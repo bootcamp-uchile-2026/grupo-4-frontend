@@ -1,10 +1,8 @@
 // RESUMEN: carrusel del Home (Figma "Desktop ready for dev" → Flujo 1 → las 3 pantallas "1. Inicio").
 // Tiene 3 diapositivas en el orden del Figma: Suscripción (verde), Productos (naranjo) y Productores (amarillo).
 // Cada una tiene su color, texto, botón "Ver más", foto en forma de píldora y dibujos blancos encima.
-// Se cambia de diapositiva con las flechas o con los puntos, y además avanza sola cada 6 segundos.
-// El avance automático se detiene mientras el mouse o el teclado están en el carrusel, con el botón
-// de pausa, o si la persona pidió "reducir movimiento" en su computador (accesibilidad).
-import { useEffect, useState } from "react"
+// Se cambia de diapositiva con las flechas o con los puntos. Usa solo useState (no cambia sola).
+import { useState } from "react"
 import { Link } from "react-router"
 import fotoSuscripcion from "../../assets/carrusel/foto-suscripcion-pildora.png"
 import fotoProductos from "../../assets/carrusel/foto-productos.png"
@@ -17,8 +15,6 @@ import dibujoTabla from "../../assets/carrusel/dibujo-tabla.svg"
 import iconoChevron from "../../assets/iconos/chevron-derecha-crema.svg"
 import iconoFlechaIzquierda from "../../assets/iconos/flecha-circulo-izquierda.svg"
 import iconoFlechaDerecha from "../../assets/iconos/flecha-circulo-derecha.svg"
-import iconoPausa from "../../assets/iconos/pausa-circulo.svg"
-import iconoReproducir from "../../assets/iconos/reproducir-circulo.svg"
 import "../estilos/estilos.css"
 import "./carrusel.css"
 
@@ -26,9 +22,6 @@ import "./carrusel.css"
 // clase = la clase CSS que le da el color de fondo (ver carrusel.css).
 // dibujos = los dibujos blancos que van encima de la foto. Cada uno tiene su imagen
 //           y su clase CSS, que dice dónde va (las posiciones salen del Figma).
-// Cada cuánto avanza solo (en milisegundos: 6000 = 6 segundos).
-const TIEMPO_DIAPOSITIVA = 6000
-
 const diapositivas = [
     {
         clase: "carrusel-suscripcion",
@@ -70,35 +63,6 @@ const diapositivas = [
 function Carrusel(){
     // Cuál diapositiva se ve: 0 = la primera, 1 = la segunda, 2 = la tercera.
     const [actual, setActual] = useState(0)
-    // true = la persona apretó el botón de pausa
-    const [pausado, setPausado] = useState(false)
-    // true = el mouse está encima o el foco del teclado está dentro del carrusel
-    const [encima, setEncima] = useState(false)
-
-    // matchMedia revisa una preferencia del computador. true = pidió "reducir movimiento".
-    const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    // Solo avanza sola si nada la detiene.
-    const avanzaSola = !pausado && !encima && !reducirMovimiento
-
-    // useEffect se ejecuta después de dibujar. Aquí programa el cambio a la siguiente diapositiva.
-    // Se vuelve a ejecutar cada vez que cambia "actual" o "avanzaSola" (la lista del final),
-    // así que al apretar una flecha o un punto los 6 segundos empiezan de nuevo.
-    useEffect(() => {
-        if (!avanzaSola) {
-            return
-        }
-        // setTimeout espera TIEMPO_DIAPOSITIVA y después cambia la diapositiva.
-        const temporizador = setTimeout(() => {
-            if (actual === diapositivas.length - 1) {
-                setActual(0)
-            } else {
-                setActual(actual + 1)
-            }
-        }, TIEMPO_DIAPOSITIVA)
-        // Esta función "limpia": cancela el temporizador si la diapositiva cambia antes
-        // o si la persona sale del Home (así no queda un temporizador suelto).
-        return () => clearTimeout(temporizador)
-    }, [actual, avanzaSola])
 
     // La diapositiva que se está viendo (sacada de la lista por su posición).
     const diapositiva = diapositivas[actual]
@@ -123,19 +87,10 @@ function Carrusel(){
 
     return(
         // La clase cambia el color de fondo según la diapositiva. Ej: "carrusel carrusel-suscripcion"
-        // onMouseEnter/onMouseLeave: el mouse entra o sale. onFocus/onBlur: el teclado entra o sale.
-        <section
-          className={"carrusel " + diapositiva.clase}
-          aria-label="Destacados de La Sobremesa"
-          onMouseEnter={() => setEncima(true)}
-          onMouseLeave={() => setEncima(false)}
-          onFocus={() => setEncima(true)}
-          onBlur={() => setEncima(false)}
-        >
+        <section className={"carrusel " + diapositiva.clase} aria-label="Destacados de La Sobremesa">
       <div className="contenedor carrusel-interior">
-        {/* aria-live="polite": al cambiar de diapositiva, el lector de pantalla lee el texto nuevo.
-            Mientras avanza sola usamos "off" para no interrumpir cada 6 segundos. */}
-        <div aria-live={avanzaSola ? "off" : "polite"}>
+        {/* aria-live="polite": al cambiar de diapositiva, el lector de pantalla lee el texto nuevo */}
+        <div aria-live="polite">
           <p className="carrusel-eyebrow">{diapositiva.eyebrow}</p>
           <h1>{diapositiva.titulo}</h1>
           <p className="carrusel-descripcion">{diapositiva.descripcion}</p>
@@ -168,16 +123,6 @@ function Carrusel(){
             </button>
             {/* actual + 1 porque para las personas la primera es la "1", no la "0" */}
             <span className="carrusel-contador">{actual + 1} / {diapositivas.length}</span>
-            {/* Botón para detener o reanudar el avance automático (no está en el Figma:
-                lo pide la accesibilidad para todo lo que se mueve solo). */}
-            <button
-              type="button"
-              className="carrusel-flecha"
-              aria-label={pausado ? "Reanudar el carrusel" : "Pausar el carrusel"}
-              onClick={() => setPausado(!pausado)}
-            >
-              <img src={pausado ? iconoReproducir : iconoPausa} alt="" />
-            </button>
           </div>
         </div>
 
