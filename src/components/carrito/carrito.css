@@ -1,3 +1,4 @@
+/* RESUMEN: estilos del carrito (/carrito) con productos y vacío. El vacío deja 144px arriba, como el Figma "6b. Carrito vacío". */
 /* =========================================================
    CARRITO — estilos de la página /carrito (Figma Flujo 6: "6. Carrito" y "6b. Carrito vacío").
    Tokens, base, botones, encabezado y pie vienen de ../estilos/estilos.css.
@@ -332,7 +333,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
-  padding-block: 96px;
+  padding-block: 144px 96px;   /* el Figma deja 144px entre el header y el ícono */
   text-align: center;
 }
 
