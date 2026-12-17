@@ -288,6 +288,20 @@
     border-bottom: var(--border-width) solid var(--color-border);
 }
 
+/* Fila de títulos de columnas del esqueleto (arriba de las filas).
+   Usa la misma forma que .esqueleto-fila-admin, pero solo con líneas y sin fondo. */
+.esqueleto-fila-admin.esqueleto-encabezado-admin {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+}
+
+/* Título de la columna Foto: mismo ancho que la foto de abajo */
+.esqueleto-encabezado-admin .esqueleto-columna-foto { width: 56px; }
+.esqueleto-encabezado-admin .esqueleto-columna-foto-redonda { width: 40px; }
+
+/* Título de "Acciones": ocupa el botón Editar (160) + el círculo (16) + "Eliminar" (56) + los 2 espacios de 16px */
+.esqueleto-encabezado-admin .esqueleto-columna-acciones { width: 264px; }
+
 .esqueleto-fila-admin .esqueleto-corta { width: 32px; }
 .esqueleto-fila-admin .esqueleto-larga { flex: 1; }
 .esqueleto-fila-admin .esqueleto-media { width: 160px; }

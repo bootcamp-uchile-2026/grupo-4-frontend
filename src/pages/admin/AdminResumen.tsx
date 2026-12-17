@@ -246,6 +246,14 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
               <span className="esqueleto esqueleto-linea" style={{ width: "240px", height: "20px" }}></span>
               <span className="esqueleto esqueleto-linea" style={{ width: "200px" }}></span>
               <div className="esqueleto-tabla-resumen">
+                {/* Fila de títulos de columnas (líneas grises, sin fondo) */}
+                <div className="esqueleto-fila-admin esqueleto-encabezado-admin">
+                    <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-columna-foto"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-columna-acciones"></span>
+                </div>
                 {filasRanking.map((numero) => (
                   <div key={numero} className="esqueleto-fila-admin">
                     <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
@@ -266,6 +274,13 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
               <span className="esqueleto esqueleto-linea" style={{ width: "260px", height: "20px" }}></span>
               <span className="esqueleto esqueleto-linea" style={{ width: "160px" }}></span>
               <div className="esqueleto-tabla-resumen">
+                {/* Fila de títulos de columnas (líneas grises, sin fondo) */}
+                <div className="esqueleto-fila-admin esqueleto-encabezado-admin">
+                    <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-columna-acciones"></span>
+                </div>
                 {filasUsuarios.map((numero) => (
                   <div key={numero} className="esqueleto-fila-admin">
                     <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
