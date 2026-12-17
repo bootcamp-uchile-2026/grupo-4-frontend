@@ -1,5 +1,6 @@
 // RESUMEN: modal (ventana encima de la página) para Iniciar sesión, Crear cuenta, Completa tu perfil,
-// Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.7).
+// Recuperar contraseña y "Revisa tu correo" (Figma "Wireframes finales", Flujo 8: pantallas 8.1 a 8.7),
+// más "Crea tu nueva contraseña" (código del correo + contraseña nueva; no está en el Figma, llegó con backend).
 // Crear cuenta tiene 2 pasos: "Crear cuenta" (nombre, email y contraseña) y "Completa tu perfil"
 // (RUT, teléfono y fecha de nacimiento). El modal guarda lo del paso 1 mientras se completa el paso 2.
 // Lo abren el ícono de usuario del header, la tarjeta AccesoCuenta (Checkout y Mi cuenta)
@@ -13,14 +14,16 @@ import { CompletarPerfil } from "./completar_perfil"
 import { cuentaVacia, perfilVacio } from "../../datos/registro"
 import type { DatosCuenta, FormularioPerfil } from "../../datos/registro"
 import { RecuperarPassword } from "./recuperar_password"
+import { NuevaContrasena } from "./nueva_contrasena"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import iconoFacebook from "../../assets/iconos/facebook-social.svg"
 import iconoCorreoEnviado from "../../assets/iconos/correo-enviado.svg"
 import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
-// Las 5 pantallas que puede mostrar el modal.
-type Pantalla = "ingresar" | "crear" | "perfil" | "recuperar" | "enviado"
+// Las 6 pantallas que puede mostrar el modal.
+// "nueva" = escribir el código del correo y la contraseña nueva (no está en el Figma: llegó con backend).
+type Pantalla = "ingresar" | "crear" | "perfil" | "recuperar" | "enviado" | "nueva"
 
 // Título y descripción de cada pantalla. Así el JSX de abajo queda más corto.
 // Los textos son los del Figma.
@@ -28,8 +31,9 @@ const textos = {
     ingresar: { titulo: "Te damos la bienvenida", descripcion: "Ingresa para ver tus pedidos y tu suscripción." },
     crear: { titulo: "Crea tu cuenta", descripcion: "Guarda tus datos para comprar más rápido y seguir tus pedidos y tu suscripción." },
     perfil: { titulo: "Completa tu perfil", descripcion: "Con estos datos podemos despachar tus pedidos. Puedes cambiarlos cuando quieras en Mis datos." },
-    recuperar: { titulo: "Recuperar contraseña", descripcion: "Ingresa el email de tu cuenta y te enviaremos un link para crear una nueva contraseña." },
+    recuperar: { titulo: "Recuperar contraseña", descripcion: "Ingresa el email de tu cuenta y te enviaremos un código para crear una nueva contraseña." },
     enviado: { titulo: "Revisa tu correo", descripcion: "" },   // esta descripción se arma abajo con el email
+    nueva: { titulo: "Crea tu nueva contraseña", descripcion: "Pega el código que te enviamos por correo y elige tu contraseña nueva." },
 }
 
 type ModalAccesoProps = {
@@ -40,9 +44,9 @@ type ModalAccesoProps = {
 
 function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAccesoProps) {
     const [pantalla, setPantalla] = useState<Pantalla>(pantallaInicial)
-    // Email al que mandamos el link de recuperación (se muestra en "Revisa tu correo").
+    // Email al que mandamos el código de recuperación (se muestra en "Revisa tu correo").
     const [emailRecuperacion, setEmailRecuperacion] = useState("")
-    // Aviso chico debajo de los botones (ej: "Te enviamos un nuevo link"). "" = nada.
+    // Aviso chico debajo de los botones (ej: "Te enviamos un nuevo código"). "" = nada.
     const [aviso, setAviso] = useState("")
     // Lo que escribió en el paso 1 de Crear cuenta (se usa en el paso 2 y al volver).
     const [datosCuenta, setDatosCuenta] = useState<DatosCuenta>(cuentaVacia)
@@ -82,12 +86,12 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
         setAviso("Ingresar con " + red + " estará disponible pronto. Por ahora usa tu email.")
     }
 
-    // "Reenviar link" en la pantalla "Revisa tu correo".
-    async function reenviarLink() {
+    // "Reenviar código" en la pantalla "Revisa tu correo".
+    async function reenviarCodigo() {
         setAviso("Enviando...")
         try {
             await pedirRecuperacionPassword(emailRecuperacion)
-            setAviso("Te enviamos un nuevo link.")
+            setAviso("Te enviamos un nuevo código.")
         } catch (error) {
             setAviso(error instanceof Error ? error.message : String(error))
         }
@@ -96,7 +100,8 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
     const titulo = textos[pantalla].titulo
     let descripcion = textos[pantalla].descripcion
     if (pantalla === "enviado") {
-        descripcion = "Te enviamos un link a " + emailRecuperacion + " para crear una nueva contraseña. Si no lo ves en unos minutos, revisa tu carpeta de spam."
+        // La API no dice si el email tiene cuenta (por seguridad), por eso el "Si ... tiene una cuenta".
+        descripcion = "Si " + emailRecuperacion + " tiene una cuenta, te enviamos un código para crear una nueva contraseña. Dura 15 minutos. Si no lo ves, revisa tu carpeta de spam."
     }
     // Las pestañas y los botones sociales solo van en "Iniciar sesión" y "Crear cuenta".
     const conPestanas = pantalla === "ingresar" || pantalla === "crear"
@@ -186,7 +191,7 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
             )}
             {pantalla === "recuperar" && (
               <RecuperarPassword
-                onLinkEnviado={(email) => { setEmailRecuperacion(email); irA("enviado") }}
+                onCodigoEnviado={(email) => { setEmailRecuperacion(email); irA("enviado") }}
                 onVolver={() => irA("ingresar")}
               ></RecuperarPassword>
             )}
@@ -196,14 +201,21 @@ function ModalAcceso({ pantallaInicial, onCerrar, onSesionIniciada }: ModalAcces
                 <div className="icono-correo-enviado">
                   <img src={iconoCorreoEnviado} alt="" width="32" height="32" />
                 </div>
-                <button type="button" className="boton boton-primario boton-bloque boton-modal" onClick={() => irA("ingresar")}>
-                  Volver a iniciar sesión
+                <button type="button" className="boton boton-primario boton-bloque boton-modal" onClick={() => irA("nueva")}>
+                  Ingresar el código
                 </button>
-                <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-centrado" onClick={reenviarLink}>
-                  ¿No te llegó? Reenviar link
+                <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-centrado" onClick={reenviarCodigo}>
+                  ¿No te llegó? Reenviar código
                 </button>
                 {aviso && <p className="aviso-modal" role="status">{aviso}</p>}
               </>
+            )}
+            {pantalla === "nueva" && (
+              <NuevaContrasena
+                // Listo: vuelve a "Iniciar sesión" con un aviso (setAviso va después de irA, que lo borra).
+                onCambiada={() => { irA("ingresar"); setAviso("Tu contraseña se cambió. Ya puedes iniciar sesión.") }}
+                onPedirOtroCodigo={() => irA("recuperar")}
+              ></NuevaContrasena>
             )}
           </div>
         </dialog>

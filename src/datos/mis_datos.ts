@@ -1,6 +1,6 @@
 // RESUMEN: reglas para revisar los formularios de "Mi cuenta → Mis datos" (Figma C6):
 // - Editar datos: nombre, apellido y teléfono.
-// - Cambiar contraseña: la nueva y su repetición.
+// - Cambiar contraseña: la actual, la nueva y su repetición (y solo la nueva para Recuperar contraseña).
 // También arma el teléfono como lo pide la API (+56912345678) y como se muestra ("+56 9 1234 5678"),
 // y el RUT como se muestra ("12.345.678-5").
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
@@ -50,13 +50,24 @@ function validarDatosPersonales(nombre: string, apellido: string, telefono: stri
 // ---------- Cambiar contraseña ----------
 
 type ErroresContrasena = {
+    actual?: string
     nueva?: string
     repetir?: string
 }
 
-// Revisa la contraseña nueva y que la repetición sea igual ({} = todo bien).
-// Son solo dos reglas, así que las revisamos con if (sin Zod), igual que en "Crear cuenta".
-function validarContrasenas(nueva: string, repetir: string): ErroresContrasena {
+// Revisa que escribió la contraseña actual, la nueva y que la repetición sea igual ({} = todo bien).
+// Son reglas simples, así que las revisamos con if (sin Zod), igual que en "Crear cuenta".
+function validarContrasenas(actual: string, nueva: string, repetir: string): ErroresContrasena {
+    const errores = validarNuevaContrasena(nueva, repetir)
+    if (actual === "") {
+        errores.actual = "Ingresa tu contraseña actual"
+    }
+    return errores
+}
+
+// Revisa solo la contraseña nueva y su repetición. La usan "Cambiar contraseña" (arriba)
+// y "Crea tu nueva contraseña" de Recuperar contraseña (que no pide la actual).
+function validarNuevaContrasena(nueva: string, repetir: string): ErroresContrasena {
     const errores: ErroresContrasena = {}
     if (nueva.length < LARGO_MINIMO_CONTRASENA) {
         errores.nueva = "La contraseña debe tener al menos " + LARGO_MINIMO_CONTRASENA + " caracteres"
@@ -108,5 +119,5 @@ function formatoRut(rut: string) {
     return conPuntos + "-" + verificador
 }
 
-export { validarDatosPersonales, validarContrasenas, telefonoParaApi, formatoTelefono, formatoRut }
+export { validarDatosPersonales, validarContrasenas, validarNuevaContrasena, telefonoParaApi, formatoTelefono, formatoRut }
 export type { ErroresDatosPersonales, ErroresContrasena }

@@ -1,7 +1,7 @@
 // RESUMEN: sección "Productos destacados" del Home (Figma "1. Inicio").
 // Muestra hasta 3 productos: foto, nombre, productor, estrellas y precio. Toda la tarjeta lleva a la ficha del producto.
 // Primero pide los que el panel de administración marcó como destacados (GET /productos?destacado=true).
-// Si hay menos de 3 marcados, completa con los más vendidos (GET /productos/top-ventas), sin repetir.
+// Si hay menos de 3 marcados, completa con los más vendidos (GET /productos?orden=ventas&limite=5), sin repetir.
 // Así la sección siempre muestra 3 tarjetas, como en el Figma.
 // Mientras carga, muestra 3 tarjetas "esqueleto".
 import "../estilos/estilos.css"
@@ -11,8 +11,8 @@ import { Link } from "react-router"
 import { formatoPrecio } from "../carrito/formato_precio"
 import { Estrellas } from "../catalogo/estrellas"
 import { EsqueletoTarjetaProducto, EsqueletoTitulo } from "../esqueleto/esqueleto"
-import { URL_PRODUCTOS, URL_PROVEEDORES, fotoPrincipal } from "../../datos/api"
-import type { ProductoApi, ProveedorApi } from "../../datos/api"
+import { URL_PRODUCTOS, URL_PROVEEDORES, URL_MAS_VENDIDOS, fotoPrincipal } from "../../datos/api"
+import type { ProductoApi, ProductosPaginadosApi, ProveedorApi } from "../../datos/api"
 
 // Las 3 tarjetas "esqueleto" que se ven mientras carga.
 const esqueletos = [1, 2, 3]
@@ -37,10 +37,11 @@ function Destacados() {
 
                 // 2) Si hay menos de 3, completamos con los más vendidos (saltando los que ya están).
                 if (datosProductos.length < 3) {
-                    const respuestaTop = await fetch(URL_PRODUCTOS + "/top-ventas")
+                    // Con "limite" la respuesta viene paginada: la lista está en ".productos".
+                    const respuestaTop = await fetch(URL_MAS_VENDIDOS + "&limite=5")
                     if (respuestaTop.ok) {
-                        const masVendidos: ProductoApi[] = await respuestaTop.json()
-                        for (const producto of masVendidos) {
+                        const paginaTop: ProductosPaginadosApi = await respuestaTop.json()
+                        for (const producto of paginaTop.productos) {
                             // "some" revisa si ALGUNO de la lista ya tiene ese id.
                             const yaEsta = datosProductos.some((elegido) => elegido.id === producto.id)
                             if (!yaEsta && datosProductos.length < 3) {

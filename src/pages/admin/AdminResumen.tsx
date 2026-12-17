@@ -15,8 +15,8 @@ import { ModalConfirmar } from "../../components/admin/modal_confirmar"
 import "../../components/cuenta/cuenta.css"
 import "../../components/esqueleto/esqueleto.css"
 import "../../components/admin/admin.css"
-import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_USUARIOS, URL_PEDIDOS, URL_TOP_VENTAS, fetchConLimite, leerMensajeError, fotoPrincipal } from "../../datos/api"
-import type { ProductoApi, ProveedorApi, CategoriaApi, UsuarioApi, PedidoApi } from "../../datos/api"
+import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_USUARIOS, URL_PEDIDOS, URL_MAS_VENDIDOS, fetchConLimite, leerMensajeError, fotoPrincipal } from "../../datos/api"
+import type { ProductoApi, ProductosPaginadosApi, ProveedorApi, CategoriaApi, UsuarioApi, PedidoApi } from "../../datos/api"
 import { textoRol, claseRol } from "../../datos/admin_usuarios"   // "ADMIN" → "Administrador" y el color de su etiqueta
 // Íconos verdes de 24px descargados del Figma
 import iconoPaquete from "../../assets/iconos/paquete-verde.svg"
@@ -64,15 +64,18 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
                 const respuestaProductos = await fetch(URL_PRODUCTOS)
                 const respuestaProveedores = await fetch(URL_PROVEEDORES)
                 const respuestaCategorias = await fetch(URL_CATEGORIAS)
-                const respuestaPedidos = await fetch(URL_PEDIDOS)
-                const respuestaRanking = await fetch(URL_TOP_VENTAS + "?limite=" + CANTIDAD_RANKING)
+                // /pedidos también está protegida: va con el token del ADMIN.
+                const respuestaPedidos = await fetch(URL_PEDIDOS, {
+                    headers: { "Authorization": "Bearer " + token },
+                })
+                const respuestaRanking = await fetch(URL_MAS_VENDIDOS + "&limite=" + CANTIDAD_RANKING)
                 // /usuarios está protegida: va con el token del ADMIN.
                 const respuestaUsuarios = await fetch(URL_USUARIOS, {
                     headers: { "Authorization": "Bearer " + token },
                 })
 
                 // 401 = el token venció (dura 15 minutos).
-                if (respuestaUsuarios.status === 401) {
+                if (respuestaUsuarios.status === 401 || respuestaPedidos.status === 401) {
                     throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para ver el panel.")
                 }
                 if (!respuestaProductos.ok || !respuestaProveedores.ok || !respuestaCategorias.ok || !respuestaPedidos.ok || !respuestaRanking.ok || !respuestaUsuarios.ok) {
@@ -83,7 +86,9 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
                 setProveedores(await respuestaProveedores.json())
                 setCategorias(await respuestaCategorias.json())
                 setPedidos(await respuestaPedidos.json())
-                setMasVendidos(await respuestaRanking.json())
+                // El ranking viene paginado: la lista de productos está en ".productos".
+                const paginaRanking: ProductosPaginadosApi = await respuestaRanking.json()
+                setMasVendidos(paginaRanking.productos)
                 setUsuarios(await respuestaUsuarios.json())
             } catch (problema) {
                 // Si no llegó nada (sin internet), el error no trae nuestro mensaje: ponemos uno general.

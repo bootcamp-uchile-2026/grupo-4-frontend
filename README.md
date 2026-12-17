@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:5173 en el navegador.
+Abre http://localhost:5173 en el navegador. El puerto es fijo (`vite.config.ts`): la API solo acepta pedidos desde `localhost:5173` y `127.0.0.1:5173`. Si está ocupado, ciérralo antes de correr `npm run dev`.
 
 ## 📜 Scripts
 
@@ -71,22 +71,22 @@ Abre http://localhost:5173 en el navegador.
 ## 🔌 API (backend)
 
 El frontend usa la **LaSobremesa API**.
-URL base: https://13-184-190-150.sslip.io/ ·
+URL base (sin barra al final): https://13-184-190-150.sslip.io ·
 Documentación Swagger: https://13-184-190-150.sslip.io/api
 
 | Dónde | Endpoint | Para qué |
 |-------|----------|----------|
-| Home | `GET /categorias`, `GET /productos/top-ventas`, `GET /proveedores` | Categorías, más vendidos y productores |
+| Home | `GET /categorias`, `GET /productos?orden=ventas&limite=5`, `GET /proveedores` | Categorías, más vendidos y productores |
 | Catálogo | `GET /productos?pagina=1&limite=9&orden=precio_asc…` (+ filtros) | Productos paginados, filtrados y ordenados por la API |
 | Ficha de producto | `GET /productos/{id}`, `GET /proveedores`, `GET /categorias/{id}` | El producto, su productor y su categoría |
 | Ficha de producto | `GET /resenas?productoId=` · `POST /resenas` | Ver reseñas y dejar una (solo cuentas CLIENTE) |
 | Productores | `GET /proveedores/{id}`, `GET /productos?proveedorId=` | Perfil y productos de un productor |
 | Suscripción | `GET /suscripciones` | Precio y estado de los planes |
-| Ingreso | `POST /registro`, `POST /autenticacion/login`, `POST /recuperacion-password` | Crear cuenta, iniciar sesión (el token dura 15 minutos) y recuperar contraseña |
-| Mi cuenta | `GET /usuarios/me`, `PATCH /usuarios/me` | Ver y editar mis datos y mi contraseña |
+| Ingreso | `POST /registro`, `POST /autenticacion/login`, `POST /recuperacion-password`, `POST /recuperacion-password/confirmar` | Crear cuenta, iniciar sesión (el token dura 15 minutos) y recuperar contraseña con el código del correo (dura 15 minutos) |
+| Mi cuenta | `GET /usuarios/me`, `PATCH /usuarios/me` | Ver y editar mis datos y mi contraseña (pide `passwordActual`) |
 | Favoritos | `GET/POST/DELETE /usuarios/me/favoritos` | Los ♡ de cada cuenta |
 | Carrito | `GET/DELETE /carrito`, `POST/PATCH/DELETE /carrito/items` | Con sesión, el carrito también se guarda en la cuenta |
-| Admin | `/productos`, `/categorias`, `/proveedores`, `/usuarios`, `/roles`, `/stock`, `/pedidos` | CRUD, fotos (`POST /…/{id}/imagenes`) y resumen, con `Authorization: Bearer <token>` |
+| Admin | `/productos`, `/categorias`, `/proveedores`, `/usuarios`, `/roles`, `/productos/{id}/stock`, `/pedidos` | CRUD, fotos (`POST /…/{id}/imagenes`), resumen y ranking (`GET /productos?orden=ventas`), con `Authorization: Bearer <token>` |
 
 ## 💾 Qué se guarda en el navegador
 

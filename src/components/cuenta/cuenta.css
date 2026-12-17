@@ -465,6 +465,14 @@
   gap: var(--space-4) var(--space-5);
 }
 
+/* "Cambiar contraseña": la actual va sola en la primera fila (del ancho de una columna)
+   y las dos nuevas juntas en la fila de abajo. "+ *" = el campo que viene justo después:
+   lo mandamos a la columna 1, así empieza una fila nueva. */
+.campo-primera-columna-sola,
+.campo-primera-columna-sola + * {
+  grid-column: 1;
+}
+
 .botones-mis-datos {
   display: flex;
   flex-wrap: wrap;
