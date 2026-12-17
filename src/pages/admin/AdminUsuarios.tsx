@@ -199,7 +199,11 @@ function AdminUsuarios({ token, emailActual }: AdminUsuariosProps) {
                 {titulo}
                 <p className="sr-only">Cargando usuarios...</p>
                 <div className="esqueleto-barra-admin" aria-hidden="true">
-                    <span className="esqueleto esqueleto-buscador-admin"></span>
+                    {/* Buscador: caja con borde, círculo de la lupa y línea del texto */}
+                    <div className="buscador-panel-admin">
+                        <span className="esqueleto esqueleto-circulo-admin"></span>
+                        <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                    </div>
                     <span className="esqueleto esqueleto-boton-admin"></span>
                 </div>
                 <div aria-hidden="true">
@@ -209,6 +213,8 @@ function AdminUsuarios({ token, emailActual }: AdminUsuariosProps) {
                             <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
                             <span className="esqueleto esqueleto-linea esqueleto-media"></span>
                             <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                            <span className="esqueleto esqueleto-circulo-admin"></span>
+                            <span className="esqueleto esqueleto-linea esqueleto-eliminar"></span>
                         </div>
                     ))}
                 </div>

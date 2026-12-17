@@ -122,14 +122,21 @@
 }
 
 /* Esqueleto mientras carga: 4 cuadros del alto de un indicador y un bloque del alto de una tabla */
-.esqueleto-indicador {
-    height: 150px;
-    border-radius: var(--radius-lg);
+/* Esqueleto del Resumen (A1.0): dentro de cada tarjeta, el ícono redondo y el número */
+.esqueleto.esqueleto-icono-indicador {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
 }
 
-.esqueleto-tabla-admin {
-    height: 320px;
-    border-radius: var(--radius-lg);
+.esqueleto-numero-indicador {
+    width: 48px;
+    height: 28px;
+}
+
+/* Las filas grises de cada tabla del Resumen ocupan todo el ancho */
+.esqueleto-tabla-resumen {
+    width: 100%;
 }
 
 .mensaje-error-admin {
@@ -249,12 +256,25 @@
     gap: var(--space-4);
 }
 
-.esqueleto-buscador-admin {
+/* Dentro del buscador gris (que usa el mismo borde de .buscador-panel-admin), la línea se estira */
+.buscador-panel-admin .esqueleto-larga {
     flex: 1;
-    height: 48px;
 }
 
-.esqueleto-boton-admin {
+/* Círculo de 16px: la lupa del buscador y el ícono de "Eliminar" de cada fila */
+.esqueleto.esqueleto-circulo-admin {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-full);
+}
+
+/* La palabra "Eliminar" al lado de su ícono */
+.esqueleto-fila-admin .esqueleto-eliminar {
+    width: 56px;
+}
+
+.esqueleto.esqueleto-boton-admin {
     width: 197px;
     height: 44px;
     border-radius: var(--radius-lg);
@@ -284,7 +304,7 @@
     border-radius: var(--radius-full);
 }
 
-.esqueleto-boton-fila-admin {
+.esqueleto.esqueleto-boton-fila-admin {
     width: 160px;
     height: 40px;
     border-radius: var(--radius-lg);

@@ -1,0 +1,220 @@
+/* RESUMEN: estilos de la portada de bienvenida (/), según el Figma "0. home" (página "Desktop ready for dev").
+   La pantalla mide 1440 × 1024 en el Figma: 108px de header + 916px de portada.
+   Cada versión (productos, suscripción, productores) cambia el color del fondo y del círculo.
+   La foto grande y el círculo van con position: absolute, en el mismo lugar que en el Figma.
+   Solo diseño de escritorio: sin reglas para celular ni tablet. */
+
+/* ---------- La franja completa ---------- */
+.portada {
+  height: 916px;
+  overflow: hidden;   /* el círculo de color se sale por abajo y por la derecha: lo cortamos */
+}
+
+/* Color de fondo de cada versión (los mismos del carrusel) */
+.portada-productos { background-color: var(--color-naranjo-200); }   /* #e9a78f */
+.portada-suscripcion { background-color: var(--color-verde-100); }   /* #b0cfbf */
+.portada-productores { background-color: var(--color-amarillo-50); } /* #f6db95 */
+
+/* position: relative = las piezas con position: absolute se ubican desde esta caja */
+.portada-interior {
+  position: relative;
+  height: 100%;
+}
+
+/* ---------- "Ir a la tienda ›" arriba a la derecha (Figma: botón L terciario) ---------- */
+.portada-ir-tienda {
+  position: absolute;
+  top: 42px;
+  left: 1218px;   /* el Figma lo pone en x = 1218 */
+  z-index: 2;   /* encima del círculo y de la foto */
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: 18px;
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
+  letter-spacing: -0.18px;
+  color: var(--color-texto-primario);
+  text-decoration: none;
+}
+
+.portada-ir-tienda:hover {
+  text-decoration: underline;
+}
+
+.portada-ir-tienda:focus-visible {
+  outline: 2px solid var(--color-texto-primario);
+  outline-offset: 2px;
+}
+
+/* ---------- Círculo de color de fondo (984px) ---------- */
+.portada-circulo {
+  position: absolute;
+  width: 984px;
+  height: 984px;
+  border-radius: var(--radius-full);
+}
+
+/* Cada versión tiene su color y su lugar (medidas del Figma) */
+.portada-productos .portada-circulo {
+  left: 882px;
+  top: 322px;
+  background-color: #cd7656;
+}
+
+.portada-suscripcion .portada-circulo {
+  left: 816px;
+  top: 379px;
+  background-color: #749d88;
+}
+
+.portada-productores .portada-circulo {
+  left: 875px;
+  top: 318px;
+  background-color: #c0a96d;
+}
+
+/* ---------- Foto grande redonda (476px) ---------- */
+/* El giro (transform: rotate) lo pone Portada.tsx, porque cambia en cada versión */
+.portada-foto {
+  position: absolute;
+  left: 790px;
+  top: 265px;
+  width: 476px;
+  height: 476px;
+}
+
+/* La imagen trae la sombra incluida: por eso es un poco más grande que el círculo */
+.portada-foto img {
+  position: absolute;
+  left: -1.36%;
+  top: 0;
+  width: 102.72%;
+  height: 103.29%;
+  object-fit: contain;   /* no deforma la foto */
+}
+
+/* ---------- Textos de la izquierda ---------- */
+.portada-textos {
+  position: relative;   /* encima del círculo */
+  padding-top: 116px;
+}
+
+/* "Productos" (Heading/l: 32px seminegrita) */
+.portada-nombre {
+  margin: 0 0 16px;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 38px;
+  letter-spacing: -0.2px;
+  color: var(--color-texto-primario);
+}
+
+/* Título grande (Title/l: 72px negrita) */
+.portada-titulo {
+  margin: 0 0 31px;
+  font-size: 72px;
+  font-weight: var(--font-weight-bold);
+  line-height: 88px;
+  letter-spacing: -0.8px;
+  color: var(--color-texto-primario);
+}
+
+/* Frase de abajo (30px normal) */
+.portada-bajada {
+  margin: 0;
+  font-size: 30px;
+  font-weight: var(--font-weight-regular);
+  line-height: 43px;
+  color: var(--color-texto-primario);
+}
+
+/* ---------- Las 3 miniaturas (120px, separadas por 37px) ---------- */
+.portada-miniaturas {
+  position: relative;
+  display: flex;
+  gap: 37px;
+  margin-top: 77px;
+}
+
+/* Cada miniatura es un botón redondo */
+.portada-miniatura {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.portada-miniatura:focus-visible {
+  outline: 2px solid var(--color-texto-primario);
+  outline-offset: 4px;
+}
+
+/* La foto trae su borde y su sombra: mide 126px y se corre 3px a la izquierda */
+.portada-miniatura-foto {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 126px;
+  height: 126px;
+}
+
+/* La elegida mide 128px en el Figma */
+.portada-miniatura-activa .portada-miniatura-foto {
+  left: -4px;
+  top: -1px;
+  width: 128px;
+  height: 128px;
+}
+
+/* Línea café de 3px debajo de la elegida (31px más abajo) */
+.portada-miniatura-activa::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 151px;
+  width: 120px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-texto-primario);
+}
+
+/* Dibujo blanco encima de la miniatura elegida (el tamaño lo trae cada SVG) */
+.portada-dibujo {
+  position: absolute;
+}
+
+.portada-dibujo-productos {
+  left: 15px;
+  top: 37px;
+}
+
+.portada-dibujo-suscripcion {
+  left: 40px;
+  top: 14px;
+}
+
+.portada-dibujo-productores {
+  left: 31px;
+  top: 21px;
+}
+
+/* ---------- Botón verde (Figma: botón L primario, 52px y texto 18px) ---------- */
+.portada-boton {
+  --boton-alto: 52px;
+  --boton-padding-x: var(--space-5);
+  --boton-font-size: 18px;
+  position: relative;
+  gap: var(--space-2);
+  margin-top: 62px;
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.18px;
+}

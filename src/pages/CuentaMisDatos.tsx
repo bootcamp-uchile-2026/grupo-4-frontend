@@ -136,16 +136,44 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
             {/* role="status": el lector de pantalla lee el aviso apenas aparece */}
             {aviso !== "" && <p className="aviso-accion" role="status">{aviso}</p>}
 
-            {/* 1) Cargando: tarjeta gris (Figma "C6.0") */}
+            {/* 1) Cargando: piezas grises con la forma de la página (Figma "C6.0"):
+                   Datos personales (tarjeta con 4 datos + botón), Direcciones (2 filas + enlace)
+                   y el botón de la contraseña. Sin foto ni medios de pago: la página real no los tiene. */}
             {cargando && (
-              <div className="seccion-mis-datos" aria-busy="true" aria-label="Cargando tus datos">
-                <span className="esqueleto esqueleto-linea" style={{ width: "140px" }}></span>
-                <div className="tarjeta-mis-datos grilla-datos-personales">
-                  <span className="esqueleto esqueleto-dato"></span>
-                  <span className="esqueleto esqueleto-dato"></span>
-                  <span className="esqueleto esqueleto-dato"></span>
+              <>
+                <div className="seccion-mis-datos" aria-busy="true" aria-label="Cargando tus datos">
+                  <span className="esqueleto esqueleto-linea" style={{ width: "128px" }}></span>
+                  <div className="tarjeta-mis-datos grilla-datos-personales">
+                    {/* 4 datos, cada uno con 2 líneas: la etiqueta y el valor */}
+                    {[0, 1, 2, 3].map((numero) => (
+                      <div key={numero} className="esqueleto-lineas">
+                        <span className="esqueleto esqueleto-linea" style={{ width: "30%" }}></span>
+                        <span className="esqueleto esqueleto-linea" style={{ width: "75%" }}></span>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="esqueleto esqueleto-boton-mis-datos" style={{ width: "152px" }}></span>
                 </div>
-              </div>
+
+                <div className="seccion-mis-datos">
+                  <span className="esqueleto esqueleto-linea" style={{ width: "170px" }}></span>
+                  <div className="lista-direcciones">
+                    {/* 2 filas: círculo del pin · línea de la dirección · círculo del lápiz */}
+                    {[0, 1].map((numero) => (
+                      <div key={numero} className="item-direccion">
+                        <span className="esqueleto esqueleto-circulo"></span>
+                        <span className="esqueleto esqueleto-linea" style={{ flexGrow: 1 }}></span>
+                        <span className="esqueleto esqueleto-circulo"></span>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="esqueleto esqueleto-linea" style={{ width: "160px" }}></span>
+                </div>
+
+                <div className="seccion-mis-datos seccion-contrasena">
+                  <span className="esqueleto esqueleto-boton-mis-datos" style={{ width: "192px" }}></span>
+                </div>
+              </>
             )}
 
             {/* 2) La sesión venció: ofrecemos volver a iniciar sesión.

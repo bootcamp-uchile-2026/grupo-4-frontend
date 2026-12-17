@@ -7,6 +7,7 @@
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:numero.
+// "/" es la portada de bienvenida (Figma "0. home") y el Inicio de la tienda (con el carrusel) está en /tienda.
 // Las direcciones de entrega (Mis datos) se guardan en el navegador, cada una con el email de su cuenta:
 // se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
 import { useEffect, useRef, useState } from "react"
@@ -33,6 +34,7 @@ import { CuentaPedidos } from "./pages/CuentaPedidos"
 import { CuentaDetallePedido } from "./pages/CuentaDetallePedido"
 import { CuentaMisDatos } from "./pages/CuentaMisDatos"
 import { HomePage } from "./pages/Home"
+import { PaginaPortada } from "./pages/Portada"
 import { PaginaProducto } from "./pages/PDP"
 import { PaginaProductor } from "./pages/Productor"
 import { PaginaProductores } from "./pages/Productores"
@@ -410,7 +412,9 @@ function App() {
     {/* No usamos <BrowserRouter> aquí porque ya está en main.tsx, envolviendo a <App />.
         Todas las rutas van en UN solo <Routes>, con nombres en minúscula. */}
     <Routes>
-      <Route path="/" element={<HomePage></HomePage>} />
+      {/* "/" es la portada de bienvenida (Figma "0. home"); su enlace "Ir a la tienda" lleva al Inicio (/tienda) */}
+      <Route path="/" element={<PaginaPortada></PaginaPortada>} />
+      <Route path="/tienda" element={<HomePage></HomePage>} />
       <Route path="/catalogo" element={
         <PaginaCatalogo onAgregarAlCarrito={agregarAlCarrito} favoritos={favoritos} onFavorito={marcarFavorito} enCarrito={idsEnCarrito}></PaginaCatalogo>
       } />

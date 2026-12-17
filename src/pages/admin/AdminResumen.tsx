@@ -211,18 +211,74 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
 
     // Mientras carga: el esqueleto (4 cuadros grises y unas líneas).
     if (cargando) {
+        // Listas de números para dibujar con map: 4 indicadores, 5 filas del ranking y 3 de usuarios.
+        const indicadoresEsqueleto = [0, 1, 2, 3]
+        const filasRanking: number[] = []
+        for (let numero = 0; numero < CANTIDAD_RANKING; numero++) {
+            filasRanking.push(numero)
+        }
+        const filasUsuarios: number[] = []
+        for (let numero = 0; numero < CANTIDAD_USUARIOS; numero++) {
+            filasUsuarios.push(numero)
+        }
+
+        // Piezas grises con la forma de la página de verdad (Figma "A1.0 cargando"):
+        // 4 tarjetas, el ranking con su botón y los últimos usuarios con su botón.
         return (
-          <div className="resumen-admin">
+          <div className="resumen-admin" aria-busy="true">
             {encabezado}
-            <div className="indicadores-admin" aria-hidden="true">
-              <span className="esqueleto esqueleto-indicador"></span>
-              <span className="esqueleto esqueleto-indicador"></span>
-              <span className="esqueleto esqueleto-indicador"></span>
-              <span className="esqueleto esqueleto-indicador"></span>
-            </div>
-            <span className="esqueleto esqueleto-tabla-admin" aria-hidden="true"></span>
             {/* sr-only: no se ve, pero el lector de pantalla lo lee */}
             <p className="sr-only">Cargando el resumen…</p>
+
+            <div className="indicadores-admin" aria-hidden="true">
+              {indicadoresEsqueleto.map((numero) => (
+                <div key={numero} className="tarjeta-acceso">
+                  <span className="esqueleto esqueleto-icono-indicador"></span>
+                  <span className="esqueleto esqueleto-numero-indicador"></span>
+                  <span className="esqueleto esqueleto-linea" style={{ width: "80px" }}></span>
+                  <span className="esqueleto esqueleto-linea" style={{ width: "64px" }}></span>
+                </div>
+              ))}
+            </div>
+
+            {/* Productos más comprados: título, bajada, filas con foto y botón */}
+            <div className="seccion-resumen-admin" aria-hidden="true">
+              <span className="esqueleto esqueleto-linea" style={{ width: "240px", height: "20px" }}></span>
+              <span className="esqueleto esqueleto-linea" style={{ width: "200px" }}></span>
+              <div className="esqueleto-tabla-resumen">
+                {filasRanking.map((numero) => (
+                  <div key={numero} className="esqueleto-fila-admin">
+                    <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                    <span className="esqueleto esqueleto-foto-admin"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                    <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                    <span className="esqueleto esqueleto-circulo-admin"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-eliminar"></span>
+                  </div>
+                ))}
+              </div>
+              <span className="esqueleto esqueleto-boton-admin"></span>
+            </div>
+
+            {/* Últimos usuarios registrados: igual, pero sin foto */}
+            <div className="seccion-resumen-admin" aria-hidden="true">
+              <span className="esqueleto esqueleto-linea" style={{ width: "260px", height: "20px" }}></span>
+              <span className="esqueleto esqueleto-linea" style={{ width: "160px" }}></span>
+              <div className="esqueleto-tabla-resumen">
+                {filasUsuarios.map((numero) => (
+                  <div key={numero} className="esqueleto-fila-admin">
+                    <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                    <span className="esqueleto esqueleto-boton-fila-admin"></span>
+                    <span className="esqueleto esqueleto-circulo-admin"></span>
+                    <span className="esqueleto esqueleto-linea esqueleto-eliminar"></span>
+                  </div>
+                ))}
+              </div>
+              <span className="esqueleto esqueleto-boton-admin"></span>
+            </div>
           </div>
         )
     }

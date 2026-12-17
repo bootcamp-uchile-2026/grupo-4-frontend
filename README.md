@@ -49,7 +49,8 @@ Abre http://localhost:5173 en el navegador. El puerto es fijo (`vite.config.ts`)
 
 | Ruta | Página |
 |------|--------|
-| `/` | Home: carrusel, categorías, destacados, productores y newsletter |
+| `/` | Portada de bienvenida (Figma "0. home"): 3 versiones (productos, suscripción, productores) que se cambian con las miniaturas |
+| `/tienda` | Inicio de la tienda: carrusel, categorías, destacados, productores y newsletter |
 | `/catalogo` | Catálogo (PLP): filtros por categoría, productor, conservación y disponibilidad, orden y paginación de a 9 |
 | `/producto/:id` | Ficha de producto (PDP): fotos, compra, acordeón de información, **reseñas** y "También te puede gustar" |
 | `/productores` · `/productores/:id` | Productores y el perfil de cada uno con sus productos |

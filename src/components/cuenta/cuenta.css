@@ -1,6 +1,6 @@
 /* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
    tarjetas con números y pedidos recientes), Mis pedidos, Detalle del pedido, Mi suscripción,
-   Favoritos y Mis datos (con sus "Direcciones de entrega").
+   Favoritos y Mis datos (con sus "Direcciones de entrega"), y sus esqueletos de carga (C6.0 y C7.0).
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
@@ -565,9 +565,35 @@
   color: #c83c3c;
 }
 
-/* Esqueleto: tres bloques grises del alto de un dato */
-.esqueleto-dato {
-  height: 44px;
+/* Esqueletos de Mis datos (Figma "C6.0") y Favoritos (Figma "C7.0") */
+/* Se escribe ".esqueleto.esqueleto-..." (dos clases) para ganarle a la esquina
+   redondeada de .esqueleto, que viene de esqueleto.css. */
+/* Botón gris del alto de los botones de Mis datos (el ancho lo pone cada uso) */
+.esqueleto.esqueleto-boton-mis-datos {
+  height: var(--alto-boton-m);
+  border-radius: var(--radius-lg);
+}
+
+/* Círculo de 20px (pin y lápiz de las direcciones, ♡ de favoritos) */
+.esqueleto.esqueleto-circulo {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+/* El ♡ de favoritos es un poco más grande: 24px */
+.fila-favorito .esqueleto-circulo {
+  width: 24px;
+  height: 24px;
+}
+
+/* "Agregar al carrito" de cada favorito: 155 × 40 */
+.esqueleto.esqueleto-boton-favorito {
+  flex-shrink: 0;
+  width: 155px;
+  height: 40px;
+  border-radius: var(--radius-lg);
 }
 
 /* La sesión venció */
