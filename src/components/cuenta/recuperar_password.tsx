@@ -1,5 +1,5 @@
 // RESUMEN: formulario "Recuperar contraseña". Se muestra dentro del modal de acceso.
-// Pide el email y le dice a la API que mande el link para crear una contraseña nueva.
+// Pide el email y le dice a la API que mande un código (dura 15 minutos) para crear una contraseña nueva.
 import { useState } from "react"
 import { pedirRecuperacionPassword } from "../../datos/api"
 import { CampoTexto } from "./campos_modal"
@@ -7,11 +7,11 @@ import "../estilos/estilos.css"
 import "./modal_acceso.css"
 
 type RecuperarPasswordProps = {
-    onLinkEnviado: (email: string) => void   // pasa a "Revisa tu correo" (con el email usado)
+    onCodigoEnviado: (email: string) => void // pasa a "Revisa tu correo" (con el email usado)
     onVolver: () => void                     // vuelve a "Iniciar sesión"
 }
 
-function RecuperarPassword({ onLinkEnviado, onVolver }: RecuperarPasswordProps) {
+function RecuperarPassword({ onCodigoEnviado, onVolver }: RecuperarPasswordProps) {
     const [email, setEmail] = useState("")
     const [enviando, setEnviando] = useState(false)
     // Error que va debajo del campo Email. "" = no hay error.
@@ -23,7 +23,7 @@ function RecuperarPassword({ onLinkEnviado, onVolver }: RecuperarPasswordProps) 
         setError("")
         try {
             await pedirRecuperacionPassword(email)
-            onLinkEnviado(email)
+            onCodigoEnviado(email)
         } catch (problema) {
             console.error("Error:", problema)
             setError(problema instanceof Error ? problema.message : String(problema))
@@ -37,7 +37,7 @@ function RecuperarPassword({ onLinkEnviado, onVolver }: RecuperarPasswordProps) 
                 autoComplete="email" valor={email} onCambiar={setEmail} error={error}></CampoTexto>
 
             <button type="submit" className="boton boton-primario boton-bloque boton-modal" disabled={enviando}>
-                {enviando ? "Enviando..." : "Enviar link"}
+                {enviando ? "Enviando..." : "Enviar código"}
             </button>
 
             <button type="button" className="enlace-texto boton-como-enlace enlace-modal enlace-centrado" onClick={onVolver}>

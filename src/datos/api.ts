@@ -77,9 +77,11 @@ type CategoriaApi = {
     nombre: string
 }
 
-// Dirección del stock. Se pide de a UN producto: URL_STOCK + "/" + id. Ej: ".../stock/2"
-// (la API no tiene una lista con el stock de todos).
-const URL_STOCK = URL_BASE + "/stock"
+// El stock va dentro de cada producto: URL_PRODUCTOS + "/" + id + "/stock". Ej: ".../productos/2/stock"
+// (backend cambió la ruta en dic 2026; la antigua /stock/{id} se va a borrar).
+function urlStock(productoId: number) {
+    return URL_PRODUCTOS + "/" + productoId + "/stock"
+}
 
 // Forma del stock de un producto que devuelve la API (copiada de Swagger).
 type StockApi = {
@@ -90,9 +92,11 @@ type StockApi = {
 }
 
 // Pedidos y ranking de ventas. Los usa el Resumen del panel de administración.
-// (Ojo: hoy GET /pedidos responde sin pedir token. Queda anotado para el equipo de backend.)
+// GET /pedidos está protegida (dic 2026): se pide con el token del ADMIN.
 const URL_PEDIDOS = URL_BASE + "/pedidos"
-const URL_TOP_VENTAS = URL_BASE + "/productos/top-ventas"   // se usa con "?limite=5"
+// Los más vendidos: es la misma lista de productos ordenada por ventas. Se usa con "&limite=5".
+// OJO: con "limite" la respuesta viene paginada: { productos: [...], total, pagina, ... }.
+const URL_MAS_VENDIDOS = URL_PRODUCTOS + "?orden=ventas"
 
 // Cada producto dentro de un pedido de la API (copiado de Swagger).
 type PedidoItemApi = {
@@ -258,37 +262,26 @@ async function crearConFotos(url: string, datos: Record<string, string>, foto: F
 }
 
 // ===== STOCK DE UN PRODUCTO =====
-// Lo usa el formulario "Nuevo / Editar producto" del panel.
-// Primero intenta CAMBIAR el stock (PATCH). Si la API responde 404, el producto todavía no tiene
-// stock: entonces lo CREA (POST), con stockMinimo en 0 (el Figma no pide ese dato).
+// Lo usa el formulario "Editar producto" del panel.
+// PATCH /productos/{id}/stock cambia la cantidad (y si el producto aún no tenía stock, la API lo crea).
 async function guardarStock(productoId: number, cantidad: number, token: string) {
-    const respuesta = await fetchConLimite(URL_STOCK + "/" + productoId, {
+    const respuesta = await fetchConLimite(urlStock(productoId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
         body: JSON.stringify({ cantidad: cantidad }),
     })
-    if (respuesta.ok) {
-        return
-    }
-    if (respuesta.status !== 404) {
+    if (!respuesta.ok) {
         throw new Error(await leerMensajeError(respuesta))
-    }
-    // 404 = no existía: lo creamos.
-    const respuestaNueva = await fetchConLimite(URL_STOCK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({ productoId: productoId, cantidad: cantidad, stockMinimo: 0 }),
-    })
-    if (!respuestaNueva.ok) {
-        throw new Error(await leerMensajeError(respuestaNueva))
     }
 }
 
 // Direcciones para crear una cuenta y para pedir "mis datos" (de quien inició sesión).
 const URL_REGISTRO = URL_BASE + "/registro"
 const URL_MI_PERFIL = URL_BASE + "/usuarios/me"
-// Dirección para pedir el link de "Recuperar contraseña" (la API lo manda por correo).
+// Direcciones de "Recuperar contraseña": la primera manda un código al correo (dura 15 minutos)
+// y la segunda cambia la contraseña con ese código.
 const URL_RECUPERAR_PASSWORD = URL_BASE + "/recuperacion-password"
+const URL_CONFIRMAR_PASSWORD = URL_BASE + "/recuperacion-password/confirmar"
 
 // Cuánto esperamos a la API antes de rendirnos: 30000 milisegundos = 30 segundos.
 const TIEMPO_MAXIMO = 30000
@@ -398,12 +391,18 @@ async function pedirMiPerfil(token: string) {
 
 // Lo que se puede cambiar de "mis datos" (Swagger: UpdateMiPerfilDto).
 // Todos llevan "?" porque mandamos solo lo que cambia: los datos O la contraseña.
+// Para cambiar la contraseña la API pide también la actual (passwordActual), desde dic 2026.
 type CambiosMiPerfil = {
     nombre?: string
     apellido?: string
     telefono?: string
     password?: string
+    passwordActual?: string
 }
+
+// Texto cuando la contraseña actual no es la correcta.
+const MENSAJE_CONTRASENA_ACTUAL = "La contraseña actual no es correcta."
+
 
 // Guarda los cambios de "mis datos" con PATCH (cambia solo lo que mandamos).
 // Devuelve el perfil ya actualizado.
@@ -413,6 +412,19 @@ async function actualizarMiPerfil(token: string, cambios: CambiosMiPerfil) {
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
         body: JSON.stringify(cambios),
     })
+    // Al cambiar la contraseña, un 400 o 401 puede ser porque la actual está mala.
+    // Lo sabemos si el mensaje de la API habla de la contraseña (toLowerCase pasa todo a minúsculas).
+    if (cambios.passwordActual && (respuesta.status === 400 || respuesta.status === 401)) {
+        const mensaje = await leerMensajeError(respuesta)
+        const textoMinusculas = mensaje.toLowerCase()
+        if (textoMinusculas.includes("actual") || textoMinusculas.includes("contraseña") || textoMinusculas.includes("password")) {
+            throw new Error(MENSAJE_CONTRASENA_ACTUAL)
+        }
+        if (respuesta.status === 401) {
+            throw new Error(MENSAJE_SESION_EXPIRADA)
+        }
+        throw new Error(mensaje)
+    }
     if (respuesta.status === 401) {
         throw new Error(MENSAJE_SESION_EXPIRADA)
     }
@@ -423,7 +435,9 @@ async function actualizarMiPerfil(token: string, cambios: CambiosMiPerfil) {
     return perfil
 }
 
-// Pide a la API que mande un correo con el link para crear una contraseña nueva.
+// Pide a la API que mande un correo con el código para crear una contraseña nueva.
+// La API responde 202 ("recibido") a cualquier email bien escrito, exista o no la cuenta:
+// así nadie puede averiguar qué emails están registrados.
 // Si algo falla, lanza un error (throw) con un texto que el formulario muestra.
 async function pedirRecuperacionPassword(email: string) {
     const respuesta = await fetchConLimite(URL_RECUPERAR_PASSWORD, {
@@ -431,9 +445,37 @@ async function pedirRecuperacionPassword(email: string) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email }),
     })
-    // 404 = "no encontrado": no hay ninguna cuenta con ese email.
-    if (respuesta.status === 404) {
-        throw new Error("No encontramos una cuenta con ese email.")
+    // 400 = el email no es válido. 403 = la API tiene apagado el envío de correos.
+    if (respuesta.status === 400) {
+        throw new Error("Ingresa un email válido (ej: nombre@correo.cl).")
+    }
+    if (respuesta.status === 403) {
+        throw new Error("Por ahora no podemos enviar correos. Intenta de nuevo más tarde.")
+    }
+    if (!respuesta.ok) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+}
+
+// Texto cuando el código de recuperación está mal escrito o ya pasaron sus 15 minutos.
+const MENSAJE_CODIGO_INVALIDO = "El código no es válido o ya venció (dura 15 minutos). Pide uno nuevo."
+
+// Cambia la contraseña con el código que llegó al correo (POST /recuperacion-password/confirmar).
+async function confirmarRecuperacionPassword(codigo: string, nuevaPassword: string) {
+    const respuesta = await fetchConLimite(URL_CONFIRMAR_PASSWORD, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // trim() quita espacios de más al principio y al final (pasa mucho al copiar y pegar).
+        body: JSON.stringify({ token: codigo.trim(), nuevaPassword: nuevaPassword }),
+    })
+    // 400 = algo no sirvió. Casi siempre es el código: si el mensaje no habla de la contraseña, es eso.
+    if (respuesta.status === 400) {
+        const mensaje = await leerMensajeError(respuesta)
+        const textoMinusculas = mensaje.toLowerCase()
+        if (textoMinusculas.includes("nuevapassword") || textoMinusculas.includes("contraseña")) {
+            throw new Error(mensaje)
+        }
+        throw new Error(MENSAJE_CODIGO_INVALIDO)
     }
     if (!respuesta.ok) {
         throw new Error(await leerMensajeError(respuesta))
@@ -441,4 +483,4 @@ async function pedirRecuperacionPassword(email: string) {
 }
 
 export type {ProductoApi, ProductosPaginadosApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_STOCK, URL_PEDIDOS, URL_TOP_VENTAS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, fetchConLimite, leerMensajeError, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_PEDIDOS, URL_MAS_VENDIDOS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, MENSAJE_CONTRASENA_ACTUAL, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, confirmarRecuperacionPassword, MENSAJE_CODIGO_INVALIDO, fetchConLimite, leerMensajeError, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}

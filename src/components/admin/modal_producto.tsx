@@ -2,7 +2,7 @@
 // (Figma A2.1 Nuevo, A2.2 Editar y A2.1b Error de validación).
 // - Sin producto = lo crea con TODO en una sola petición: datos, stock y foto (POST /productos con FormData,
 //   como lo pide la API desde dic 2026).
-// - Con producto = lo edita (PATCH /productos/{id}) y después guarda el stock (PATCH o POST /stock)
+// - Con producto = lo edita (PATCH /productos/{id}) y después guarda el stock (PATCH /productos/{id}/stock)
 //   y, si se eligió, la foto nueva (POST /productos/{id}/imagenes).
 // - Antes de enviar revisa los campos con Zod (admin_productos.ts) y marca en rojo los que fallan.
 // - El cuadro de la foto es el componente ZonaFoto (zona_foto.tsx).
