@@ -207,6 +207,13 @@ function AdminUsuarios({ token, emailActual }: AdminUsuariosProps) {
                     <span className="esqueleto esqueleto-boton-admin"></span>
                 </div>
                 <div aria-hidden="true">
+                    {/* Fila de títulos de columnas (líneas grises, sin fondo) */}
+                    <div className="esqueleto-fila-admin esqueleto-encabezado-admin">
+                        <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
+                        <span className="esqueleto esqueleto-linea esqueleto-larga"></span>
+                        <span className="esqueleto esqueleto-linea esqueleto-media"></span>
+                        <span className="esqueleto esqueleto-linea esqueleto-columna-acciones"></span>
+                    </div>
                     {FILAS_ESQUELETO.map((numero) => (
                         <div key={numero} className="esqueleto-fila-admin">
                             <span className="esqueleto esqueleto-linea esqueleto-corta"></span>
