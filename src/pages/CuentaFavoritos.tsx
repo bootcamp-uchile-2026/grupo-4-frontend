@@ -23,7 +23,7 @@ import type { MarcarFavorito } from "../datos/favoritos"
 import type { Usuario } from "../datos/usuario"
 
 // Cuántas filas grises mostramos mientras carga.
-const FILAS_ESQUELETO = 3
+const FILAS_ESQUELETO = 5
 
 type CuentaFavoritosProps = {
     usuario: Usuario | null                    // null = nadie ha iniciado sesión
@@ -100,7 +100,7 @@ function CuentaFavoritos({ usuario, favoritos, cargandoFavoritos, errorFavoritos
     // Se ve el esqueleto mientras llegan los productos O la lista de favoritos.
     const mostrarCargando = cargando || cargandoFavoritos
 
-    // Arma la lista de números [0, 1, 2] para dibujar las filas del esqueleto con map.
+    // Arma la lista de números [0, 1, 2, 3, 4] para dibujar las filas del esqueleto con map.
     const filasEsqueleto: number[] = []
     for (let numero = 0; numero < FILAS_ESQUELETO; numero++) {
         filasEsqueleto.push(numero)
@@ -125,10 +125,13 @@ function CuentaFavoritos({ usuario, favoritos, cargandoFavoritos, errorFavoritos
                   <div key={numero} className="fila-favorito">
                     <span className="esqueleto foto-favorito"></span>
                     <div className="textos-favorito">
-                      <span className="esqueleto esqueleto-linea" style={{ width: "55%" }}></span>
-                      <span className="esqueleto esqueleto-linea" style={{ width: "30%" }}></span>
-                      <span className="esqueleto esqueleto-linea" style={{ width: "20%" }}></span>
+                      <span className="esqueleto esqueleto-linea" style={{ width: "206px" }}></span>
+                      <span className="esqueleto esqueleto-linea" style={{ width: "119px" }}></span>
+                      <span className="esqueleto esqueleto-linea" style={{ width: "48px" }}></span>
                     </div>
+                    {/* Botón "Agregar al carrito" y círculo del ♡, como en el Figma */}
+                    <span className="esqueleto esqueleto-boton-favorito"></span>
+                    <span className="esqueleto esqueleto-circulo"></span>
                   </div>
                 ))}
               </div>

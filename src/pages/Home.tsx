@@ -1,4 +1,4 @@
-// RESUMEN: página de inicio (/) según el Figma "1. Inicio": carrusel de 3 diapositivas,
+// RESUMEN: página de inicio de la tienda (/tienda; "/" es la portada de bienvenida) según el Figma "1. Inicio": carrusel de 3 diapositivas,
 // franja de confianza, categorías, productos destacados, productores destacados, newsletter y footer.
 import { Confianza } from "../components/banner_confianza/confianza"
 import { ProductoresBanner } from "../components/banner_productores/banner_productores"

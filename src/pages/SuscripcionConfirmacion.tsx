@@ -1,5 +1,6 @@
 // RESUMEN: página final de la suscripción (/suscripcion/confirmacion).
 // Muestra el ✓ de éxito, el resumen del plan contratado y las próximas fechas.
+// "Volver al inicio" lleva a /tienda (el Inicio de la tienda; "/" es la portada de bienvenida).
 
 import { useEffect } from "react"
 import { Link, Navigate } from "react-router"
@@ -89,7 +90,7 @@ function SuscripcionConfirmacion({ suscripcion, onCambiarBorrador }: Confirmacio
             </p>
 
             <Link to="/cuenta/suscripcion" className="boton boton-primario boton-lg boton-bloque">Ver mi suscripción</Link>
-            <Link to="/" className="enlace-texto">Volver al inicio</Link>
+            <Link to="/tienda" className="enlace-texto">Volver al inicio</Link>
         </main>
         <Footer></Footer>
         </>

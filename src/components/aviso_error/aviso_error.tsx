@@ -2,6 +2,7 @@
 // - ErrorNoEncontrada (E1 · 404): la dirección no existe, o el producto/productor ya no está.
 // - ErrorConexion (E2 · servidor): la API no respondió o respondió con error.
 // El texto de E1 corta en dos líneas igual que el Figma (con <br />).
+// "Volver al inicio" lleva a /tienda (el Inicio de la tienda; "/" es la portada de bienvenida).
 // Las dos tienen la misma forma: círculo con ícono, título, texto y dos botones.
 import { Link } from "react-router"
 import iconoBuscar from "../../assets/iconos/error-buscar.svg"
@@ -26,7 +27,7 @@ function ErrorNoEncontrada() {
             Vuelve al inicio o explora nuestros productos.
           </p>
           <div className="acciones-aviso-error">
-            <Link to="/" className="boton boton-primario boton-aviso-error">
+            <Link to="/tienda" className="boton boton-primario boton-aviso-error">
               <img src={iconoCasa} alt="" width="20" height="20" />
               Volver al inicio
             </Link>
@@ -58,7 +59,7 @@ function ErrorConexion() {
               <img src={iconoReintentar} alt="" width="20" height="20" />
               Reintentar
             </button>
-            <Link to="/" className="boton boton-secundario boton-aviso-error">Volver al inicio</Link>
+            <Link to="/tienda" className="boton boton-secundario boton-aviso-error">Volver al inicio</Link>
           </div>
         </section>
     )
