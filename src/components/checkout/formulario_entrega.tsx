@@ -4,7 +4,10 @@
 // El botón "Continuar al pago" queda gris hasta que elige un tipo de despacho (así está en el Figma).
 // Todo se guarda en el borrador del checkout, así no se pierde al avanzar, volver o recargar.
 // Si la cuenta tiene direcciones guardadas en Mis datos, arriba aparece "Usar una dirección guardada":
-// al elegir una, se llenan región, comuna, calle, número y depto (igual se pueden cambiar).
+// al elegir una, se llenan región, comuna, calle, número y depto (igual se pueden cambiar),
+// y si la dirección tiene instrucciones de entrega, pasan a "Indicaciones".
+// Si la cuenta tiene una dirección predeterminada y la dirección del checkout está vacía, se elige sola al entrar.
+// En el menú, cada dirección se lee con su alias si lo tiene. Ej: "Casa · Avenida Providencia 1234, Providencia".
 import { useEffect, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { formatoPrecio } from "../carrito/formato_precio"
@@ -29,16 +32,44 @@ import "./checkout.css"
 type FormularioEntregaProps = {
     productos: Producto[]                              // para "Sale desde" y la cadena de frío
     direcciones: DireccionGuardada[]                   // las guardadas en Mis datos (vacía si no tiene)
-    datos: BorradorCheckout                            // lo que ya escribió
+    borrador: BorradorCheckout                         // lo que ya escribió
     onCambiarDatos: (datos: BorradorCheckout) => void  // guarda cada cambio en el borrador
     onContinuar: () => void                            // pasa al paso 3 (Pago)
 }
 
-function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
+// El borrador con los datos de una dirección guardada. Las instrucciones de entrega pasan a
+// "Indicaciones" (si la dirección no tiene, dejamos lo que ya había escrito).
+function conGuardada(borrador: BorradorCheckout, direccion: DireccionGuardada): BorradorCheckout {
+    return {
+        ...borrador,
+        region: direccion.region,
+        comuna: direccion.comuna,
+        calle: direccion.calle,
+        numero: direccion.numero,
+        depto: direccion.depto,
+        indicaciones: direccion.instrucciones !== "" ? direccion.instrucciones : borrador.indicaciones,
+    }
+}
+
+function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
     // La lista de regiones (con sus comunas). Empieza vacía mientras se carga.
     const [regiones, setRegiones] = useState<Region[]>([])
     // false = todavía no aprieta "Continuar al pago": no mostramos errores antes de tiempo.
     const [intentoContinuar, setIntentoContinuar] = useState(false)
+    // true = eligió "Escribir otra dirección": ya no le proponemos la predeterminada.
+    const [sinPredeterminada, setSinPredeterminada] = useState(false)
+
+    // Si todavía no escribe una dirección y tiene una predeterminada, la mostramos ya elegida
+    // (igual que el paso 1 llena nombre y email con los de la cuenta). No se guarda aún:
+    // se guarda en el borrador apenas cambie cualquier campo o al apretar "Continuar al pago".
+    let datos = borrador
+    if (!sinPredeterminada && borrador.region === "" && borrador.calle === "") {
+        for (const direccion of direcciones) {
+            if (direccion.esPredeterminado) {
+                datos = conGuardada(borrador, direccion)
+            }
+        }
+    }
 
     // Al abrir la página pedimos las regiones (hoy salen de un archivo local; mañana, de la API).
     useEffect(() => {
@@ -104,21 +135,23 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
     // Si elige "Escribir otra dirección" (""), vaciamos los campos para que escriba una nueva.
     function elegirGuardada(id: string) {
         if (id === "") {
+            setSinPredeterminada(true)
             onCambiarDatos({ ...datos, region: "", comuna: "", calle: "", numero: "", depto: "" })
             return
         }
         for (const direccion of direcciones) {
             if (String(direccion.id) === id) {
-                onCambiarDatos({
-                    ...datos,
-                    region: direccion.region,
-                    comuna: direccion.comuna,
-                    calle: direccion.calle,
-                    numero: direccion.numero,
-                    depto: direccion.depto,
-                })
+                onCambiarDatos(conGuardada(datos, direccion))
             }
         }
+    }
+
+    // El texto de cada dirección en el menú: con su alias adelante si lo tiene.
+    function textoGuardada(direccion: DireccionGuardada) {
+        if (direccion.alias !== "") {
+            return direccion.alias + " · " + direccionCompleta(direccion)
+        }
+        return direccionCompleta(direccion)
     }
 
     // Cambia la región: como las comunas son otras, borramos la comuna que tenía elegida.
@@ -138,6 +171,7 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
             document.getElementById("entrega-" + camposConError[0])?.focus()
             return
         }
+        onCambiarDatos(datos)   // por si era la predeterminada que mostramos sin guardar
         onContinuar()
     }
 
@@ -160,7 +194,7 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
             >
               <option value="">Escribir otra dirección</option>
               {direcciones.map((direccion) => (
-                <option key={direccion.id} value={String(direccion.id)}>{direccionCompleta(direccion)}</option>
+                <option key={direccion.id} value={String(direccion.id)}>{textoGuardada(direccion)}</option>
               ))}
             </CampoSelect>
           </div>

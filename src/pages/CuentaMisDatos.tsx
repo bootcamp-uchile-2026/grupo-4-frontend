@@ -4,7 +4,8 @@
 // "Editar datos" abre un formulario para cambiar nombre, apellido y teléfono, y "Cambiar contraseña"
 // otro para la contraseña; los dos guardan con PATCH /usuarios/me.
 // "Direcciones de entrega" (Figma C6): lista con lápiz para editar y "+ Agregar dirección".
-// La API todavía no guarda direcciones: viven en el navegador (App las guarda) y se usan en el checkout.
+// Las direcciones viven en la API (/direcciones): App las pide al iniciar sesión y las guarda/borra;
+// aquí solo esperamos a que termine para cerrar el formulario y mostrar el aviso.
 // Mientras carga muestra un esqueleto (Figma "C6.0"). Sin sesión muestra el ingreso.
 // Arriba va la "Foto de perfil" (Figma C6): círculo con la foto y "Cambiar foto" (POST /usuarios/me/imagen).
 // El Figma también tiene métodos de pago, pero la API no los guarda por cuenta, así que NO los mostramos
@@ -26,8 +27,7 @@ import { pedirMiPerfil, MENSAJE_SESION_EXPIRADA } from "../datos/api"
 import type { UsuarioApi } from "../datos/api"
 import { formatoTelefono, formatoRut } from "../datos/mis_datos"
 import type { Usuario } from "../datos/usuario"
-import type { DatosDireccion } from "../datos/checkout"
-import type { DireccionGuardada } from "../datos/direcciones"
+import type { DireccionGuardada, FormularioDireccionCuenta } from "../datos/direcciones"
 
 type CuentaMisDatosProps = {
     usuario: Usuario | null                          // null = nadie ha iniciado sesión
@@ -35,11 +35,13 @@ type CuentaMisDatosProps = {
     onActualizarUsuario: (usuario: Usuario) => void  // guarda en App el nombre nuevo (para el saludo)
     onCerrarSesion: () => void
     direcciones: DireccionGuardada[]                                // las direcciones de esta cuenta
-    onGuardarDireccion: (datos: DatosDireccion, id: number) => void // id = 0 → nueva; otro → la edita
-    onEliminarDireccion: (id: number) => void
+    cargandoDirecciones: boolean                                    // true = todavía no llegan de la API
+    errorDirecciones: string                                        // "" = sin error
+    onGuardarDireccion: (datos: FormularioDireccionCuenta, id: number) => Promise<void> // id = 0 → nueva; otro → la edita
+    onEliminarDireccion: (id: number) => Promise<void>
 }
 
-function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrarSesion, direcciones, onGuardarDireccion, onEliminarDireccion }: CuentaMisDatosProps) {
+function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrarSesion, direcciones, cargandoDirecciones, errorDirecciones, onGuardarDireccion, onEliminarDireccion }: CuentaMisDatosProps) {
     // Los datos que llegan de la API (null = todavía no llegan).
     const [perfil, setPerfil] = useState<UsuarioApi | null>(null)
     // Mensaje si la API falla ("" = sin error).
@@ -112,16 +114,17 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
         setAviso("Tu contraseña se cambió. Úsala la próxima vez que inicies sesión.")
     }
 
-    // Se llama al guardar una dirección (nueva o editada).
-    function direccionGuardada(datos: DatosDireccion, id: number) {
-        onGuardarDireccion(datos, id)
+    // Se llama al guardar una dirección (nueva o editada). "await" espera a la API:
+    // si falla, el error sigue hacia el formulario (que lo muestra) y no cerramos nada.
+    async function direccionGuardada(datos: FormularioDireccionCuenta, id: number) {
+        await onGuardarDireccion(datos, id)
         setFormulario("")
         setAviso(id === 0 ? "Agregamos tu dirección." : "Tu dirección se guardó.")
     }
 
     // Se llama al apretar "Eliminar dirección".
-    function direccionEliminada(id: number) {
-        onEliminarDireccion(id)
+    async function direccionEliminada(id: number) {
+        await onEliminarDireccion(id)
         setFormulario("")
         setAviso("Eliminamos la dirección.")
     }
@@ -254,9 +257,11 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
                   )}
                 </div>
 
-                {/* Direcciones de entrega (guardadas en el navegador) */}
+                {/* Direcciones de entrega (guardadas en la API) */}
                 <DireccionesEntrega
                   direcciones={direcciones}
+                  cargando={cargandoDirecciones}
+                  error={errorDirecciones}
                   abierto={formulario}
                   onAbrir={abrirFormulario}
                   onCerrar={() => setFormulario("")}

@@ -8,7 +8,7 @@
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:numero.
 // "/" es la portada de bienvenida (Figma "0. home") y el Inicio de la tienda (con el carrusel) está en /tienda.
-// Las direcciones de entrega (Mis datos) se guardan en el navegador, cada una con el email de su cuenta:
+// Las direcciones de entrega viven en la API (/direcciones): se piden al iniciar sesión,
 // se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
 import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
@@ -24,9 +24,9 @@ import { CheckoutEntrega } from "./pages/CheckoutEntrega"
 import { CheckoutPago } from "./pages/CheckoutPago"
 import { CheckoutConfirmacion } from "./pages/CheckoutConfirmacion"
 import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
-import type { BorradorCheckout, DatosDireccion } from "./datos/checkout"
-import { direccionesDe } from "./datos/direcciones"
-import type { DireccionGuardada } from "./datos/direcciones"
+import type { BorradorCheckout } from "./datos/checkout"
+import { pedirDirecciones, crearDireccion, actualizarDireccion, eliminarDireccion as borrarDireccion } from "./datos/direcciones"
+import type { DireccionGuardada, FormularioDireccionCuenta } from "./datos/direcciones"
 import { CuentaPage } from "./pages/Cuenta"
 import { CuentaSuscripcion } from "./pages/CuentaSuscripcion"
 import { CuentaFavoritos } from "./pages/CuentaFavoritos"
@@ -72,6 +72,13 @@ type Aviso = {
 }
 
 // Los favoritos que trajo la API y de qué sesión son (ver favoritosCargados más abajo).
+// Las direcciones que trajo la API, con el token de la sesión que las pidió (igual que los favoritos).
+type DireccionesCargadas = {
+  token: string
+  lista: DireccionGuardada[]
+  error: string     // "" = sin error
+}
+
 type FavoritosCargados = {
   token: string     // token de la sesión que los pidió
   ids: number[]     // ids de los productos favoritos. Ej: [3, 8]
@@ -119,33 +126,8 @@ function App() {
   // Un borrador guardado antes de existir el paso Entrega no trae región, comuna, etc.: completamos lo que falte.
   const borradorCheckout = completarBorrador(borradorGuardado)
 
-  // Las direcciones de entrega de TODAS las cuentas que usaron este navegador (la API todavía no las guarda).
-  // Cada una lleva el email de su dueño; misDirecciones son solo las de quien inició sesión.
-  const [direcciones, setDirecciones] = useEstadoGuardado<DireccionGuardada[]>("sobremesa-direcciones", [])
-  const misDirecciones = usuario ? direccionesDe(direcciones, usuario.email) : []
-
-  // Guarda una dirección desde Mis datos. id = 0 → es nueva; si no, reemplaza la que tiene ese id.
-  function guardarDireccion(datos: DatosDireccion, id: number) {
-      if (!usuario) {
-          return
-      }
-      if (id === 0) {
-          // Date.now() = los milisegundos desde 1970: un número distinto cada vez, nos sirve de id.
-          const nueva: DireccionGuardada = { ...datos, id: Date.now(), email: usuario.email }
-          setDirecciones([...direcciones, nueva])
-          return
-      }
-      // map arma una lista nueva: la que tiene ese id cambia, las demás quedan igual.
-      const lista = direcciones.map((direccion) =>
-          direccion.id === id ? { ...direccion, ...datos } : direccion
-      )
-      setDirecciones(lista)
-  }
-
-  // Elimina una dirección: filter deja todas menos la que tiene ese id.
-  function eliminarDireccion(id: number) {
-      setDirecciones(direcciones.filter((direccion) => direccion.id !== id))
-  }
+  // Las direcciones de la sesión actual (vienen de la API; ver más abajo el useEffect que las pide).
+  const [direccionesCargadas, setDireccionesCargadas] = useState<DireccionesCargadas>({ token: "", lista: [], error: "" })
 
   // Los favoritos que trajo la API, junto con el token de la sesión que los pidió.
   // Guardamos el token para saber si la lista es de la sesión ACTUAL (si cambió, todavía no llega la nueva).
@@ -188,6 +170,57 @@ function App() {
     } else {
       cargandoFavoritos = true
     }
+  }
+
+  // Las direcciones de la sesión actual. Sin sesión, o mientras llegan de la API, la lista está vacía.
+  let misDirecciones: DireccionGuardada[] = []
+  let cargandoDirecciones = false
+  let errorDirecciones = ""
+  if (token !== "") {
+    if (direccionesCargadas.token === token) {
+      misDirecciones = direccionesCargadas.lista
+      errorDirecciones = direccionesCargadas.error
+    } else {
+      cargandoDirecciones = true
+    }
+  }
+
+  // Cada vez que cambia la sesión, pedimos sus direcciones a la API.
+  useEffect(() => {
+    if (token === "") {
+      return   // sin sesión no hay direcciones guardadas
+    }
+    async function cargarDirecciones() {
+      try {
+        const lista = await pedirDirecciones(token)
+        setDireccionesCargadas({ token: token, lista: lista, error: "" })
+      } catch (error) {
+        console.error("Error al cargar las direcciones:", error)
+        const mensaje = error instanceof Error ? error.message : "No pudimos cargar tus direcciones."
+        setDireccionesCargadas({ token: token, lista: [], error: mensaje })
+      }
+    }
+    cargarDirecciones()
+  }, [token])
+
+  // Guarda una dirección desde Mis datos. id = 0 → es nueva (POST); si no, cambia la que tiene ese id (PATCH).
+  // Después volvemos a pedir la lista: si marcó una como predeterminada, la API le quita la marca a la anterior.
+  // Si la API falla, el error sigue hacia el formulario, que lo muestra.
+  async function guardarDireccion(datos: FormularioDireccionCuenta, id: number) {
+    if (id === 0) {
+      await crearDireccion(token, datos)
+    } else {
+      await actualizarDireccion(token, id, datos)
+    }
+    const lista = await pedirDirecciones(token)
+    setDireccionesCargadas({ token: token, lista: lista, error: "" })
+  }
+
+  // Elimina una dirección (DELETE) y vuelve a pedir la lista.
+  async function eliminarDireccion(id: number) {
+    await borrarDireccion(token, id)
+    const lista = await pedirDirecciones(token)
+    setDireccionesCargadas({ token: token, lista: lista, error: "" })
   }
 
   // Cada vez que cambia la sesión (inicia sesión o entra con otra cuenta), pedimos sus favoritos a la API.
@@ -531,6 +564,8 @@ function App() {
           onActualizarUsuario={setUsuario}
           onCerrarSesion={cerrarSesion}
           direcciones={misDirecciones}
+          cargandoDirecciones={cargandoDirecciones}
+          errorDirecciones={errorDirecciones}
           onGuardarDireccion={guardarDireccion}
           onEliminarDireccion={eliminarDireccion}
         ></CuentaMisDatos>
