@@ -1,6 +1,6 @@
 /* RESUMEN: estilos de la ficha de producto (/producto/:id) según el Figma "4. Ficha de producto":
    miga de pan, galería con miniaturas, información y compra (con la calificación), cajas de datos, acordeón (18px peso medio, como el Figma 551:52981)
-   y "También te puede gustar".
+   y "También te puede gustar". El botón "Agregar al carrito" se ve gris ("Sin stock") si no hay stock.
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* ---------- MIGA DE PAN (Figma "Breadcrumb desktop") ---------- */
@@ -241,8 +241,20 @@
   cursor: pointer;
 }
 
-.boton-agregar-ficha:hover {
+.boton-agregar-ficha:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
+}
+
+/* Producto sin stock: el botón dice "Sin stock", queda gris y no se puede apretar */
+.boton-agregar-ficha:disabled {
+  background-color: var(--color-esqueleto);
+  color: var(--color-texto-secundario);
+  cursor: not-allowed;
+}
+
+/* El ícono blanco del carrito no se ve sobre el gris: lo escondemos */
+.boton-agregar-ficha:disabled img {
+  display: none;
 }
 
 .descripcion-ficha {

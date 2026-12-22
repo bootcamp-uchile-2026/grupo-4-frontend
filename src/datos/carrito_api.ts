@@ -3,6 +3,8 @@
 // la API es una copia para que el carrito quede en la cuenta y aparezca al entrar desde otro computador.
 // - pedirCarrito: lo que la cuenta tiene guardado.
 // - sincronizarCarrito: compara la lista de antes con la nueva y manda a la API solo lo que cambió.
+//   Si la API rechaza un producto (ej: 409 sin stock), sigue con los demás y al final lanza UN error
+//   que dice qué productos fallaron y por qué (ej: "Merlot 3 años: no hay stock suficiente").
 // - unirCarritos: al iniciar sesión, junta el carrito del navegador con el de la cuenta.
 // Cada petición lleva el token: backend confirmó que cada usuario tiene su propio carrito.
 // Desde diciembre de 2026 la cantidad se llama "cantidad" (antes "quantity").
@@ -105,23 +107,49 @@ function buscarEnLista(lista: Producto[], id: number) {
 // - lo que cambió de cantidad → PATCH
 // - lo que ya no está → DELETE
 // Si el carrito nuevo quedó vacío, lo vaciamos de una sola vez.
+// Si la API rechaza un producto, anotamos el problema y seguimos con los demás (así uno sin stock
+// no impide guardar el resto). Al final, si hubo problemas, lanzamos un error con todos juntos.
+// Si la sesión expiró, cortamos altiro: los demás también fallarían.
 async function sincronizarCarrito(token: string, antes: Producto[], nueva: Producto[]) {
     if (nueva.length === 0 && antes.length > 0) {
         await vaciarCarrito(token)
         return
     }
+    const problemas: string[] = []
+
     for (const producto of nueva) {
         const anterior = buscarEnLista(antes, producto.id)
-        if (anterior === null) {
-            await agregarItem(token, producto.id, producto.cantidad)
-        } else if (anterior.cantidad !== producto.cantidad) {
-            await cambiarCantidadItem(token, producto.id, producto.cantidad)
+        try {
+            if (anterior === null) {
+                await agregarItem(token, producto.id, producto.cantidad)
+            } else if (anterior.cantidad !== producto.cantidad) {
+                await cambiarCantidadItem(token, producto.id, producto.cantidad)
+            }
+        } catch (error) {
+            const mensaje = error instanceof Error ? error.message : String(error)
+            if (mensaje === MENSAJE_SESION_EXPIRADA) {
+                throw error
+            }
+            problemas.push(producto.nombre + ": " + mensaje)
         }
     }
     for (const producto of antes) {
         if (buscarEnLista(nueva, producto.id) === null) {
-            await quitarItem(token, producto.id)
+            try {
+                await quitarItem(token, producto.id)
+            } catch (error) {
+                const mensaje = error instanceof Error ? error.message : String(error)
+                if (mensaje === MENSAJE_SESION_EXPIRADA) {
+                    throw error
+                }
+                problemas.push(producto.nombre + ": " + mensaje)
+            }
         }
+    }
+
+    if (problemas.length > 0) {
+        // join(" · ") une los problemas en un solo texto, separados por " · "
+        throw new Error(problemas.join(" · "))
     }
 }
 

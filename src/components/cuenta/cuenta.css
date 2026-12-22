@@ -1205,8 +1205,8 @@
 /* Error de la API en Mi suscripción (ej: no se pudo pausar) */
 .error-accion {
   padding: var(--space-3) var(--space-4);
-  background-color: var(--color-error-subtle);
+  background-color: rgba(200, 60, 60, 0.08);   /* rojo muy suave, como .problemas-compra */
   border-radius: var(--radius-md);
-  color: var(--color-error);
+  color: #c83c3c;   /* el rojo de los errores (feedback/error) */
   font-weight: var(--font-weight-medium);
 }

@@ -1,6 +1,6 @@
 // RESUMEN: página "Mi cuenta → Favoritos" (/cuenta/favoritos), según el Figma "C7. Mi cuenta: Favoritos".
 // Muestra los productos que el usuario marcó con ♡: foto, nombre, productor, precio,
-// "Agregar al carrito" y el ♡ para quitarlo de la lista.
+// "Agregar al carrito" (o "Sin stock", desactivado, si el producto no tiene stock) y el ♡ para quitarlo de la lista.
 // Los favoritos son una lista de ids que App pide a la API (GET /usuarios/me/favoritos).
 // Con esos ids buscamos los datos de cada producto en la API.
 // Mientras carga muestra un esqueleto (Figma "C7.0 cargando"). Sin sesión muestra el ingreso.
@@ -175,13 +175,15 @@ function CuentaFavoritos({ usuario, favoritos, cargandoFavoritos, errorFavoritos
                           <p className="precio-favorito">{formatoPrecio(precio)}</p>
                         </div>
 
-                        {/* Agrega 1 unidad; App muestra el aviso "Agregado al carrito" */}
+                        {/* Agrega 1 unidad; App muestra el aviso "Agregado al carrito".
+                            Sin stock: desactivado y dice "Sin stock" (la API no deja guardarlo en el carrito). */}
                         <button
                           type="button"
                           className="boton boton-primario boton-sm"
+                          disabled={!producto.disponible}
                           onClick={() => onAgregarAlCarrito(producto, productor, 1)}
                         >
-                          Agregar al carrito
+                          {producto.disponible ? "Agregar al carrito" : "Sin stock"}
                         </button>
 
                         {/* ♡: como ya es favorito, apretarlo lo saca de la lista */}

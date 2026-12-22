@@ -1,5 +1,5 @@
 /* RESUMEN: estilos del aviso "Agregado al carrito" (Figma "Aviso producto agregado").
-   Va arriba a la derecha, bajo el header. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
+   Va arriba a la derecha, bajo el header. Si la cuenta rechazó el cambio, se ve con borde y título rojos. Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 .aviso-carrito {
   position: fixed;          /* "fijo": queda en el mismo lugar de la pantalla aunque bajemos */
@@ -66,3 +66,16 @@
   cursor: pointer;
 }
 
+
+/* Cuando la cuenta rechazó el cambio (ej: sin stock): borde y título en rojo, texto un poco más ancho */
+.aviso-carrito-error {
+  border-color: #c83c3c;   /* el rojo de los errores (feedback/error) */
+}
+
+.aviso-carrito-error .aviso-carrito-titulo {
+  color: #c83c3c;   /* el rojo de los errores (feedback/error) */
+}
+
+.aviso-carrito-error .aviso-carrito-detalle {
+  max-width: 320px;
+}
