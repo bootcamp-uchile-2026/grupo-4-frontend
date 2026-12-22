@@ -1,11 +1,13 @@
 // RESUMEN: página de suscripción (/suscripcion), según el Figma "2. Suscripción: elige el plan".
 // Secciones: ¿Cómo funciona? · planes · kit de bienvenida · preguntas frecuentes.
-// Muestra SIEMPRE los 3 planes del Figma (El picoteo, La mismísima sobremesa y Los malos pa' la fiesta),
-// con sus textos, fotos y beneficios del diseño. De la API (GET /suscripciones) solo toma:
-// - el precio, si hay un plan con el mismo nombre (así backend puede cambiarlo), y
-// - si ese plan está desactivado ("activa": false), lo esconde.
+// Muestra los 3 planes del Figma (El picoteo, La mismísima sobremesa y Los malos pa' la fiesta),
+// con sus textos, fotos y beneficios del diseño, y de la API (GET /suscripciones) toma el id del plan
+// (para contratarlo), el precio y las reglas. Esconde los que la API tiene desactivados ("activa": false)
+// y los que la API no tiene (no se podrían contratar).
 // Los planes de la API que no están en el Figma (ej: "Caja Básica - Vinos", de prueba) no se muestran.
-// Mientras llegan los planes muestra 3 tarjetas "esqueleto" (Figma "2.0 ... cargando").
+// Mientras llegan los planes muestra 3 tarjetas "esqueleto" (Figma "2.0 ... cargando");
+// si la API no responde, muestra el error E2 "Algo salió mal" en lugar de los planes.
+// Si ya tiene suscripción, su plan sale marcado y elegir otro sirve para cambiar de plan (mismo flujo de 3 pasos).
 // Al apretar "Suscribirme": si tiene sesión, pasa al paso 1 (Personaliza);
 // si no, abre el modal "Inicia sesión para suscribirte" (Figma "2.1 Suscripción: suscribirse sin sesión"),
 // y al iniciar sesión o crear la cuenta pasa al paso 1.
@@ -28,26 +30,14 @@ import { KitBienvenida } from "../components/suscripcion/kit_bienvenida"        
 import { PreguntasFrecuentes } from "../components/suscripcion/preguntas_frecuentes" // acordeón + "Elegir mi plan"
 import "../components/suscripcion/suscripcion.css"
 import { Footer } from "../components/footer/footer"                               // pie de página
-import { borradorVacio, buscarPlanLocal, planes } from "../datos/suscripcion"
+import { ErrorConexion } from "../components/aviso_error/aviso_error"           // E2 "Algo salió mal"
+import { borradorVacio, planes } from "../datos/suscripcion"
 import type { BorradorSuscripcion, Plan, Suscripcion } from "../datos/suscripcion"
+import { pedirPlanes, planDesdeApi } from "../datos/suscripcion_api"
 import type { Usuario } from "../datos/usuario"
-import { URL_BASE } from "../datos/api"                                         // dirección base del servidor
 
 // id de la sección de planes: lo usa el botón "Elegir mi plan" para llegar hasta ella.
 const ID_PLANES = "planes"
-
-// Dirección de la API de suscripciones (la que se ve en Swagger).
-const URL_SUSCRIPCIONES = URL_BASE + "/suscripciones"
-
-// Forma de cada suscripción que devuelve la API (copiada de Swagger).
-type SuscripcionApi = {
-    id: number | string   // hoy la API manda números (1, 2, 3); Swagger decía texto
-    nombre: string
-    descripcion: string
-    precio: number
-    productosId: string[]
-    activa: boolean       // false = el plan está deshabilitado
-}
 
 // La página recibe desde App.tsx el usuario, la suscripción y las funciones para cambiarlos.
 type SuscripcionPageProps = {
@@ -66,10 +56,12 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
     // Qué pantalla del modal de acceso mostrar ("ingresar" o "crear"). null = el modal está cerrado.
     const [pantallaAcceso, setPantallaAcceso] = useState<Pantalla | null>(null)
 
-    // Los planes que se muestran: los 3 del Figma. Cuando llega la API, se les actualiza el precio.
-    const [listaPlanes, setListaPlanes] = useState<Plan[]>(planes)
+    // Los planes que se muestran (los del Figma que también están en la API). Empieza vacía.
+    const [listaPlanes, setListaPlanes] = useState<Plan[]>([])
     // true mientras esperamos a la API. Empieza en true: apenas se abre la página ya pedimos los planes.
     const [cargando, setCargando] = useState(true)
+    // true = la API no respondió: se ve el error E2.
+    const [error, setError] = useState(false)
 
     // useEffect = "haz esto DESPUÉS de dibujar la página".
     // El [] del final significa: hazlo UNA sola vez, cuando la página se abre.
@@ -78,32 +70,26 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
         // useEffect no acepta "async" directo, por eso creamos la función adentro.
         async function cargarPlanesApi() {
             try {                                         // "try" = intenta hacer todo esto...
-                const respuesta = await fetch(URL_SUSCRIPCIONES)  // 1) le pedimos los datos a la API y esperamos la respuesta
-                // Si la respuesta no fue exitosa, lanzamos un error (saltamos directo al "catch").
-                if (!respuesta.ok) {
-                    throw new Error("La solicitud no fue exitosa")
-                }
-                const datos: SuscripcionApi[] = await respuesta.json()  // 2) convertimos el texto JSON a datos de JavaScript
+                const datos = await pedirPlanes()         // 1) le pedimos los planes a la API
 
-                // 3) Recorremos los 3 planes del Figma y buscamos cada uno en la API por su nombre.
+                // 2) Recorremos los 3 planes del Figma (en su orden) y buscamos cada uno en la API.
+                //    planDesdeApi arma el plan con los textos del Figma y el id, precio y reglas de la API.
                 const actualizados: Plan[] = []
                 for (const plan of planes) {
-                    // "find" busca el plan de la API que se llama igual (sin fijarse en mayúsculas ni tildes:
-                    // "La mismisima sobremesa" de la API = "La mismísima sobremesa" del Figma).
-                    const deLaApi = datos.find((s) => buscarPlanLocal(s.nombre) === plan)
-                    if (!deLaApi) {
-                        actualizados.push(plan)                  // no está en la API: queda tal cual
-                    } else if (deLaApi.activa) {
-                        // Está y está activo: usamos su precio ({...plan} copia todo lo demás del Figma).
-                        actualizados.push({ ...plan, precio: deLaApi.precio })
+                    for (const deLaApi of datos) {
+                        const convertido = planDesdeApi(deLaApi)
+                        // Es el mismo plan si planDesdeApi lo reconoció como este plan del Figma.
+                        // Solo lo mostramos si está activo (si está desactivado, se esconde).
+                        if (convertido.id === plan.id && deLaApi.activa) {
+                            actualizados.push(convertido)
+                        }
                     }
-                    // Si está pero desactivado, no lo agregamos: así se esconde.
                 }
                 setListaPlanes(actualizados)
             } catch (error) {
                 // ...y si algo falla, entra aquí: no hay internet o la API está caída.
-                // No avisamos nada: se ven los 3 planes del Figma con su precio de siempre.
                 console.error("Error:", error)
+                setError(true)
             }
             setCargando(false)                            // haya salido bien o mal, ya terminó de cargar
         }
@@ -121,8 +107,21 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
 
     // Al apretar "Suscribirme" en una tarjeta.
     function elegirPlan(plan: Plan) {
-        // Empezamos un borrador NUEVO con este plan (si había uno de antes, se descarta).
-        onCambiarBorrador({ ...borradorVacio, plan: plan })
+        if (suscripcion) {
+            // Ya tiene suscripción: va a CAMBIAR de plan. Partimos con lo que ya eligió antes
+            // (estilo, regalos, días y dirección), recortando lo que el plan nuevo no permite.
+            // slice(0, n) = los primeros n de la lista.
+            onCambiarBorrador({
+                plan: plan,
+                estilo: suscripcion.estilo,
+                regalos: suscripcion.regalos.slice(0, plan.regalosIncluidos),
+                entregas: suscripcion.entregas.slice(0, plan.entregasMaximas),
+                direccionId: suscripcion.direccionId,
+            })
+        } else {
+            // Empezamos un borrador NUEVO con este plan (si había uno de antes, se descarta).
+            onCambiarBorrador({ ...borradorVacio, plan: plan })
+        }
 
         // Si ya inició sesión, pasa directo al paso 1.
         if (usuario) {
@@ -169,6 +168,9 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
               </div>
 
               {/* aria-busy="true" avisa a los lectores de pantalla que la lista todavía está cargando */}
+              {/* Si la API no respondió: el error E2 en lugar de los planes */}
+              {error && <ErrorConexion></ErrorConexion>}
+
               <div className="planes-lista" aria-busy={cargando}>
                 {/* Mientras esperamos a la API: 3 tarjetas "esqueleto" (cuadros grises) */}
                 {cargando && [1, 2, 3].map((numero) => (
@@ -179,10 +181,10 @@ function SuscripcionPage({ usuario, suscripcion, onCuentaCreada, onCambiarBorrad
                   <TarjetaPlan
                     key={plan.id}
                     plan={plan}
-                    // Comparamos por NOMBRE: las suscripciones guardadas antes pueden tener el id de la API.
+                    // Es su plan actual si tiene suscripción con el mismo id de la API.
                     // "?." revisa primero que suscripcion no sea null antes de leer .plan
-                    // buscarPlanLocal da el plan del Figma con ese nombre; comparamos su id con el de esta tarjeta.
-                    esActual={buscarPlanLocal(suscripcion?.plan.nombre || "")?.id === plan.id}
+                    esActual={suscripcion?.plan.idApi === plan.idApi}
+                    tieneSuscripcion={suscripcion !== null}
                     onElegir={() => elegirPlan(plan)}
                   ></TarjetaPlan>
                 ))}

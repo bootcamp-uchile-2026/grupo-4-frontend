@@ -1,5 +1,5 @@
 /* RESUMEN: estilos de toda la suscripción: la página de planes, los 3 pasos (Personaliza, Entregas, Pago),
-   la confirmación y el esqueleto de carga de los planes. Solo escritorio.
+   la confirmación, el esqueleto de carga de los planes y el aviso de error del paso Pago. Solo escritorio.
    La página de planes usa el crema #fcfbf1 del Figma y "¿Cómo funciona?" va en una caja de 1236px.
    Los pasos miden 960px (Pago 1120px) más los márgenes de 48px del contenedor.
    Los botones Volver / Continuar de cada paso son los L del Figma (.boton-paso).
@@ -993,4 +993,13 @@
 
 .confirmacion-suscripcion .nota-simple {
   width: 100%;
+}
+
+/* Error de la API en el paso Pago (ej: tarjeta nueva inválida o no se pudo guardar la suscripción) */
+.error-suscripcion {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-error-subtle);
+  border-radius: var(--radius-md);
+  color: var(--color-error);
+  font-weight: var(--font-weight-medium);
 }

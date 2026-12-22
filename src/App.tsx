@@ -11,6 +11,8 @@
 // "/" es la portada de bienvenida (Figma "0. home") y el Inicio de la tienda (con el carrusel) está en /tienda.
 // Las direcciones de entrega viven en la API (/direcciones): se piden al iniciar sesión,
 // se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
+// La suscripción también vive en la API (/usuarios/me/suscripcion): se pide al iniciar sesión y las páginas
+// de suscripción y Mi suscripción la cambian con la API y le avisan a App con cambiarSuscripcion.
 import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -26,7 +28,6 @@ import { CheckoutPago } from "./pages/CheckoutPago"
 import { CheckoutConfirmacion } from "./pages/CheckoutConfirmacion"
 import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
 import type { BorradorCheckout } from "./datos/checkout"
-import { direccionCompleta } from "./datos/checkout"
 import { pedirDirecciones, crearDireccion, actualizarDireccion, eliminarDireccion as borrarDireccion } from "./datos/direcciones"
 import type { DireccionGuardada, FormularioDireccionCuenta } from "./datos/direcciones"
 import { CuentaPage } from "./pages/Cuenta"
@@ -56,6 +57,7 @@ import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { AdminResumen } from "./pages/admin/AdminResumen"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
 import { pedirCarrito, sincronizarCarrito, unirCarritos } from "./datos/carrito_api"
+import { pedirMiSuscripcion } from "./datos/suscripcion_api"
 import { pedirFavoritos, agregarFavorito, quitarFavorito, leerFavoritosViejos, borrarFavoritosViejos } from "./datos/favoritos"
 import { Encabezado } from "./components/Header/header"
 import { ModalPedirSesion } from "./components/cuenta/modal_pedir_sesion"
@@ -79,6 +81,13 @@ type DireccionesCargadas = {
   token: string
   lista: DireccionGuardada[]
   error: string     // "" = sin error
+}
+
+// La suscripción que trajo la API, con el token de la sesión que la pidió (igual que las direcciones).
+type SuscripcionCargada = {
+  token: string
+  datos: Suscripcion | null   // null = no tiene suscripción
+  error: string               // "" = sin error
 }
 
 type FavoritosCargados = {
@@ -109,14 +118,14 @@ function App() {
   // en el navegador, que no tenían token ni rol.
   const [usuario, setUsuario] = useEstadoGuardado<Usuario | null>("sobremesa-usuario-api", null)
 
-  // La suscripción activa. null = no está suscrito.
-  // La clave termina en "-v2": la suscripción ahora guarda más datos (estilo, regalos, entregas...)
-  // y así se ignoran las suscripciones viejas guardadas en el navegador, que no los tenían.
-  const [suscripcion, setSuscripcion] = useEstadoGuardado<Suscripcion | null>("sobremesa-suscripcion-v2", null)
+  // La suscripción de la sesión actual (viene de la API; ver más abajo el useEffect que la pide).
+  const [suscripcionCargada, setSuscripcionCargada] = useState<SuscripcionCargada>({ token: "", datos: null, error: "" })
 
   // El borrador de la suscripción: lo que va eligiendo en los pasos Personaliza → Entregas → Pago.
   // Vive aquí (y no en cada paso) para que los 3 pasos lo compartan y no se pierda al avanzar o volver.
-  const [borrador, setBorrador] = useEstadoGuardado<BorradorSuscripcion>("sobremesa-suscripcion-borrador", borradorVacio)
+  // La clave termina en "-v2": ahora las entregas son días del mes y la dirección es un id,
+  // así se ignoran los borradores viejos guardados en el navegador.
+  const [borrador, setBorrador] = useEstadoGuardado<BorradorSuscripcion>("sobremesa-suscripcion-borrador-v2", borradorVacio)
 
   // El borrador del checkout: lo que va escribiendo en los pasos Datos → Entrega → Pago.
   // Igual que el de la suscripción: vive aquí para que los pasos lo compartan y no se pierda al avanzar o volver.
@@ -178,13 +187,40 @@ function App() {
     }
   }
 
-  // Dirección guardada para el paso Entregas de la suscripción: la predeterminada de la cuenta
-  // (o la primera si no marcó ninguna). "" si no tiene direcciones guardadas.
-  let direccionGuardada = ""
-  for (const direccion of misDirecciones) {
-    if (direccionGuardada === "" || direccion.esPredeterminado) {
-      direccionGuardada = direccionCompleta(direccion)
+  // La suscripción de la sesión actual. Sin sesión, null. Mientras llega de la API, cargandoSuscripcion = true.
+  let suscripcion: Suscripcion | null = null
+  let cargandoSuscripcion = false
+  let errorSuscripcion = ""
+  if (token !== "") {
+    if (suscripcionCargada.token === token) {
+      suscripcion = suscripcionCargada.datos
+      errorSuscripcion = suscripcionCargada.error
+    } else {
+      cargandoSuscripcion = true
     }
+  }
+
+  // Cada vez que cambia la sesión, pedimos su suscripción a la API.
+  useEffect(() => {
+    if (token === "") {
+      return   // sin sesión no hay suscripción
+    }
+    async function cargarSuscripcion() {
+      try {
+        const datos = await pedirMiSuscripcion(token)
+        setSuscripcionCargada({ token: token, datos: datos, error: "" })
+      } catch (error) {
+        console.error("Error al cargar la suscripción:", error)
+        const mensaje = error instanceof Error ? error.message : "No pudimos cargar tu suscripción."
+        setSuscripcionCargada({ token: token, datos: null, error: mensaje })
+      }
+    }
+    cargarSuscripcion()
+  }, [token])
+
+  // Las páginas cambian la suscripción en la API y nos pasan cómo quedó (null = la canceló).
+  function cambiarSuscripcion(nueva: Suscripcion | null) {
+    setSuscripcionCargada({ token: token, datos: nueva, error: "" })
   }
 
   // Cada vez que cambia la sesión, pedimos sus direcciones a la API.
@@ -521,7 +557,8 @@ function App() {
         <SuscripcionEntregas
           usuario={usuario}
           borrador={borrador}
-          direccionGuardada={direccionGuardada}
+          direcciones={misDirecciones}
+          cargandoDirecciones={cargandoDirecciones}
           onCambiarBorrador={setBorrador}
         ></SuscripcionEntregas>
       } />
@@ -529,30 +566,36 @@ function App() {
         <SuscripcionPago
           usuario={usuario}
           borrador={borrador}
-          onSuscribirse={setSuscripcion}
+          suscripcion={suscripcion}
+          direcciones={misDirecciones}
+          onSuscribirse={cambiarSuscripcion}
         ></SuscripcionPago>
       } />
       <Route path="/suscripcion/confirmacion" element={
-        <SuscripcionConfirmacion suscripcion={suscripcion} onCambiarBorrador={setBorrador}></SuscripcionConfirmacion>
+        <SuscripcionConfirmacion suscripcion={suscripcion} cargando={cargandoSuscripcion} onCambiarBorrador={setBorrador}></SuscripcionConfirmacion>
       } />
       <Route path="/cuenta" element={
         <CuentaPage
           usuario={usuario}
           suscripcion={suscripcion}
+          cargandoSuscripcion={cargandoSuscripcion}
           favoritos={favoritos}
           cantidadDirecciones={misDirecciones.length}
           onCuentaCreada={setUsuario}
           onCerrarSesion={cerrarSesion}
         ></CuentaPage>
       } />
-      {/* Mi cuenta → Mi suscripción: ver, pausar, reactivar o cancelar (setSuscripcion(null) = cancelar) */}
+      {/* Mi cuenta → Mi suscripción: ver, pausar, reactivar o cancelar (cambiarSuscripcion(null) = cancelada) */}
       <Route path="/cuenta/suscripcion" element={
         <CuentaSuscripcion
           usuario={usuario}
           suscripcion={suscripcion}
+          cargando={cargandoSuscripcion}
+          error={errorSuscripcion}
+          direcciones={misDirecciones}
           onCuentaCreada={setUsuario}
           onCerrarSesion={cerrarSesion}
-          onCambiarSuscripcion={setSuscripcion}
+          onCambiarSuscripcion={cambiarSuscripcion}
         ></CuentaSuscripcion>
       } />
       {/* Mi cuenta → Mis datos (Figma C6): ver y editar nombre, apellido, teléfono y contraseña */}

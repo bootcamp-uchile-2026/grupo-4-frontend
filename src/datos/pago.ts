@@ -2,6 +2,7 @@
 // - Detectar la marca de la tarjeta por sus primeros números (Visa, Mastercard, American Express).
 // - Dar formato mientras se escribe: "4242424242424242" → "4242 4242 4242 4242" y "1228" → "12 / 28".
 // - Revisar los datos de la tarjeta con Zod, con los mensajes del Figma ("Error de validación").
+// - OPCION_NUEVA: el valor de "Ingresar nueva tarjeta" en el paso Pago de la suscripción.
 // IMPORTANTE: desde dic 2026 el checkout paga con la API (pasarela simulada de backend, ver compra_api.ts):
 // los datos de la tarjeta se envían UNA vez a POST /tarjetas, que los descarta. El front nunca los guarda.
 // La tarjeta terminada en 0002 la rechaza la API.
@@ -102,6 +103,10 @@ type DatosTarjeta = {
     nombre: string
 }
 
+// El valor de la opción "Ingresar nueva tarjeta" en el paso Pago de la suscripción
+// (las tarjetas guardadas usan "guardada-" + id).
+const OPCION_NUEVA = "nueva"
+
 const tarjetaVacia: DatosTarjeta = { numero: "", vencimiento: "", cvv: "", nombre: "" }
 
 type ErroresTarjeta = {
@@ -141,6 +146,7 @@ function validarTarjeta(tarjeta: DatosTarjeta): ErroresTarjeta {
 }
 
 export {
+    OPCION_NUEVA,
     MARCAS, detectarMarca, largoCvv,
     formatearNumeroTarjeta, formatearVencimiento, tarjetaVacia, validarTarjeta,
 }

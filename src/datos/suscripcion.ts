@@ -1,5 +1,7 @@
-// RESUMEN: datos de la suscripción: la forma de un plan, los 3 planes del diseño (Figma)
-// y los regalos del kit de bienvenida.
+// RESUMEN: datos de la suscripción: la forma de un plan, los 3 planes del diseño (Figma),
+// los regalos del kit de bienvenida, el borrador de los 3 pasos y la forma de "mi suscripción".
+// Desde dic 2026 la suscripción vive en la API (/usuarios/me/suscripcion, ver suscripcion_api.ts):
+// los días de entrega son DÍAS DEL MES (1 a 28), la dirección y la tarjeta son ids de la cuenta.
 
 // Las fotos se importan como si fueran código: Vite nos devuelve su dirección para usarla en <img src={...}>.
 import fotoPicoteo from "../assets/suscripcion/plan-picoteo.jpg"
@@ -18,7 +20,8 @@ import fotoEstiloCasa from "../assets/suscripcion/estilo-casa.jpg"
 
 // Forma que tiene cada plan de suscripción.
 type Plan = {
-    id: string              // texto, porque la API usa ids como "ee63f9e1-..."
+    id: string              // id del plan del Figma ("1", "2" o "3")
+    idApi: number           // id del plan en la API (GET /suscripciones). 0 = la API no lo tiene
     nombre: string          // ej: "El picoteo"
     descripcion: string     // frase corta, ej: "Para los que nunca llegan con las manos vacías."
     precio: number          // precio mensual, ej: 29990
@@ -41,8 +44,8 @@ type BorradorSuscripcion = {
     plan: Plan | null         // null = todavía no elige plan
     estilo: Estilo | null     // null = todavía no elige estilo
     regalos: string[]         // nombres de los regalos elegidos
-    entregas: number[]        // un número por entrega: qué viernes del mes (1, 2, 3 o 4 = último)
-    direccion: string         // "" = todavía no la elige
+    entregas: number[]        // un número por entrega: el día del mes (ej: [10] o [5, 20])
+    direccionId: number       // id de la dirección guardada en la cuenta. 0 = todavía no la elige
 }
 
 // El borrador "vacío", para empezar o para limpiar después de pagar.
@@ -51,31 +54,34 @@ const borradorVacio: BorradorSuscripcion = {
     estilo: null,
     regalos: [],
     entregas: [],
-    direccion: "",
+    direccionId: 0,
 }
 
 // Estado de una suscripción: "activa" (llegan cajas y se cobra) o "pausada" (no llega nada ni se cobra).
 type EstadoSuscripcion = "activa" | "pausada"
 
-// Forma de una suscripción ya pagada: todo lo que eligió, su estado y sus próximas fechas.
+// Forma de "mi suscripción" ya contratada, tal como la usa el front.
+// Sale de lo que responde la API (ver suscripcionDesdeApi en suscripcion_api.ts).
 type Suscripcion = {
     plan: Plan
     estado: EstadoSuscripcion
-    pausadaHasta: string   // ej: "3 de octubre de 2026" ("" = no está pausada)
-    estilo: Estilo
+    pausaHasta: string          // fecha "2027-03-01" (primer día en que vuelve a estar activa). "" = no está pausada
+    estilo: Estilo | null
     regalos: string[]
-    entregas: number[]
-    direccion: string
-    tarjeta: string        // solo el texto que se muestra, ej: "Visa terminada en 4242"
-    proximaCaja: string    // ej: "viernes, 27 de noviembre de 2026"
-    proximoCobro: string   // ej: "18 de diciembre de 2026"
+    entregas: number[]          // días del mes, ej: [10] o [5, 20]
+    direccionId: number         // 0 = sin dirección
+    metodoPagoId: number        // 0 = sin tarjeta
+    proximaEntrega: string      // fecha "2027-01-10" calculada por la API. "" = no hay
+    proximoCobro: string        // fecha "2027-01-22" calculada por la API. "" = no hay
 }
 
 // Los 3 planes del diseño (Figma: "Elige cómo quieres tu sobremesa").
-// La página de suscripción muestra SIEMPRE estos 3; de la API solo toma el precio (ver pages/Suscripcion.tsx).
+// Sus textos, fotos y beneficios son del Figma. De la API se toman el id, el precio y las reglas
+// (productos al mes, regalos y entregas): ver planDesdeApi en suscripcion_api.ts.
 const planes: Plan[] = [
     {
         id: "1",
+        idApi: 0,
         nombre: "El picoteo",
         descripcion: "Para los que nunca llegan con las manos vacías.",
         precio: 29990,
@@ -93,6 +99,7 @@ const planes: Plan[] = [
     },
     {
         id: "2",
+        idApi: 0,
         nombre: "La mismísima sobremesa",
         descripcion: "Para quienes saben que lo mejor viene después de comer.",
         precio: 49990,
@@ -110,6 +117,7 @@ const planes: Plan[] = [
     },
     {
         id: "3",
+        idApi: 0,
         nombre: "Los malos pa' la fiesta",
         descripcion: "Para los que dicen 'algo piola' y terminan poniendo la tremenda mesa.",
         precio: 69990,
@@ -168,22 +176,16 @@ const estilos = [
     { id: "casa" as Estilo, antetitulo: "Indoor", titulo: "En casa", descripcion: "Para armar una buena mesa en casa.", imagen: fotoEstiloCasa },
 ]
 
-// Las opciones de día de entrega. "numero" es qué viernes del mes: 1 = primero ... 4 = último.
-const opcionesEntrega = [
-    { numero: 1, texto: "Primer viernes de cada mes" },
-    { numero: 2, texto: "Segundo viernes de cada mes" },
-    { numero: 3, texto: "Tercer viernes de cada mes" },
-    { numero: 4, texto: "Último viernes de cada mes" },
-]
+// Las opciones de día de entrega: del día 1 al 28 de cada mes.
+// Llegamos hasta el 28 porque febrero no tiene 29, 30 ni 31 (así todos los meses tienen ese día).
+const opcionesEntrega: number[] = []
+for (let dia = 1; dia <= 28; dia++) {
+    opcionesEntrega.push(dia)
+}
 
-// Devuelve el texto de una opción de entrega. Ej: textoEntrega(4) → "Último viernes de cada mes".
-function textoEntrega(numero: number) {
-    for (const opcion of opcionesEntrega) {
-        if (opcion.numero === numero) {
-            return opcion.texto
-        }
-    }
-    return ""
+// Texto de un día de entrega. Ej: textoEntrega(10) → "Día 10 de cada mes".
+function textoEntrega(dia: number) {
+    return "Día " + dia + " de cada mes"
 }
 
 // Texto del beneficio que va debajo, en letra chica (Figma: "Tope de $5.000 · Actívalo desde Mi cuenta").

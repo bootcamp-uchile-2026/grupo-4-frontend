@@ -1,48 +1,22 @@
 // RESUMEN: tarjeta "Dirección de despacho" (Figma: paso Entregas).
-// Dos opciones: usar la dirección guardada (la de su última compra) o escribir otra.
-// Si no hay dirección guardada, solo aparece el campo para escribirla.
-import { useState } from "react"
+// Muestra las direcciones guardadas en la cuenta (vienen de la API, /direcciones) para elegir una.
+// La API de suscripción pide el id de una dirección guardada, por eso ya no se puede escribir una a mano:
+// para usar otra, hay que agregarla en Mi cuenta → Mis datos (enlace al final de la tarjeta).
+// La predeterminada lleva la etiqueta "Predeterminada", igual que en Mis datos.
+import { Link } from "react-router"
+import type { DireccionGuardada } from "../../datos/direcciones"
+import { direccionCompleta } from "../../datos/checkout"
 import "../estilos/estilos.css"
 import "./suscripcion.css"
 
 type DireccionDespachoProps = {
-    direccionGuardada: string                 // "" = no tiene ninguna guardada
-    direccion: string                         // la que eligió hasta ahora ("" = ninguna)
-    onCambiar: (direccion: string) => void
+    direcciones: DireccionGuardada[]      // las direcciones guardadas en la cuenta
+    cargando: boolean                     // true = todavía llegan de la API
+    elegida: number                       // id de la dirección marcada (0 = ninguna)
+    onElegir: (id: number) => void
 }
 
-function DireccionDespacho({ direccionGuardada, direccion, onCambiar }: DireccionDespachoProps) {
-    // Qué opción está marcada: "guardada", "otra" o "" (ninguna).
-    // Valor inicial: si la dirección elegida ES la guardada → "guardada"; si escribió otra → "otra".
-    // (Esto sirve al volver a este paso: la opción aparece marcada como la dejó.)
-    let opcionInicial = ""
-    if (direccion !== "" && direccion === direccionGuardada) {
-        opcionInicial = "guardada"
-    } else if (direccion !== "") {
-        opcionInicial = "otra"
-    }
-    const [opcion, setOpcion] = useState(opcionInicial)
-    // Lo que va escribiendo en "Ingresar otra dirección".
-    const [otraDireccion, setOtraDireccion] = useState(opcionInicial === "otra" ? direccion : "")
-
-    function elegirGuardada() {
-        setOpcion("guardada")
-        onCambiar(direccionGuardada)
-    }
-
-    function elegirOtra() {
-        setOpcion("otra")
-        onCambiar(otraDireccion.trim())   // trim() quita los espacios del principio y del final
-    }
-
-    function escribirOtra(texto: string) {
-        setOtraDireccion(texto)
-        onCambiar(texto.trim())
-    }
-
-    // Si no tiene dirección guardada, mostramos directamente el campo (sin opciones).
-    const mostrarCampo = opcion === "otra" || direccionGuardada === ""
-
+function DireccionDespacho({ direcciones, cargando, elegida, onElegir }: DireccionDespachoProps) {
     return (
         <section className="tarjeta-base tarjeta-paso">
             <div className="encabezado-tarjeta-paso">
@@ -50,36 +24,39 @@ function DireccionDespacho({ direccionGuardada, direccion, onCambiar }: Direccio
                 <p>Confirma dónde quieres recibir tus entregas.</p>
             </div>
 
-            {direccionGuardada !== "" && (
+            {cargando && <p className="opcion-detalle">Cargando tus direcciones...</p>}
+
+            {!cargando && direcciones.length === 0 && (
+                <p className="opcion-detalle">Todavía no tienes direcciones guardadas.</p>
+            )}
+
+            {direcciones.length > 0 && (
                 <div className="opciones-lista" role="radiogroup" aria-label="Dirección de despacho">
                     {/* Cada opción es un <label> con un radio adentro: tocar la fila marca el radio */}
-                    <label className={opcion === "guardada" ? "opcion-fila opcion-elegida" : "opcion-fila"}>
-                        <input type="radio" name="direccion" className="radio" checked={opcion === "guardada"} onChange={elegirGuardada} />
-                        <span>
-                            <span className="opcion-titulo">Usar dirección guardada</span>
-                            <span className="opcion-detalle">{direccionGuardada}</span>
-                        </span>
-                    </label>
-                    <label className={opcion === "otra" ? "opcion-fila opcion-elegida" : "opcion-fila"}>
-                        <input type="radio" name="direccion" className="radio" checked={opcion === "otra"} onChange={elegirOtra} />
-                        <span className="opcion-titulo">Ingresar otra dirección</span>
-                    </label>
+                    {direcciones.map((direccion) => (
+                        <label key={direccion.id} className={elegida === direccion.id ? "opcion-fila opcion-elegida" : "opcion-fila"}>
+                            <input
+                                type="radio"
+                                name="direccion"
+                                className="radio"
+                                checked={elegida === direccion.id}
+                                onChange={() => onElegir(direccion.id)}
+                            />
+                            <span>
+                                {/* Si tiene alias ("Casa"), es el título; si no, "Dirección guardada" */}
+                                <span className="opcion-titulo">
+                                    {direccion.alias !== "" ? direccion.alias : "Dirección guardada"}
+                                    {direccion.esPredeterminado && " · Predeterminada"}
+                                </span>
+                                <span className="opcion-detalle">{direccionCompleta(direccion)}</span>
+                            </span>
+                        </label>
+                    ))}
                 </div>
             )}
 
-            {mostrarCampo && (
-                <div className="campo-suscripcion">
-                    <label htmlFor="otra-direccion">Dirección</label>
-                    <input
-                        id="otra-direccion"
-                        type="text"
-                        className="campo"
-                        placeholder="Calle, número, comuna"
-                        value={otraDireccion}
-                        onChange={(evento) => escribirOtra(evento.target.value)}
-                    />
-                </div>
-            )}
+            {/* Para usar otra dirección, se agrega en Mis datos (el borrador queda guardado: puede volver aquí) */}
+            <Link to="/cuenta/mis-datos" className="enlace-texto">Agregar una dirección en Mis datos</Link>
         </section>
     )
 }

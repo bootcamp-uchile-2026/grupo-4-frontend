@@ -1,18 +1,14 @@
 // RESUMEN: caja verde "Próxima caja" del Resumen de Mi cuenta (Figma C1, bloque "Próxima caja").
 // Tiene 3 versiones: suscripción activa (fecha de la próxima caja), pausada (hasta cuándo)
-// y sin suscripción (invita a ver los planes).
+// y sin suscripción (invita a ver los planes). Las fechas vienen de la API ("2027-01-10").
 import { Link } from "react-router"
 import type { Suscripcion } from "../../datos/suscripcion"
+import { fechaDesdeApi, fechaLarga } from "../../datos/fechas"
 import "../estilos/estilos.css"
 import "./cuenta.css"
 
 type TarjetaSuscripcionProps = {
     suscripcion: Suscripcion | null  // null = todavía no está suscrito
-}
-
-// Pone la primera letra en mayúscula: "viernes, 27 de..." → "Viernes, 27 de..."
-function primeraMayuscula(texto: string) {
-    return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 function TarjetaSuscripcion({ suscripcion }: TarjetaSuscripcionProps) {
@@ -27,7 +23,12 @@ function TarjetaSuscripcion({ suscripcion }: TarjetaSuscripcionProps) {
     if (suscripcion && suscripcion.estado === "pausada") {
         antetitulo = "SUSCRIPCIÓN PAUSADA"
         titulo = "Sin cajas por ahora"
-        detalle = "Hasta el " + suscripcion.pausadaHasta
+        // pausaHasta = el día en que vuelve a estar activa
+        if (suscripcion.pausaHasta !== "") {
+            detalle = "Hasta el " + fechaLarga(fechaDesdeApi(suscripcion.pausaHasta), false)
+        } else {
+            detalle = "Hasta que la reactives"
+        }
         textoBoton = "Ver suscripción"
         enlaceBoton = "/cuenta/suscripcion"
     }
@@ -35,7 +36,12 @@ function TarjetaSuscripcion({ suscripcion }: TarjetaSuscripcionProps) {
     if (suscripcion && suscripcion.estado === "activa") {
         antetitulo = "SUSCRIPCIÓN ACTIVA"
         titulo = "Próxima caja"
-        detalle = primeraMayuscula(suscripcion.proximaCaja)
+        // fechaLarga(..., true) ya pone el día con mayúscula: "Domingo, 10 de enero de 2027"
+        if (suscripcion.proximaEntrega !== "") {
+            detalle = fechaLarga(fechaDesdeApi(suscripcion.proximaEntrega), true)
+        } else {
+            detalle = "Por confirmar"
+        }
         textoBoton = "Ver suscripción"
         enlaceBoton = "/cuenta/suscripcion"
     }

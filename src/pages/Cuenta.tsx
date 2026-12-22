@@ -3,7 +3,7 @@
 // la caja de la suscripción, 3 tarjetas con números (pedidos, favoritos y direcciones guardadas en Mis datos)
 // y los pedidos recientes. Si el rol es ADMIN, el menú agrega el enlace al panel de administración.
 // Los pedidos vienen de la API (GET /historial-pedidos: los 2 más nuevos y cuántos hay en total);
-// mientras llegan se ve el esqueleto "C1.0".
+// la suscripción también (App la pide a /usuarios/me/suscripcion). Mientras llegan se ve el esqueleto "C1.0".
 
 import { useEffect, useState } from "react"
 // Componentes que arman la página. Cada uno es una parte de la pantalla.
@@ -23,6 +23,7 @@ import type { Usuario } from "../datos/usuario"                                 
 type CuentaPageProps = {
     usuario: Usuario | null
     suscripcion: Suscripcion | null
+    cargandoSuscripcion: boolean     // true = la suscripción todavía llega de la API
     favoritos: number[]        // ids de los productos favoritos (solo usamos cuántos son)
     cantidadDirecciones: number  // cuántas direcciones guardó en Mis datos
     onCuentaCreada: (usuario: Usuario) => void
@@ -39,7 +40,7 @@ type PedidosCargados = {
 // Cuántos pedidos mostrar en "Pedidos recientes" (el Figma muestra 2).
 const CANTIDAD_RECIENTES = 2
 
-function CuentaPage({ usuario, suscripcion, favoritos, cantidadDirecciones, onCuentaCreada, onCerrarSesion }: CuentaPageProps){
+function CuentaPage({ usuario, suscripcion, cargandoSuscripcion, favoritos, cantidadDirecciones, onCuentaCreada, onCerrarSesion }: CuentaPageProps){
     const [cargados, setCargados] = useState<PedidosCargados>({ token: "", historial: null, error: "" })
     const token = usuario ? usuario.token : ""
 
@@ -74,8 +75,8 @@ function CuentaPage({ usuario, suscripcion, favoritos, cantidadDirecciones, onCu
         )
     }
 
-    // Lo que llegó sirve solo si es de esta sesión.
-    const cargando = cargados.token !== token
+    // Lo que llegó sirve solo si es de esta sesión. Esperamos los pedidos Y la suscripción.
+    const cargando = cargados.token !== token || cargandoSuscripcion
     const historial = cargando ? null : cargados.historial
 
     return(
@@ -86,7 +87,7 @@ function CuentaPage({ usuario, suscripcion, favoritos, cantidadDirecciones, onCu
           <MenuLateral paginaActual="resumen" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
 
           <section className="panel-contenido panel-resumen">
-            {/* Mientras llegan los pedidos: el esqueleto "C1.0" */}
+            {/* Mientras llegan los pedidos o la suscripción: el esqueleto "C1.0" */}
             {cargando && <EsqueletoResumenCuenta></EsqueletoResumenCuenta>}
 
             {!cargando && (
