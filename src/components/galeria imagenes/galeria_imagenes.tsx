@@ -1,7 +1,8 @@
 // RESUMEN: parte de arriba de la ficha de producto según el Figma "4. Ficha de producto":
 // a la izquierda la foto grande y sus miniaturas; a la derecha productor, ♡, nombre,
 // calificación (estrellas + "N reseñas", Figma "Calificación"), precio con etiqueta de conservación, cantidad + "Agregar al carrito",
-// descripción, fecha de vencimiento y el acordeón (Ingredientes, Conservación, Productor).
+// descripción, los bloques de detalle (Perfil sensorial, Lote y fechas, Ideal para acompañar: detalle_producto.tsx)
+// y el acordeón (Ingredientes, Conservación, Productor). El formato ("500 gr") va pegado al nombre, como en el Figma.
 // "Agregar al carrito" agrega sin cambiar de página (Flujo 5).
 // No pide nada a la API: muestra lo que le pasa la página.
 // Debajo de las fotos dibuja lo que la página le pase como "children" (las reseñas, Figma 551:52510).
@@ -11,6 +12,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 import { formatoPrecio } from "../carrito/formato_precio"
 import { AcordeonProducto } from "../ficha_producto/acordeon_producto"
+import { DetalleProducto } from "../ficha_producto/detalle_producto"
 import { Estrellas } from "../catalogo/estrellas"
 import { URL_BASE } from "../../datos/api"
 import type { ProductoApi, ProveedorApi } from "../../datos/api"
@@ -74,13 +76,6 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
         setCantidad(cantidad + 1)
     }
 
-    // La fecha de vencimiento llega como "2027-03-12T00:00:00.000Z".
-    // toLocaleDateString la escribe a la chilena ("12-03-2027") y replaceAll cambia los "-" por "/".
-    // timeZone "UTC": sin esto, al pasarla a la hora de Chile la medianoche retrocede un día.
-    let vence = ""
-    if (producto.fechaVencimiento) {
-        vence = new Date(producto.fechaVencimiento).toLocaleDateString("es-CL", { timeZone: "UTC" }).replaceAll("-", "/")
-    }
 
     return (
 <section className="contenedor-producto">
@@ -135,7 +130,8 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
       </button>
     </div>
 
-    <h1 className="nombre-producto">{producto.nombre}</h1>
+    {/* Si tiene formato, va pegado al nombre: "Queso maduro Don Pedro 500 gr" (Figma) */}
+    <h1 className="nombre-producto">{producto.formato ? producto.nombre + " " + producto.formato : producto.nombre}</h1>
 
     {/* Calificación (Figma): estrellas con el promedio y cuántas reseñas tiene (los dos datos vienen de la API) */}
     <div className="calificacion-ficha">
@@ -177,17 +173,8 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
 
     <p className="descripcion-ficha">{producto.descripcion}</p>
 
-    {/* Figma "Lote y fechas": la API solo trae la fecha de vencimiento (falta elaborado y lote) */}
-    {vence && (
-      <div className="caja-ficha">
-        <h2>Fechas</h2>
-        <div className="dato-ficha">
-          <span>Consumir antes de</span>
-          <strong>{vence}</strong>
-        </div>
-        <p className="nota-ficha">La fecha corresponde al lote que se despacha.</p>
-      </div>
-    )}
+    {/* Perfil sensorial, Lote y fechas e Ideal para acompañar (cada uno solo si hay datos) */}
+    <DetalleProducto producto={producto}></DetalleProducto>
 
     <AcordeonProducto
       ingredientes={producto.ingredientes}
