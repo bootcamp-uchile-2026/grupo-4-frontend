@@ -2,8 +2,7 @@
 // Pide productores y categorías a la API (para los filtros) y los productos DE A UNA PÁGINA:
 // la API filtra (categoría, productor, conservación y disponibilidad), ordena y devuelve solo 9
 // (GET /productos?pagina=2&limite=9&orden=precio_asc...). Mientras carga, muestra tarjetas "esqueleto".
-// Excepción: la API acepta UNA sola categoría. Si marcan 2 o más, pedimos todos los productos con los
-// otros filtros y separamos las categorías y la página aquí en el navegador (como se hacía antes).
+// Con varias categorías marcadas se repite el filtro: ?categoriaId=1&categoriaId=3 (la API lo acepta desde diciembre de 2026).
 // Todo lo elegido (filtros, orden y página) se guarda en la URL.
 // Si la API no responde, muestra el error E2 del Figma ("Algo salió mal") en vez del catálogo.
 
@@ -65,15 +64,14 @@ function direccionProductos(categoriasElegidas: number[], productor: number, con
     if (disponibilidad === "sin-stock") {
         filtros.set("disponible", "false")
     }
-    // Con 0 o 1 categoría, la API hace todo: filtra y nos da solo la página pedida.
-    // Con 2 o más no mandamos ni categoría ni página: llega la lista completa y la separamos nosotros.
-    if (categoriasElegidas.length <= 1) {
-        if (categoriasElegidas.length === 1) {
-            filtros.set("categoriaId", String(categoriasElegidas[0]))
-        }
-        filtros.set("pagina", String(pagina))
-        filtros.set("limite", String(PRODUCTOS_POR_PAGINA))
+    // Una vez por cada categoría marcada. append (a diferencia de set) no borra la anterior:
+    // [1, 3] → "categoriaId=1&categoriaId=3".
+    for (const id of categoriasElegidas) {
+        filtros.append("categoriaId", String(id))
     }
+    // La API filtra y nos da solo la página pedida.
+    filtros.set("pagina", String(pagina))
+    filtros.set("limite", String(PRODUCTOS_POR_PAGINA))
     return URL_PRODUCTOS + "?" + filtros.toString()
 }
 
@@ -105,13 +103,11 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     // Si no hay página en la URL, estamos en la 1.
     const pagina = Number(parametros.get("pagina")) || 1
 
-    // ¿Marcaron 2 o más categorías? Entonces la API no puede filtrarlas (ver direccionProductos).
-    const variasCategorias = categoriasElegidas.length > 1
     // La dirección para pedir los productos con todo lo elegido. Cambia cada vez que cambia un filtro, el orden o la página.
     const direccion = direccionProductos(categoriasElegidas, productorElegido, conservacionElegida, disponibilidadElegida, orden, pagina)
 
     // Datos que llegan de la API. Empiezan vacíos porque todavía no llegan.
-    const [productos, setProductos] = useState<ProductoApi[]>([])     // los de la página (o todos, si hay varias categorías)
+    const [productos, setProductos] = useState<ProductoApi[]>([])     // los de la página
     const [totalProductos, setTotalProductos] = useState(0)            // cuántos cumplen los filtros, en todas las páginas
     const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
     const [categorias, setCategorias] = useState<CategoriaApi[]>([])
@@ -174,17 +170,10 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
                 if (!vigente) {
                     return                                    // ya pidieron otra cosa: ignoramos esta respuesta
                 }
-                // Si pedimos una página, la API responde { productos, total, ... }.
-                // Si no (varias categorías), responde la lista completa.
-                if (datos.productos) {
-                    const pagina: ProductosPaginadosApi = datos
-                    setProductos(pagina.productos)
-                    setTotalProductos(pagina.total)
-                } else {
-                    const todos: ProductoApi[] = datos
-                    setProductos(todos)
-                    setTotalProductos(todos.length)
-                }
+                // Como pedimos una página, la API responde { productos, total, pagina, ... }.
+                const paginaApi: ProductosPaginadosApi = datos
+                setProductos(paginaApi.productos)
+                setTotalProductos(paginaApi.total)
                 setDireccionCargada(direccion)                // ya llegó: deja de mostrar esqueletos
             } catch (error) {
                 if (vigente) {
@@ -279,17 +268,8 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     }
 
     // Qué productos se ven y cuántos hay en total (para el texto "11 productos" y las páginas).
-    let productosVisibles = productos
-    let cantidad = totalProductos
-    if (variasCategorias) {
-        // La API nos dio TODOS los que cumplen los otros filtros, ya ordenados.
-        // Dejamos solo los de las categorías marcadas...
-        const deLasCategorias = productos.filter((producto) => categoriasElegidas.includes(producto.categoriaId))
-        cantidad = deLasCategorias.length
-        // ...y tomamos los 9 de la página actual. Ej: página 2 → del producto 9 al 18 (slice no incluye el último).
-        const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA
-        productosVisibles = deLasCategorias.slice(inicio, inicio + PRODUCTOS_POR_PAGINA)
-    }
+    const productosVisibles = productos
+    const cantidad = totalProductos
     // Math.ceil redondea hacia arriba: 11 productos / 9 = 1,2 → 2 páginas. Mínimo 1 página.
     const totalPaginas = Math.max(1, Math.ceil(cantidad / PRODUCTOS_POR_PAGINA))
 

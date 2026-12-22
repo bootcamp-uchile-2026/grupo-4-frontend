@@ -55,6 +55,7 @@ type FormularioUsuario = {
     mes: string
     anio: string
     password: string     // obligatoria al crear; al editar, "" = no se cambia
+    proveedorId: string  // "Productor asociado", solo al editar una cuenta PROVEEDOR ("" = Ninguno)
 }
 
 const usuarioVacio: FormularioUsuario = {
@@ -68,6 +69,7 @@ const usuarioVacio: FormularioUsuario = {
     mes: "",
     anio: "",
     password: "",
+    proveedorId: "",
 }
 
 // Reglas de los datos que se ven al crear Y al editar (mensajes del Figma A5.1b).

@@ -120,7 +120,8 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
     // El producto se muestra en dos listas (todos y el ranking): lo cambiamos en las dos.
     function productoGuardado(guardado: ProductoApi, avisoExtra: string) {
         setProductos(productos.map((p) => (p.id === guardado.id ? guardado : p)))
-        setMasVendidos(masVendidos.map((p) => (p.id === guardado.id ? guardado : p)))
+        // Al guardado le copiamos las unidades vendidas del anterior: la respuesta de "Editar" no las trae.
+        setMasVendidos(masVendidos.map((p) => (p.id === guardado.id ? { ...guardado, unidadesVendidas: p.unidadesVendidas } : p)))
         setAviso("Guardaste los cambios de «" + guardado.nombre + "»." + avisoExtra)
         setProductoEditado(null)
     }
@@ -317,12 +318,16 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
         }
     }
 
-    // Unidades vendidas de un producto: sumamos su cantidad en todos los pedidos.
-    function unidadesVendidas(idProducto: number) {
+    // Unidades vendidas de un producto del ranking: la API las manda en "unidadesVendidas"
+    // (desde diciembre de 2026). Si no vinieran, las sumamos de los pedidos como antes.
+    function unidadesVendidas(producto: ProductoApi) {
+        if (producto.unidadesVendidas !== undefined) {
+            return producto.unidadesVendidas
+        }
         let total = 0
         for (const pedido of pedidos) {
             for (const item of pedido.items) {
-                if (item.productoId === idProducto) {
+                if (item.productoId === producto.id) {
                     total += item.cantidad
                 }
             }
@@ -441,7 +446,7 @@ function AdminResumen({ token, nombre, emailActual }: AdminResumenProps) {
                       <td className="nombre-tabla-admin">{producto.nombre}</td>
                       <td>{nombreProveedor(producto.proveedorId)}</td>
                       <td>{formatoPrecio(producto.precio)}</td>
-                      <td className="columna-sin-corte">{unidadesVendidas(producto.id)} u.</td>
+                      <td className="columna-sin-corte">{unidadesVendidas(producto)} u.</td>
                       <td>
                         <div className="acciones-tabla-admin">
                           <button type="button" className="boton boton-secundario"

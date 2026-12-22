@@ -5,15 +5,16 @@
 //   (PATCH /usuarios/{id}/rol: la API lo cambia en otra dirección).
 // - Antes de enviar revisa los campos con Zod (admin_usuarios.ts) y marca en rojo los que fallan.
 // Diferencias con el Figma (por la API):
-// - "Productor asociado" no se muestra: la API no tiene cómo unir un usuario con un productor.
+// - "Productor asociado" solo se puede elegir al EDITAR una cuenta con rol Productor: la API lo cambia con
+//   PATCH /usuarios/{id} { proveedorId } y no lo acepta al crear. En "Nuevo usuario" no se muestra.
 // - Al crear, la API pide además teléfono, RUT, fecha de nacimiento y contraseña: esos campos solo aparecen en "Nuevo usuario".
 // - Tu propia cuenta no puede cambiar su rol (así no te quitas el acceso al panel por error).
 // - Al editar hay un campo "Nueva contraseña" opcional (no está en el Figma A5.2): vacío = no se cambia;
 //   escrito = se manda como "password" en el mismo PATCH /usuarios/{id}. Sirve si alguien olvidó la suya.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoContrasena, CampoSelect, CampoFechaNacimiento } from "../cuenta/campos_modal"
-import { URL_USUARIOS, fetchConLimite, leerMensajeError, campoRepetido } from "../../datos/api"
-import type { UsuarioApi } from "../../datos/api"
+import { URL_USUARIOS, URL_PROVEEDORES, fetchConLimite, leerMensajeError, campoRepetido } from "../../datos/api"
+import type { UsuarioApi, ProveedorApi } from "../../datos/api"
 import { ROLES, usuarioVacio, validarUsuario } from "../../datos/admin_usuarios"
 import type { FormularioUsuario, ErroresUsuario } from "../../datos/admin_usuarios"
 import { telefonoParaApi } from "../../datos/mis_datos"
@@ -42,6 +43,8 @@ function formularioDesde(usuario: UsuarioApi | null): FormularioUsuario {
         apellido: usuario.apellido,
         email: usuario.email,
         rol: usuario.rol,
+        // El <select> trabaja con texto: 5 → "5"; sin productor → "" (Ninguno).
+        proveedorId: usuario.proveedorId ? String(usuario.proveedorId) : "",
     }
 }
 
@@ -55,6 +58,26 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
     const [errorGeneral, setErrorGeneral] = useState("")
 
     const esNuevo = usuario === null
+    // Los productores para la lista "Productor asociado" (llegan de la API al abrir el modal).
+    const [proveedores, setProveedores] = useState<ProveedorApi[]>([])
+
+    // Al editar, pedimos los productores (GET /proveedores es público). Si falla, la lista queda solo con "Ninguno".
+    useEffect(() => {
+        if (esNuevo) {
+            return
+        }
+        async function cargarProveedores() {
+            try {
+                const respuesta = await fetchConLimite(URL_PROVEEDORES)
+                if (respuesta.ok) {
+                    setProveedores(await respuesta.json())
+                }
+            } catch (error) {
+                console.error("No se pudieron cargar los productores:", error)
+            }
+        }
+        cargarProveedores()
+    }, [esNuevo])
 
     // Abrimos el <dialog> como "modal" al aparecer (igual que los otros modales).
     useEffect(() => {
@@ -142,6 +165,17 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 if (cambiaContrasena) {
                     datosEditados = { ...datos, password: formulario.password }
                 }
+                // Productor asociado: lo que había antes y lo elegido ahora ("" = Ninguno → null).
+                const proveedorAntes = usuario.proveedorId ? usuario.proveedorId : null
+                let proveedorNuevo: number | null = null
+                if (formulario.rol === "PROVEEDOR" && formulario.proveedorId !== "") {
+                    proveedorNuevo = Number(formulario.proveedorId)
+                }
+                // Si deja de tener productor (o deja de ser Productor), lo quitamos AQUÍ,
+                // mientras la cuenta todavía es PROVEEDOR (null = desvincular).
+                if (proveedorAntes !== null && proveedorNuevo === null) {
+                    datosEditados = { ...datosEditados, proveedorId: null }
+                }
                 let guardado = await enviar(URL_USUARIOS + "/" + usuario.id, "PATCH", datosEditados)
                 // ...y después el rol, solo si cambió. Si falla, los datos YA quedaron guardados: solo avisamos.
                 let aviso = ""
@@ -154,6 +188,16 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                     } catch (errorRol) {
                         console.error("Error al cambiar el rol:", errorRol)
                         aviso = aviso + " Pero el rol no se pudo cambiar."
+                    }
+                }
+                // Si eligió un productor nuevo, lo asociamos AL FINAL: la API solo acepta asociar
+                // una cuenta que ya tiene el rol Productor (por eso va después de cambiar el rol).
+                if (proveedorNuevo !== null && proveedorNuevo !== proveedorAntes) {
+                    try {
+                        guardado = await enviar(URL_USUARIOS + "/" + usuario.id, "PATCH", { proveedorId: proveedorNuevo })
+                    } catch (errorProveedor) {
+                        console.error("Error al asociar el productor:", errorProveedor)
+                        aviso = aviso + " Pero no se pudo asociar el productor (puede que ya tenga otra cuenta)."
                     }
                 }
                 onGuardado(guardado, aviso)
@@ -250,14 +294,29 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
                 </>
               )}
 
-              <CampoSelect id="usuario-rol" etiqueta="Rol *"
-                valor={formulario.rol} onCambiar={(valor) => cambiarCampo("rol", valor)}
-                error={errores.rol} deshabilitado={esUnoMismo}>
-                <option value="">Selecciona un rol</option>
-                {ROLES.map((rol) => (
-                  <option key={rol.valor} value={rol.valor}>{rol.texto}</option>
-                ))}
-              </CampoSelect>
+              {/* Rol y, al editar, "Productor asociado" al lado (Figma A5.2) */}
+              <div className={esNuevo ? undefined : "fila-campos-modal"}>
+                <CampoSelect id="usuario-rol" etiqueta="Rol *"
+                  valor={formulario.rol} onCambiar={(valor) => cambiarCampo("rol", valor)}
+                  error={errores.rol} deshabilitado={esUnoMismo}>
+                  <option value="">Selecciona un rol</option>
+                  {ROLES.map((rol) => (
+                    <option key={rol.valor} value={rol.valor}>{rol.texto}</option>
+                  ))}
+                </CampoSelect>
+                {/* Solo se puede elegir si el rol es Productor; con otro rol queda en "Ninguno" y apagado */}
+                {!esNuevo && (
+                  <CampoSelect id="usuario-proveedor" etiqueta="Productor asociado"
+                    valor={formulario.rol === "PROVEEDOR" ? formulario.proveedorId : ""}
+                    onCambiar={(valor) => cambiarCampo("proveedorId", valor)}
+                    deshabilitado={formulario.rol !== "PROVEEDOR"}>
+                    <option value="">Ninguno</option>
+                    {proveedores.map((proveedor) => (
+                      <option key={proveedor.id} value={String(proveedor.id)}>{proveedor.nombre}</option>
+                    ))}
+                  </CampoSelect>
+                )}
+              </div>
               {esUnoMismo && <p className="nota-campo-admin">No puedes cambiar el rol de tu propia cuenta.</p>}
             </div>
 
