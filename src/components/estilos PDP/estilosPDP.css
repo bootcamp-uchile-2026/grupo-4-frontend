@@ -255,7 +255,7 @@
 .caja-ficha {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);   /* 24px entre el título y cada fila (Figma) */
   padding: 20px;
   border: var(--border-width) solid var(--color-borde-suave);
   border-radius: var(--radius-lg);
@@ -285,6 +285,85 @@
   font-size: 14px;
   font-weight: var(--font-weight-medium);
   color: var(--color-texto-primario);
+}
+
+/* "Lote y fechas": Elaborado, Consumir antes de y Lote en una fila, separados 24px */
+.fechas-ficha {
+  display: flex;
+  gap: var(--space-5);
+}
+
+/* "Perfil sensorial": nombre (120px) · 5 puntos · texto a la derecha */
+.fila-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.nombre-perfil {
+  width: 120px;
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-texto-secundario);
+}
+
+/* Los 5 puntos: 12px cada uno, 6px entre ellos (84px en total, como en el Figma) */
+.escala-perfil {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.punto-perfil {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-borde-suave);   /* vacío: beige */
+}
+
+.punto-perfil.lleno {
+  background-color: var(--color-texto-marca);   /* pintado: verde */
+}
+
+.texto-perfil {
+  flex: 1;
+  text-align: right;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-primario);
+}
+
+/* "Ideal para acompañar": título y chips verdes (sin caja) */
+.acompanar-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.acompanar-ficha h2 {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto-primario);
+}
+
+.chips-ficha {
+  display: flex;
+  flex-wrap: wrap;   /* si no caben, pasan a la línea de abajo */
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip-ficha {
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-fondo-resaltes);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  color: var(--color-texto-marca);
 }
 
 /* ---------- ACORDEÓN (Figma "Acordeón desktop", ficha 551:52981) ----------

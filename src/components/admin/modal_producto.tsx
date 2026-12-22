@@ -6,17 +6,23 @@
 //   y, si se eligió, la foto nueva (POST /productos/{id}/imagenes).
 // - Antes de enviar revisa los campos con Zod (admin_productos.ts) y marca en rojo los que fallan.
 // - El cuadro de la foto es el componente ZonaFoto (zona_foto.tsx).
-// Diferencias con el Figma (por la API): "Formato o peso" no existe en la API, así que en su lugar
-// va "Ingredientes", que la API pide obligatorio. Por lo mismo, "Descripción" también es obligatoria.
+// "Formato o peso" (ej: "500 gr") es opcional y en la ficha va pegado al nombre.
+// Diferencias con el Figma (por la API): además va "Ingredientes", que la API pide obligatorio
+// (en su propia fila, sobre la descripción). Por lo mismo, "Descripción" también es obligatoria.
 // Además va la casilla "Destacar en la tienda" (campo "destacado"): elige qué productos salen en el Home.
+// Al final, "Ficha del producto" (opcional, tampoco está en el modal del Figma): lote, fechas de
+// elaboración y de vencimiento, perfil sensorial (editor_perfil_sensorial.tsx), nota y acompañamientos.
+// Son los datos de las cajas de la página del producto. Al crear van en el FormData como texto
+// (las listas, como JSON); al editar van en el PATCH, y lo que se deja vacío se borra (null).
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { ZonaFoto } from "./zona_foto"
+import { EditorPerfilSensorial } from "./editor_perfil_sensorial"
 import { URL_PRODUCTOS, fetchConLimite, leerMensajeError, fotoPrincipal, reemplazarImagen, guardarStock, crearConFotos } from "../../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../../datos/api"
-import { productoVacio, validarProducto } from "../../datos/admin_productos"
+import { productoVacio, validarProducto, listaAcompanamientos } from "../../datos/admin_productos"
 import { CONSERVACIONES, nombreConservacion } from "../../datos/conservacion"
-import type { FormularioProducto, ErroresProducto } from "../../datos/admin_productos"
+import type { FormularioProducto, ErroresProducto, FilaPerfil } from "../../datos/admin_productos"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import "../estilos/estilos.css"
 import "../cuenta/modal_acceso.css"
@@ -33,6 +39,8 @@ type ModalProductoProps = {
 
 // Pasa un producto de la API al formulario (todo como texto, que es lo que usan los <input>).
 // El stock ahora viene con el producto (campo "stock").
+// Las fechas llegan como "2027-02-15T00:00:00.000Z": slice(0, 10) deja "2027-02-15", que es lo que usa
+// un <input type="date">. Si no hay fecha (null), queda "".
 function formularioDesde(producto: ProductoApi | null): FormularioProducto {
     if (producto === null) {
         return productoVacio
@@ -46,8 +54,21 @@ function formularioDesde(producto: ProductoApi | null): FormularioProducto {
         stock: String(producto.stock),
         tipoConservacion: producto.tipoConservacion,
         ingredientes: producto.ingredientes,
+        formato: producto.formato || "",      // null → "" (sin formato)
         descripcion: producto.descripcion,
         destacado: producto.destacado,
+        lote: producto.lote || "",
+        fechaElaboracion: producto.fechaElaboracion ? producto.fechaElaboracion.slice(0, 10) : "",
+        fechaVencimiento: producto.fechaVencimiento ? producto.fechaVencimiento.slice(0, 10) : "",
+        // Cada atributo de la API pasa a una fila del formulario (el nivel, a texto para el <select>).
+        perfilSensorial: (producto.perfilSensorial || []).map((atributo) => ({
+            nombre: atributo.nombre,
+            nivel: String(atributo.nivel),
+            texto: atributo.texto,
+        })),
+        nota: producto.nota || "",
+        // join junta la lista con ", ": ["Vino tinto", "Miel"] → "Vino tinto, Miel".
+        acompanamientos: (producto.acompanamientos || []).join(", "),
     }
 }
 
@@ -83,6 +104,11 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
         setFormulario({ ...formulario, [campo]: valor })
     }
 
+    // El perfil sensorial es una lista, por eso tiene su propia función.
+    function cambiarPerfil(filas: FilaPerfil[]) {
+        setFormulario({ ...formulario, perfilSensorial: filas })
+    }
+
     // Si la API respondió con error, lanza un Error con un texto claro (lo muestra el catch de guardar).
     async function revisarRespuesta(respuesta: Response) {
         if (respuesta.status === 401) {
@@ -116,12 +142,32 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
             nombre: formulario.nombre.trim(),
             descripcion: formulario.descripcion.trim(),
             ingredientes: formulario.ingredientes.trim(),
+            // Vacío = sin formato: mandamos null para que la API lo borre si tenía uno.
+            formato: formulario.formato.trim() === "" ? null : formulario.formato.trim(),
             proveedorId: Number(formulario.proveedorId),
             categoriaId: Number(formulario.categoriaId),
             precio: Number(formulario.precio),
             descuento: Number(formulario.descuento),   // vacío → 0
             tipoConservacion: formulario.tipoConservacion,
             destacado: formulario.destacado,
+            // Ficha del producto: vacío = null (así la API borra lo que tenía).
+            lote: formulario.lote.trim() === "" ? null : formulario.lote.trim(),
+            fechaElaboracion: formulario.fechaElaboracion === "" ? null : formulario.fechaElaboracion,
+            nota: formulario.nota.trim() === "" ? null : formulario.nota.trim(),
+            // Cada fila vuelve a la forma de la API: el nivel como número.
+            perfilSensorial: formulario.perfilSensorial.map((fila) => ({
+                nombre: fila.nombre.trim(),
+                nivel: Number(fila.nivel),
+                texto: fila.texto.trim(),
+            })),
+            acompanamientos: listaAcompanamientos(formulario.acompanamientos),
+        }
+        // La API no deja borrar la fecha de vencimiento (no acepta null): la mandamos solo si hay una.
+        // "Record<string, unknown>" = un objeto con cualquier campo (lo usamos para poder agregarle uno).
+        // No está en los PDFs del curso.
+        const datosEditar: Record<string, unknown> = { ...datos }
+        if (formulario.fechaVencimiento !== "") {
+            datosEditar.fechaVencimiento = formulario.fechaVencimiento
         }
 
         try {
@@ -130,10 +176,11 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
             if (producto === null) {
                 // NUEVO: datos, stock y foto en una sola petición. FormData solo lleva textos,
                 // por eso los números van con String() (la API los vuelve a convertir en números).
-                const respuesta = await crearConFotos(URL_PRODUCTOS, {
+                const campos: Record<string, string> = {
                     nombre: datos.nombre,
                     descripcion: datos.descripcion,
                     ingredientes: datos.ingredientes,
+                    formato: datos.formato || "",       // FormData no lleva null: vacío = sin formato
                     proveedorId: String(datos.proveedorId),
                     categoriaId: String(datos.categoriaId),
                     precio: String(datos.precio),
@@ -142,7 +189,24 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                     destacado: String(datos.destacado),   // true → "true"
                     stock: formulario.stock.trim(),
                     stockMinimo: "0",      // el Figma no pide "stock mínimo"
-                }, foto, token)
+                    // Las listas van como texto JSON (así lo pide Swagger: "Lista en formato JSON").
+                    perfilSensorial: JSON.stringify(datos.perfilSensorial),
+                    acompanamientos: JSON.stringify(datos.acompanamientos),
+                }
+                // Lo opcional de la ficha va solo si se escribió (FormData no lleva null).
+                if (datos.lote) {
+                    campos.lote = datos.lote
+                }
+                if (datos.fechaElaboracion) {
+                    campos.fechaElaboracion = datos.fechaElaboracion
+                }
+                if (formulario.fechaVencimiento !== "") {
+                    campos.fechaVencimiento = formulario.fechaVencimiento
+                }
+                if (datos.nota) {
+                    campos.nota = datos.nota
+                }
+                const respuesta = await crearConFotos(URL_PRODUCTOS, campos, foto, token)
                 await revisarRespuesta(respuesta)
                 guardado = await respuesta.json()
             } else {
@@ -153,7 +217,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                         "Content-Type": "application/json",
                         "Authorization": "Bearer " + token,
                     },
-                    body: JSON.stringify(datos),
+                    body: JSON.stringify(datosEditar),
                 })
                 await revisarRespuesta(respuesta)
                 guardado = await respuesta.json()
@@ -286,11 +350,15 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                     <option key={conservacion} value={conservacion}>{nombreConservacion(conservacion)}</option>
                   ))}
                 </CampoSelect>
-                {/* En el Figma aquí va "Formato o peso", pero la API no tiene ese dato y sí pide Ingredientes */}
-                <CampoTexto id="producto-ingredientes" etiqueta="Ingredientes *" tipo="text"
-                  valor={formulario.ingredientes} onCambiar={(valor) => cambiarCampo("ingredientes", valor)}
-                  placeholder="Ej: Leche, sal y cuajo" error={errores.ingredientes} />
+                <CampoTexto id="producto-formato" etiqueta="Formato o peso" tipo="text"
+                  valor={formulario.formato} onCambiar={(valor) => cambiarCampo("formato", valor)}
+                  placeholder="Ej: 500 gr" error={errores.formato} />
               </div>
+
+              {/* No está en el Figma, pero la API lo pide obligatorio */}
+              <CampoTexto id="producto-ingredientes" etiqueta="Ingredientes *" tipo="text"
+                valor={formulario.ingredientes} onCambiar={(valor) => cambiarCampo("ingredientes", valor)}
+                placeholder="Ej: Leche, sal y cuajo" error={errores.ingredientes} />
 
               <CampoTexto id="producto-descripcion" etiqueta="Descripción *" tipo="text"
                 valor={formulario.descripcion} onCambiar={(valor) => cambiarCampo("descripcion", valor)}
@@ -306,6 +374,38 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                 />
                 Destacar en la tienda (sale en "Productos destacados" del inicio)
               </label>
+
+              {/* Ficha del producto: no está en el Figma del modal. Todo opcional. */}
+              <div className="ficha-modal-producto">
+                <h3 className="subtitulo-modal">Ficha del producto</h3>
+                <p className="texto-ficha-modal">Opcional. Se muestra en la página del producto.</p>
+              </div>
+
+              <div className="fila-campos-modal fila-tres-campos">
+                <CampoTexto id="producto-lote" etiqueta="Lote" tipo="text"
+                  valor={formulario.lote} onCambiar={(valor) => cambiarCampo("lote", valor)}
+                  placeholder="Ej: DP-0912" error={errores.lote} />
+                <CampoTexto id="producto-elaboracion" etiqueta="Fecha de elaboración" tipo="date"
+                  valor={formulario.fechaElaboracion} onCambiar={(valor) => cambiarCampo("fechaElaboracion", valor)}
+                  error={errores.fechaElaboracion} />
+                <CampoTexto id="producto-vencimiento" etiqueta="Consumir antes de" tipo="date"
+                  valor={formulario.fechaVencimiento} onCambiar={(valor) => cambiarCampo("fechaVencimiento", valor)}
+                  error={errores.fechaVencimiento} />
+              </div>
+
+              <EditorPerfilSensorial
+                filas={formulario.perfilSensorial}
+                onCambiar={cambiarPerfil}
+                error={errores.perfilSensorial}
+              ></EditorPerfilSensorial>
+
+              <CampoTexto id="producto-nota" etiqueta="Nota" tipo="text"
+                valor={formulario.nota} onCambiar={(valor) => cambiarCampo("nota", valor)}
+                placeholder="Ej: Madurado 60 días en cava" error={errores.nota} />
+
+              <CampoTexto id="producto-acompanamientos" etiqueta="Ideal para acompañar (separados por coma)" tipo="text"
+                valor={formulario.acompanamientos} onCambiar={(valor) => cambiarCampo("acompanamientos", valor)}
+                placeholder="Ej: Vino tinto, Miel, Nueces" error={errores.acompanamientos} />
             </div>
 
             {/* Error de la API (ej: sesión vencida). role="alert": el lector de pantalla lo lee apenas aparece. */}

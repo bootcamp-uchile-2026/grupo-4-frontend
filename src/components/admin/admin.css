@@ -405,3 +405,54 @@
     justify-content: flex-end;
     gap: var(--space-4);
 }
+
+/* ---------- Ficha del producto (modal de producto, no está en el Figma) ----------
+   Título "Ficha del producto" con una línea arriba que la separa del resto del formulario. */
+.ficha-modal-producto {
+    display: grid;
+    gap: var(--space-1);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-borde-suave);
+}
+
+.texto-ficha-modal,
+.texto-editor-perfil {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-texto-terciario);
+}
+
+/* fieldset agrupa las filas del perfil sensorial (sin el borde que trae el navegador) */
+.editor-perfil {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+/* Igual que las etiquetas de los campos */
+.etiqueta-editor-perfil {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-texto-secundario);
+}
+
+/* Una fila: Atributo | Nivel | Texto | Quitar. align-items: end deja el botón a la altura de las cajas. */
+.fila-editor-perfil {
+    display: grid;
+    grid-template-columns: 2fr 104px 2fr auto;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.fila-editor-perfil > * {
+    min-width: 0;
+}
+
+.boton-agregar-perfil {
+    justify-self: start;
+    padding-left: 0;
+}

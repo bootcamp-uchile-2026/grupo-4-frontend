@@ -1,11 +1,12 @@
 // RESUMEN: modal "Nueva categoría" / "Editar categoría" del panel de administración
 // (Figma A3.1 Nueva, A3.2 Editar y A3.1b Error de validación).
 // - Sin categoría = crea una (POST /categorias). Con categoría = la edita (PATCH /categorias/{id}).
-// - Diferencia con el Figma: la API de categorías solo guarda el NOMBRE. No tiene imagen ni
-//   descripción, así que esos dos campos del Figma no se muestran (quedan anotados para backend).
+// - Lleva nombre, descripción (opcional) e imagen (opcional, "Se muestra en el inicio"), todo en un solo
+//   formulario con archivos (FormData), como pide la API desde diciembre de 2026.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto } from "../cuenta/campos_modal"
-import { URL_CATEGORIAS, fetchConLimite, leerMensajeError } from "../../datos/api"
+import { ZonaFoto } from "./zona_foto"
+import { URL_BASE, URL_CATEGORIAS, fetchConLimite, leerMensajeError } from "../../datos/api"
 import type { CategoriaApi } from "../../datos/api"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import "../estilos/estilos.css"
@@ -14,6 +15,8 @@ import "./admin.css"
 
 // Largo máximo del nombre según Swagger (CreateCategoriaDto: maxLength 100).
 const LARGO_MAXIMO_NOMBRE = 100
+// Largo máximo de la descripción según Swagger (maxLength 500).
+const LARGO_MAXIMO_DESCRIPCION = 500
 
 type ModalCategoriaProps = {
     categoria: CategoriaApi | null                 // null = "Nueva categoría"; si no, la que se edita
@@ -33,6 +36,16 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
     }
     const [nombre, setNombre] = useState(nombreInicial)
     const [errorNombre, setErrorNombre] = useState("")
+    // Descripción: al editar parte con la que tiene ("|| """: si es null, queda vacía).
+    const [descripcionCategoria, setDescripcionCategoria] = useState(categoria ? categoria.descripcion || "" : "")
+    const [errorDescripcion, setErrorDescripcion] = useState("")
+    // La imagen nueva elegida desde el computador. null = no se cambia.
+    const [foto, setFoto] = useState<File | null>(null)
+    // La imagen que ya tiene (al editar), con la dirección completa. "" = no tiene.
+    let fotoActual = ""
+    if (categoria && categoria.imagen) {
+        fotoActual = URL_BASE + categoria.imagen
+    }
     const [guardando, setGuardando] = useState(false)
     const [errorGeneral, setErrorGeneral] = useState("")
 
@@ -67,7 +80,13 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
 
         const error = revisarNombre(nombre)
         setErrorNombre(error)
-        if (error !== "") {
+        // La descripción es opcional: solo revisamos que no sea demasiado larga.
+        let errorDeDescripcion = ""
+        if (descripcionCategoria.trim().length > LARGO_MAXIMO_DESCRIPCION) {
+            errorDeDescripcion = "Usa como máximo " + LARGO_MAXIMO_DESCRIPCION + " caracteres"
+        }
+        setErrorDescripcion(errorDeDescripcion)
+        if (error !== "" || errorDeDescripcion !== "") {
             return
         }
 
@@ -82,11 +101,16 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
             metodo = "PATCH"
         }
 
-        // Desde diciembre de 2026 la API recibe la categoría como formulario con archivos (multipart/form-data),
-        // igual que los productos, porque ahora también puede llevar imagen y descripción.
+        // La API recibe la categoría como formulario con archivos (multipart/form-data), igual que los productos.
         // FormData arma ese formulario: append agrega cada campo con su nombre.
         const datos = new FormData()
         datos.append("nombre", nombre.trim())
+        // Siempre mandamos la descripción: vacía ("") le dice a la API que la quite.
+        datos.append("descripcion", descripcionCategoria.trim())
+        // La imagen solo si eligieron una nueva ("imagen" es el nombre que pide Swagger).
+        if (foto) {
+            datos.append("imagen", foto)
+        }
 
         try {
             const respuesta = await fetchConLimite(url, {
@@ -103,6 +127,10 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
                 setErrorNombre("Ya existe una categoría con ese nombre")
                 setGuardando(false)
                 return
+            }
+            // 413 = "demasiado grande": la API acepta imágenes de hasta 1 MB.
+            if (respuesta.status === 413) {
+                throw new Error("La imagen pesa más de 1 MB. Elige una más liviana.")
             }
             if (!respuesta.ok) {
                 throw new Error(await leerMensajeError(respuesta))
@@ -130,7 +158,7 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
         textoBoton = "Guardar cambios"
     }
     // Si hay error, la descripción pide revisarlo (Figma A3.1b).
-    if (errorNombre !== "") {
+    if (errorNombre !== "" || errorDescripcion !== "") {
         descripcion = "Revisa los campos marcados en rojo antes de guardar."
     }
 
@@ -153,9 +181,25 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
 
             <p className="modal-acceso-descripcion">{descripcion}</p>
 
-            <CampoTexto id="categoria-nombre" etiqueta="Nombre de la categoría *" tipo="text"
-              valor={nombre} onCambiar={setNombre}
-              placeholder="Ej: Quesos" error={errorNombre} />
+            {/* formulario-modal deja 16px entre cada campo, como en los otros modales del panel */}
+            <div className="formulario-modal">
+              <ZonaFoto
+                titulo="Imagen de la categoría"
+                texto="Se muestra en el inicio · JPG o PNG, formato horizontal"
+                fotoActual={fotoActual}
+                foto={foto}
+                onElegir={setFoto}
+              ></ZonaFoto>
+
+              <CampoTexto id="categoria-nombre" etiqueta="Nombre de la categoría *" tipo="text"
+                valor={nombre} onCambiar={setNombre}
+                placeholder="Ej: Quesos" error={errorNombre} />
+
+              <CampoTexto id="categoria-descripcion" etiqueta="Descripción" tipo="text"
+                valor={descripcionCategoria} onCambiar={setDescripcionCategoria}
+                placeholder="Ej: Quesos frescos y madurados de productores de la zona central."
+                error={errorDescripcion} />
+            </div>
 
             {errorGeneral && <p className="mensaje-error-modal" role="alert">{errorGeneral}</p>}
 

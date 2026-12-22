@@ -4,6 +4,7 @@
 // para el Resumen del panel de administración, y guardarStock y crearConFotos para los formularios del panel.
 // También la forma de una página de productos (ProductosPaginadosApi) que usa el catálogo.
 // Además: recuperar contraseña (/recuperaciones-contrasena) y campoRepetido, que lee si un 409 es por el email o el RUT.
+// Y subirMiFoto, que cambia la foto de perfil de quien inició sesión (POST /usuarios/me/imagen).
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -44,8 +45,22 @@ type ProductoApi = {
     stock: number                 // unidades disponibles (0 = sin stock)
     disponible: boolean           // true = se puede comprar
     destacado: boolean            // true = sale en "Productos destacados" (antes se llamaba "favorito")
+    // Datos de la ficha (Figma "4. Ficha de producto"), desde diciembre de 2026. null o [] = sin dato.
+    lote: string | null                     // ej: "DP-0912"
+    fechaElaboracion: string | null         // ej: "2026-09-12"
+    formato: string | null                  // ej: "500 gr", "750 ml" (va al lado del nombre)
+    nota: string | null                     // nota del perfil sensorial, ej: "Leche de vaca."
+    perfilSensorial: AtributoSensorialApi[] // ej: [{ nombre: "Intensidad", nivel: 4, texto: "Intensa" }]
+    acompanamientos: string[]               // ej: ["Vino tinto", "Membrillo"]
     // Unidades vendidas: solo viene al pedir el ranking (?orden=ventas). El "?" la hace opcional.
     unidadesVendidas?: number
+}
+
+// Una fila del "Perfil sensorial" de la ficha (Swagger: AtributoSensorialDto).
+type AtributoSensorialApi = {
+    nombre: string      // ej: "Intensidad"
+    nivel: number       // de 1 a 5 (los puntos pintados)
+    texto: string       // ej: "Intensa"
 }
 
 // Lo que devuelve GET /productos cuando le pedimos una página (con "?pagina=1&limite=9").
@@ -78,6 +93,8 @@ const URL_CATEGORIAS = URL_BASE + "/categorias"
 type CategoriaApi = {
     id: number
     nombre: string
+    descripcion: string | null    // texto opcional (null = sin descripción)
+    imagen: string | null         // ruta relativa de la foto (ej: "/uploads/categorias/..."); null = sin foto
 }
 
 // El stock va dentro de cada producto: URL_PRODUCTOS + "/" + id + "/stock". Ej: ".../productos/2/stock"
@@ -505,5 +522,33 @@ async function confirmarRecuperacionPassword(codigo: string, nuevaPassword: stri
     }
 }
 
-export type {ProductoApi, ProductosPaginadosApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_PEDIDOS, URL_MAS_VENDIDOS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, MENSAJE_CONTRASENA_ACTUAL, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, confirmarRecuperacionPassword, MENSAJE_CODIGO_INVALIDO, fetchConLimite, leerMensajeError, campoRepetido, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}
+export type {ProductoApi, AtributoSensorialApi, ProductosPaginadosApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
+// ===== FOTO DE PERFIL (Mi cuenta → Mis datos) =====
+
+// Sube la foto de perfil de quien inició sesión (POST /usuarios/me/imagen).
+// La API pide el archivo en el campo "imagen" (JPG, PNG o WEBP de hasta 1 MB)
+// y devuelve el usuario ya actualizado (con "imagen" = la ruta de la foto nueva).
+async function subirMiFoto(token: string, foto: File) {
+    // FormData: la "caja" para enviar archivos. Sin "Content-Type": el navegador lo pone solo.
+    const datos = new FormData()
+    datos.append("imagen", foto)
+    const respuesta = await fetchConLimite(URL_MI_PERFIL + "/imagen", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token },
+        body: datos,
+    })
+    if (respuesta.status === 401) {
+        throw new Error(MENSAJE_SESION_EXPIRADA)
+    }
+    // 413 = el archivo pesa demasiado.
+    if (respuesta.status === 413) {
+        throw new Error("La foto pesa más de 1 MB. Elige una más liviana.")
+    }
+    if (!respuesta.ok) {
+        throw new Error(await leerMensajeError(respuesta))
+    }
+    const perfil: UsuarioApi = await respuesta.json()
+    return perfil
+}
+
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_PEDIDOS, URL_MAS_VENDIDOS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, MENSAJE_CONTRASENA_ACTUAL, pedirMiPerfil, actualizarMiPerfil, subirMiFoto, pedirRecuperacionPassword, confirmarRecuperacionPassword, MENSAJE_CODIGO_INVALIDO, fetchConLimite, leerMensajeError, campoRepetido, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}

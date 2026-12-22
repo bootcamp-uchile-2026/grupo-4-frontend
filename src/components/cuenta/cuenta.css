@@ -1,6 +1,6 @@
 /* RESUMEN: estilos de todas las páginas de Mi cuenta: menú lateral, Resumen (caja de suscripción,
    tarjetas con números y pedidos recientes), Mis pedidos, Detalle del pedido, Mi suscripción,
-   Favoritos y Mis datos (con sus "Direcciones de entrega"), y sus esqueletos de carga (C6.0 y C7.0).
+   Favoritos y Mis datos (con su "Foto de perfil" y sus "Direcciones de entrega"), y sus esqueletos de carga (C6.0 y C7.0).
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 /* =========================================================
    CUENTA DE USUARIO — estilos propios de la página.
@@ -1039,3 +1039,55 @@
   color: var(--color-texto-secundario);
 }
 
+
+/* ---------- Foto de perfil (Figma C6, "Foto de perfil") ----------
+   Fila: círculo de 80px + columna con el título y el botón "Cambiar foto". */
+.foto-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Círculo verde clarito de 80px con el ícono (o la foto) al centro */
+.circulo-foto-perfil {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  overflow: hidden;              /* la foto no se sale del círculo */
+  border-radius: 50%;
+  background-color: var(--color-fondo-resaltes);
+}
+
+/* La foto llena el círculo sin deformarse */
+.imagen-foto-perfil {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.datos-foto-perfil {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+/* El input escondido recibe el foco: mostramos el anillo en el botón que se ve */
+.datos-foto-perfil input:focus-visible + .boton-foto-perfil {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.error-foto-perfil {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: #c83c3c;                /* feedback/error/default (el mismo de los formularios) */
+}
+
+/* Esqueleto del círculo de la foto: 80px como el real */
+.esqueleto.esqueleto-circulo.esqueleto-foto-perfil {
+  width: 80px;
+  height: 80px;
+}

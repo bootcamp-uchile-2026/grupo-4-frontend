@@ -6,9 +6,9 @@
 // "Direcciones de entrega" (Figma C6): lista con lápiz para editar y "+ Agregar dirección".
 // La API todavía no guarda direcciones: viven en el navegador (App las guarda) y se usan en el checkout.
 // Mientras carga muestra un esqueleto (Figma "C6.0"). Sin sesión muestra el ingreso.
-// El Figma también tiene foto de perfil y métodos de pago, pero la API todavía
-// no los tiene, así que NO los mostramos (no inventamos datos). Los métodos de pago tampoco
-// se guardan en el navegador: los datos de tarjetas nunca se guardan.
+// Arriba va la "Foto de perfil" (Figma C6): círculo con la foto y "Cambiar foto" (POST /usuarios/me/imagen).
+// El Figma también tiene métodos de pago, pero la API no los guarda por cuenta, así que NO los mostramos
+// (no inventamos datos). Tampoco se guardan en el navegador: los datos de tarjetas nunca se guardan.
 
 // useState: para recordar lo que llega de la API. useEffect: para pedirlo al abrir la página.
 import { useEffect, useState } from "react"
@@ -17,6 +17,7 @@ import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"       // "Crea
 import { EditarDatos } from "../components/cuenta/editar_datos"         // formulario "Editar datos"
 import { CambiarContrasena } from "../components/cuenta/cambiar_contrasena" // formulario "Cambiar contraseña"
 import { DireccionesEntrega } from "../components/cuenta/direcciones_entrega" // "Direcciones de entrega"
+import { FotoPerfil } from "../components/cuenta/foto_perfil"         // "Foto de perfil"
 import { Footer } from "../components/footer/footer"                     // pie de página
 import "../components/cuenta/cuenta.css"
 import "../components/esqueleto/esqueleto.css"
@@ -99,6 +100,12 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
         }
     }
 
+    // Se llama cuando "Cambiar foto" subió bien la foto: mostramos la nueva y avisamos.
+    function fotoCambiada(perfilNuevo: UsuarioApi) {
+        setPerfil(perfilNuevo)
+        setAviso("Actualizamos tu foto de perfil.")
+    }
+
     // Se llama cuando "Cambiar contraseña" guardó bien.
     function contrasenaCambiada() {
         setFormulario("")
@@ -138,9 +145,16 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
 
             {/* 1) Cargando: piezas grises con la forma de la página (Figma "C6.0"):
                    Datos personales (tarjeta con 4 datos + botón), Direcciones (2 filas + enlace)
-                   y el botón de la contraseña. Sin foto ni medios de pago: la página real no los tiene. */}
+                   y el botón de la contraseña. Arriba, el círculo de la foto. Sin medios de pago: la página real no los tiene. */}
             {cargando && (
               <>
+                <div className="foto-perfil" aria-hidden="true">
+                  <span className="esqueleto esqueleto-circulo esqueleto-foto-perfil"></span>
+                  <div className="datos-foto-perfil">
+                    <span className="esqueleto esqueleto-linea" style={{ width: "110px" }}></span>
+                    <span className="esqueleto esqueleto-boton-mis-datos" style={{ width: "140px" }}></span>
+                  </div>
+                </div>
                 <div className="seccion-mis-datos" aria-busy="true" aria-label="Cargando tus datos">
                   <span className="esqueleto esqueleto-linea" style={{ width: "128px" }}></span>
                   <div className="tarjeta-mis-datos grilla-datos-personales">
@@ -195,6 +209,8 @@ function CuentaMisDatos({ usuario, onCuentaCreada, onActualizarUsuario, onCerrar
             {/* 4) Los datos */}
             {perfil && (
               <>
+                <FotoPerfil perfil={perfil} token={token} onFotoCambiada={fotoCambiada}></FotoPerfil>
+
                 <div className="seccion-mis-datos">
                   <h2 className="titulo-seccion-mis-datos">Datos personales</h2>
 

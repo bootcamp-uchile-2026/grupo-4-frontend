@@ -6,7 +6,7 @@ import "../estilos/estilos.css"
 import "../Header/header.css"
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
-import { URL_CATEGORIAS, URL_PRODUCTOS, fotoPrincipal } from "../../datos/api"
+import { URL_BASE, URL_CATEGORIAS, URL_PRODUCTOS, fotoPrincipal } from "../../datos/api"
 import { EsqueletoCategoria, EsqueletoTitulo } from "../esqueleto/esqueleto"
 import type { CategoriaApi, ProductoApi } from "../../datos/api"
 // Fotos propias de algunas categorías (Vite convierte cada foto en una dirección para usar en src).
@@ -61,9 +61,12 @@ function Categorias(){
     }, [])
 
     // Elige la foto de una categoría:
-    // 1) su foto propia (lista de arriba); 2) si no tiene, la del primer producto de esa categoría
-    //    que tenga foto; 3) si tampoco hay, "" (queda el cuadro gris).
+    // 1) la imagen que le pusieron en el panel (viene de la API); 2) su foto propia (lista de arriba);
+    // 3) la del primer producto de esa categoría que tenga foto; 4) si tampoco hay, "" (queda el cuadro gris).
     function fotoDeCategoria(categoria: CategoriaApi) {
+        if (categoria.imagen) {
+            return URL_BASE + categoria.imagen
+        }
         const fotoPropia = fotosCategorias.find((item) => item.categoria === categoria.nombre)
         if (fotoPropia) {
             return fotoPropia.foto
