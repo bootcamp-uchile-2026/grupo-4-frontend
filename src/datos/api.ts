@@ -44,6 +44,8 @@ type ProductoApi = {
     stock: number                 // unidades disponibles (0 = sin stock)
     disponible: boolean           // true = se puede comprar
     destacado: boolean            // true = sale en "Productos destacados" (antes se llamaba "favorito")
+    // Unidades vendidas: solo viene al pedir el ranking (?orden=ventas). El "?" la hace opcional.
+    unidadesVendidas?: number
 }
 
 // Lo que devuelve GET /productos cuando le pedimos una página (con "?pagina=1&limite=9").
@@ -141,6 +143,8 @@ type UsuarioApi = {
     rut?: string           // ej: "12345678-5" (las cuentas creadas antes del cambio de la API pueden no tenerlo)
     fechaNacimiento?: string   // ej: "1995-04-18"
     rol: string            // "CLIENTE", "ADMIN" o "PROVEEDOR"
+    imagen?: string | null      // foto de perfil (ruta relativa, ej: "/uploads/..."); null = sin foto
+    proveedorId?: number | null // solo cuentas PROVEEDOR: el productor al que pertenece (null = ninguno)
 }
 
 // Devuelve la dirección completa de la foto principal ("" si no tiene fotos).

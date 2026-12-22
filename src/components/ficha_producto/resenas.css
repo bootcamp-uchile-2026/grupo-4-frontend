@@ -1,6 +1,6 @@
 /* RESUMEN: estilos de las reseñas en la ficha del producto (Figma 551:52510).
    - Acordeón "Reseñas": título de 18px con una flecha y una línea abajo.
-   - Cada reseña: un círculo verde con un ícono, el título, las estrellas y el comentario.
+   - Cada reseña: un círculo verde con las iniciales, nombre y fecha, las estrellas, el título y el comentario.
    - Botón "Agregar reseña +" a la derecha.
    - Modal para escribir la reseña: estrellas para elegir y un cuadro de texto largo. */
 
@@ -70,11 +70,37 @@
   height: 32px;
   border-radius: 50%;
   background-color: var(--color-fondo-resaltes);
+  /* Las iniciales: 14px peso medio, en verde */
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-texto-marca);
 }
 
-/* Título de la reseña: 14px peso medio. "flex: 1" lo estira y empuja las estrellas a la derecha */
-.item-resena-titulo {
+/* Nombre y fecha, uno debajo del otro. "flex: 1" lo estira y empuja las estrellas a la derecha */
+.item-resena-autor {
   flex: 1;
+}
+
+/* Nombre: 14px peso medio */
+.item-resena-nombre {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-texto-primario);
+}
+
+/* Fecha ("Hace 2 semanas"): 12px, café más claro */
+.item-resena-fecha {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--color-texto-terciario);
+}
+
+/* Título de la reseña (no está en el Figma; lo pide el formulario): 14px peso medio, sobre el comentario */
+.item-resena-titulo {
   margin: 0;
   font-size: var(--font-size-sm);
   font-weight: 500;

@@ -1,9 +1,9 @@
 // RESUMEN: acordeón "Reseñas" de la ficha de producto (Figma "4. Ficha de producto", bajo las fotos).
 // Pide las reseñas a la API (GET /resenas?productoId=) y muestra cada una como el Figma "Ítem de reseña":
-// avatar, título, estrellas y comentario. Abajo, el botón "Agregar reseña +".
-// Diferencias con el Figma (decididas con el equipo): la API no manda nombre ni fecha, así que en vez de
-// "María C. · Hace 2 semanas" va el TÍTULO de la reseña, el avatar lleva un ícono de persona y no hay
-// "Compra verificada" (no hay cómo comprobarlo).
+// círculo con las iniciales, nombre y "Hace 2 semanas", estrellas y comentario. Abajo, el botón "Agregar reseña +".
+// Diferencias con el Figma: el título de la reseña (lo pide el formulario) va en negrita sobre el comentario,
+// y no hay "Compra verificada" (no hay cómo comprobarlo). Si una reseña no trae nombre, el círculo lleva
+// un ícono de persona; si no trae fecha (reseñas antiguas), no se muestra.
 // "Agregar reseña" sin sesión abre "Inicia sesión para dejar tu reseña" y después el modal de acceso;
 // con sesión abre el formulario (modal_resena.tsx).
 import { useEffect, useState } from "react"
@@ -12,7 +12,7 @@ import { ModalResena } from "./modal_resena"
 import { ModalPedirSesion } from "../cuenta/modal_pedir_sesion"
 import { ModalAcceso } from "../cuenta/modal_acceso"
 import type { Pantalla } from "../cuenta/modal_acceso"
-import { pedirResenas } from "../../datos/resenas"
+import { pedirResenas, inicialesDe, textoHace } from "../../datos/resenas"
 import type { ResenaApi } from "../../datos/resenas"
 import type { Usuario } from "../../datos/usuario"
 import iconoArriba from "../../assets/iconos/chevron-arriba.svg"
@@ -132,19 +132,30 @@ function ResenasProducto({ productoId, nombreProducto, usuario, onSesionIniciada
               {/* Una por cada reseña (Figma "Ítem de reseña") */}
               {!cargando && resenas.length > 0 && (
                 <ul className="lista-resenas">
-                  {resenas.map((resena) => (
-                    <li key={resena.id} className="item-resena">
-                      <div className="item-resena-encabezado">
-                        <span className="item-resena-avatar">
-                          <img src={iconoUsuario} alt="" width="16" height="16" />
-                        </span>
+                  {resenas.map((resena) => {
+                    // "|| """: por si alguna reseña llega sin nombre (así no se rompe la página).
+                    const iniciales = inicialesDe(resena.clienteNombre || "")
+                    const hace = textoHace(resena.fechaCreacion)
+                    return (
+                      <li key={resena.id} className="item-resena">
+                        <div className="item-resena-encabezado">
+                          {/* Círculo con las iniciales (aria-hidden: el nombre ya se lee al lado) */}
+                          <span className="item-resena-avatar" aria-hidden="true">
+                            {iniciales !== "" ? iniciales : <img src={iconoUsuario} alt="" width="16" height="16" />}
+                          </span>
+                          <div className="item-resena-autor">
+                            <p className="item-resena-nombre">{resena.clienteNombre || "Cliente"}</p>
+                            {/* Las reseñas antiguas no tienen fecha: no dejamos la línea vacía */}
+                            {hace !== "" && <p className="item-resena-fecha">{hace}</p>}
+                          </div>
+                          <Estrellas valoracion={resena.estrellas}></Estrellas>
+                        </div>
                         <p className="item-resena-titulo">{resena.titulo}</p>
-                        <Estrellas valoracion={resena.estrellas}></Estrellas>
-                      </div>
-                      {/* El comentario es opcional: si no hay, no dejamos el espacio vacío */}
-                      {resena.detalle && <p className="item-resena-texto">{resena.detalle}</p>}
-                    </li>
-                  ))}
+                        {/* El comentario es opcional: si no hay, no dejamos el espacio vacío */}
+                        {resena.detalle && <p className="item-resena-texto">{resena.detalle}</p>}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </>

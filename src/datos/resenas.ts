@@ -2,8 +2,9 @@
 // - pedirResenas: GET /resenas?productoId=3 (público, sin sesión).
 // - crearResena: POST /resenas con el token (solo una cuenta CLIENTE puede, y una vez por producto).
 // - validarResena: revisa el formulario "Agregar reseña" con Zod antes de enviarlo.
-// OJO: la API no manda el nombre de quien escribió ni la fecha (el Figma muestra "María C." y "Hace 2 semanas").
-// Por eso la ficha muestra el TÍTULO de la reseña en ese lugar (decidido con el equipo; está en el doc de backend).
+// - inicialesDe y textoHace: las iniciales del círculo ("Andrea" → "A") y la fecha como "Hace 2 semanas".
+// Desde diciembre de 2026 la API manda el nombre de quien escribió (clienteNombre) y la fecha (fechaCreacion);
+// las reseñas antiguas pueden venir sin fecha (null).
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
 import { URL_BASE, fetchConLimite, leerMensajeError, MENSAJE_SESION_EXPIRADA } from "./api"
 
@@ -13,7 +14,9 @@ const URL_RESENAS = URL_BASE + "/resenas"
 // Forma de cada reseña que devuelve la API (copiada de Swagger: ResenaResponseDto).
 type ResenaApi = {
     id: number
-    clienteId: number         // id de quien la escribió (la API no manda su nombre)
+    clienteId: number         // id de quien la escribió
+    clienteNombre: string     // su nombre, sin apellidos (ej: "Andrea")
+    fechaCreacion: string | null   // ej: "2026-12-01T15:30:00Z"; null en reseñas antiguas
     productoId: number
     titulo: string            // ej: "El mejor queso"
     detalle: string | null    // el comentario (es opcional)
@@ -108,5 +111,48 @@ async function crearResena(token: string, productoId: number, formulario: Formul
     return creada
 }
 
+// Iniciales para el círculo de la reseña: la primera letra de cada palabra, máximo 2.
+// Ej: "Andrea" → "A", "María José" → "MJ". Si no hay nombre, devuelve "".
+function inicialesDe(nombre: string) {
+    // split(" ") separa por espacios; filter quita los pedazos vacíos (si había dos espacios seguidos).
+    const palabras = nombre.trim().split(" ").filter((palabra) => palabra !== "")
+    let iniciales = ""
+    for (const palabra of palabras.slice(0, 2)) {
+        iniciales = iniciales + palabra.charAt(0).toUpperCase()
+    }
+    return iniciales
+}
+
+// Cuánto tiempo pasó desde la fecha, como en el Figma: "Hoy", "Ayer", "Hace 3 días", "Hace 2 semanas"...
+// Si no hay fecha (reseñas antiguas), devuelve "".
+function textoHace(fecha: string | null) {
+    if (!fecha) {
+        return ""
+    }
+    // getTime() da la fecha en milisegundos; la resta es cuánto tiempo pasó.
+    const milisegundos = Date.now() - new Date(fecha).getTime()
+    // 1000 ms × 60 s × 60 min × 24 h = un día. Math.floor redondea hacia abajo (1,9 días = 1 día).
+    const dias = Math.floor(milisegundos / (1000 * 60 * 60 * 24))
+    if (dias <= 0) {
+        return "Hoy"
+    }
+    if (dias === 1) {
+        return "Ayer"
+    }
+    if (dias < 7) {
+        return "Hace " + dias + " días"
+    }
+    if (dias < 30) {
+        const semanas = Math.floor(dias / 7)
+        return semanas === 1 ? "Hace 1 semana" : "Hace " + semanas + " semanas"
+    }
+    if (dias < 365) {
+        const meses = Math.floor(dias / 30)
+        return meses === 1 ? "Hace 1 mes" : "Hace " + meses + " meses"
+    }
+    const anios = Math.floor(dias / 365)
+    return anios === 1 ? "Hace 1 año" : "Hace " + anios + " años"
+}
+
 export type { ResenaApi, FormularioResena, ErroresResena }
-export { pedirResenas, crearResena, validarResena }
+export { pedirResenas, crearResena, validarResena, inicialesDe, textoHace }
