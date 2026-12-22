@@ -7,7 +7,7 @@
 import { z } from "zod"
 import { URL_BASE, fetchConLimite, leerMensajeError, MENSAJE_SESION_EXPIRADA } from "./api"
 import { validarDireccion, telefonoValido } from "./checkout"
-import type { DatosDireccion } from "./checkout"
+import type { DatosDireccion, BorradorCheckout } from "./checkout"
 import { telefonoParaApi, formatoTelefono } from "./mis_datos"
 
 const URL_DIRECCIONES = URL_BASE + "/direcciones"
@@ -235,5 +235,19 @@ function mismaDireccion(guardada: DireccionGuardada, datos: DatosDireccion) {
         && guardada.depto.trim() === datos.depto.trim()
 }
 
-export { direccionVacia, mismaDireccion, pedirDirecciones, crearDireccion, actualizarDireccion, eliminarDireccion, validarDireccionCuenta }
+// El borrador del checkout con los datos de una dirección guardada. Las instrucciones de entrega pasan a
+// "Indicaciones" (si la dirección no tiene, dejamos lo que ya había escrito).
+function conGuardada(borrador: BorradorCheckout, direccion: DireccionGuardada): BorradorCheckout {
+    return {
+        ...borrador,
+        region: direccion.region,
+        comuna: direccion.comuna,
+        calle: direccion.calle,
+        numero: direccion.numero,
+        depto: direccion.depto,
+        indicaciones: direccion.instrucciones !== "" ? direccion.instrucciones : borrador.indicaciones,
+    }
+}
+
+export { conGuardada, direccionVacia, mismaDireccion, pedirDirecciones, crearDireccion, actualizarDireccion, eliminarDireccion, validarDireccionCuenta }
 export type { DireccionGuardada, FormularioDireccionCuenta, ErroresDireccionCuenta }

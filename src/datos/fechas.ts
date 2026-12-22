@@ -103,8 +103,17 @@ const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "ju
 // Un solo día: "vie 27 nov". Varios días: "mar 1 – mié 2 dic".
 // Si el rango cruza de mes, el mes va en las dos fechas: "lun 30 nov – mar 1 dic".
 function llegadaCorta(desde: number, hasta: number) {
-    const inicio = fechaDentroDe(desde)
-    const fin = fechaDentroDe(hasta)
+    return llegadaCortaDesde(new Date(), desde, hasta)
+}
+
+// Igual que llegadaCorta, pero contando desde otra fecha (ej: el día en que se hizo un pedido).
+// Ej: llegadaCortaDesde(new Date("2026-12-01"), 3, 5) → "vie 4 – dom 6 dic"
+function llegadaCortaDesde(base: Date, desde: number, hasta: number) {
+    // new Date(base) hace una copia, así no cambiamos la fecha original.
+    const inicio = new Date(base)
+    inicio.setDate(inicio.getDate() + desde)
+    const fin = new Date(base)
+    fin.setDate(fin.getDate() + hasta)
     const textoFin = DIAS_CORTOS[fin.getDay()] + " " + fin.getDate() + " " + MESES_CORTOS[fin.getMonth()]
     if (desde === hasta) {
         return textoFin
@@ -132,4 +141,4 @@ function llegadaLarga(desde: number, hasta: number) {
     return "Entre el " + textoInicio + " y el " + textoFin
 }
 
-export {llegadaCorta, llegadaLarga}
+export {llegadaCorta, llegadaCortaDesde, llegadaLarga}

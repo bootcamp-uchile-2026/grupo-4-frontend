@@ -1,7 +1,9 @@
 // RESUMEN: página /checkout, paso 1 "Datos" (Figma Flujo 7: "7. Checkout: Datos").
 // Izquierda: indicador de pasos y el formulario de datos de contacto.
 // Derecha: "Resumen del pedido" (la misma caja del carrito, sin el botón).
-// Sin sesión se compra como invitado; el link "Iniciar sesión" abre el modal de acceso.
+// Desde dic 2026 la API solo acepta compras con sesión iniciada: sin sesión, en vez del formulario
+// se muestra "Inicia sesión o crea tu cuenta para comprar" (el mismo ingreso de Mi cuenta).
+// Al iniciar sesión, nombre y email se llenan con los de la cuenta.
 
 // useState permite que la página recuerde si el modal de acceso está abierto.
 import { useState } from "react"
@@ -12,6 +14,7 @@ import { PasosCheckout } from "../components/checkout/pasos_checkout"           
 import { FormularioDatos } from "../components/checkout/formulario_datos"       // nombre, email y teléfono
 import { ResumenCompra } from "../components/carrito/resumen_compra"           // caja "Resumen del pedido"
 import { ModalAcceso } from "../components/cuenta/modal_acceso"                // ventana "Iniciar sesión"
+import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"              // "Crear cuenta" o "Iniciar sesión"
 import { Footer } from "../components/footer/footer"                           // pie de página
 import type { Producto } from "../datos/carrito"
 import type { BorradorCheckout } from "../datos/checkout"
@@ -37,14 +40,7 @@ function CheckoutPage({ productos, usuario, onSesionIniciada, borrador, onCambia
         return <Navigate to="/carrito" replace />
     }
 
-    // Si tiene sesión y todavía no escribe nada, llenamos nombre y email con los de su cuenta.
-    // (No lo guardamos aún: se guarda en el borrador apenas cambie cualquier campo.)
-    let datos = borrador
-    if (usuario && borrador.nombre === "" && borrador.email === "") {
-        datos = { ...borrador, nombre: usuario.nombre + " " + usuario.apellido, email: usuario.email }
-    }
-
-    // Se llama cuando inicia sesión desde el modal.
+    // Se llama cuando inicia sesión (desde el ingreso de abajo o desde el modal).
     function sesionIniciada(nuevoUsuario: Usuario) {
         onSesionIniciada(nuevoUsuario)
         // Completamos con los datos de su cuenta solo los campos que dejó vacíos (no borramos lo que escribió).
@@ -54,6 +50,25 @@ function CheckoutPage({ productos, usuario, onSesionIniciada, borrador, onCambia
             email: borrador.email !== "" ? borrador.email : nuevoUsuario.email,
         })
         setModalAbierto(false)
+    }
+
+    // Sin sesión no se puede comprar: mostramos el ingreso en vez del formulario.
+    if (!usuario) {
+        return (
+            <>
+            <main className="contenedor contenedor-principal-centrado">
+              <AccesoCuenta titulo="Inicia sesión o crea tu cuenta para comprar" modoInicial="ingresar" onCuentaCreada={sesionIniciada}></AccesoCuenta>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
+    // Si tiene sesión y todavía no escribe nada, llenamos nombre y email con los de su cuenta.
+    // (No lo guardamos aún: se guarda en el borrador apenas cambie cualquier campo.)
+    let datos = borrador
+    if (borrador.nombre === "" && borrador.email === "") {
+        datos = { ...borrador, nombre: usuario.nombre + " " + usuario.apellido, email: usuario.email }
     }
 
     return(

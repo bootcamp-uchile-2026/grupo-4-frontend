@@ -2,7 +2,8 @@
    "Cómo llega tu pedido"), paso 3 "Pago" (métodos y datos de la tarjeta)
    y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). La Confirmación mide 560px como el Figma. Solo diseño de escritorio (no se diseña para celulares).
    Se quitaron los estilos del formulario provisorio de compra (ya no existe).
-   El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css. */
+   El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css.
+   Desde dic 2026 (compra con la API): despachos no disponibles, tarjetas guardadas en Pago y problemas del resumen. */
 
 /* =========================================================
    CHECKOUT — estilos propios de la página.
@@ -698,4 +699,48 @@
   --boton-padding-x: 20px;
   --boton-font-size: var(--font-size-md);
   color: var(--color-texto-primario);
+}
+
+/* ---------- Compra con la API (dic 2026) ---------- */
+
+/* "Elige la comuna para ver los tipos de despacho" / "Calculando el despacho..." */
+.nota-despacho {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-texto-secundario);
+}
+
+/* Despacho que no sirve para esa comuna o esos productos (o tarjeta vencida): gris y sin manito */
+.opcion-despacho.opcion-no-disponible,
+.opcion-metodo-pago.opcion-no-disponible {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* El motivo va debajo del nombre, en letra chica */
+.motivo-despacho {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-texto-secundario);
+}
+
+/* Problemas que avisa la API antes de pagar (ej: falta stock) */
+.problemas-compra {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: rgba(200, 60, 60, 0.08);
+  font-size: var(--font-size-sm);
+  color: #c83c3c;
+}
+
+.problemas-compra ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+  list-style: disc;
 }

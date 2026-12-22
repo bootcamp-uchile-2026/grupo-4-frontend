@@ -1,37 +1,14 @@
 // RESUMEN: reglas del paso 3 "Pago" del checkout (Figma Flujo 7: "Método de pago").
-// - Los 4 métodos de pago (tarjeta, Webpay, Mercado Pago y PayPal).
 // - Detectar la marca de la tarjeta por sus primeros números (Visa, Mastercard, American Express).
 // - Dar formato mientras se escribe: "4242424242424242" → "4242 4242 4242 4242" y "1228" → "12 / 28".
 // - Revisar los datos de la tarjeta con Zod, con los mensajes del Figma ("Error de validación").
-// IMPORTANTE: el pago es una SIMULACIÓN (la API no tiene pagos). Los datos de la tarjeta
-// nunca se guardan ni se envían a ningún lado. La tarjeta terminada en 0002 simula un pago rechazado.
+// IMPORTANTE: desde dic 2026 el checkout paga con la API (pasarela simulada de backend, ver compra_api.ts):
+// los datos de la tarjeta se envían UNA vez a POST /tarjetas, que los descarta. El front nunca los guarda.
+// La tarjeta terminada en 0002 la rechaza la API.
 import { z } from "zod"
-
-type MetodoPago = {
-    id: string
-    nombre: string
-    conIcono: boolean   // true = lleva el ícono de tarjeta a la derecha (así está en el Figma)
-}
-
-const METODOS_PAGO: MetodoPago[] = [
-    { id: "tarjeta", nombre: "Tarjeta de crédito o débito", conIcono: true },
-    { id: "webpay", nombre: "Webpay Plus · Transbank", conIcono: false },
-    { id: "mercadopago", nombre: "Mercado Pago", conIcono: false },
-    { id: "paypal", nombre: "PayPal", conIcono: true },
-]
 
 // Las marcas que se muestran arriba del número de tarjeta.
 const MARCAS = ["Visa", "Mastercard", "American Express", "Redcompra"]
-
-// Busca un método de pago por su id (undefined si no eligió ninguno).
-function buscarMetodoPago(id: string) {
-    for (const metodo of METODOS_PAGO) {
-        if (metodo.id === id) {
-            return metodo
-        }
-    }
-    return undefined
-}
 
 // Deja solo los números. \D = "cualquier cosa que NO sea un número"; la "g" = todas las veces.
 function soloDigitos(texto: string) {
@@ -163,13 +140,8 @@ function validarTarjeta(tarjeta: DatosTarjeta): ErroresTarjeta {
     return errores
 }
 
-// SIMULACIÓN: la tarjeta de prueba terminada en 0002 sale rechazada por el "banco".
-function pagoRechazado(tarjeta: DatosTarjeta) {
-    return soloDigitos(tarjeta.numero).endsWith("0002")
-}
-
 export {
-    METODOS_PAGO, MARCAS, buscarMetodoPago, detectarMarca, largoCvv,
-    formatearNumeroTarjeta, formatearVencimiento, tarjetaVacia, validarTarjeta, pagoRechazado,
+    MARCAS, detectarMarca, largoCvv,
+    formatearNumeroTarjeta, formatearVencimiento, tarjetaVacia, validarTarjeta,
 }
-export type { MetodoPago, DatosTarjeta, ErroresTarjeta }
+export type { DatosTarjeta, ErroresTarjeta }

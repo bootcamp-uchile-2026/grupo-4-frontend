@@ -2,6 +2,8 @@
 // Muestra cada producto con su miniatura, el subtotal, el envío, el total y el botón "Ir al checkout".
 // Recibe la lista completa de productos para que el Checkout (Flujo 7) también pueda usarla:
 // ahí se llama "Resumen del pedido", no lleva botón y el envío cambia según el paso.
+// En el pago (compra con la API) también puede mostrar el descuento de la suscripción en el envío,
+// y el envío dice "Gratis" cuando cuesta $0.
 import "../estilos/estilos.css"
 import "./carrito.css"
 import { formatoPrecio } from "./formato_precio"
@@ -15,6 +17,7 @@ type ResumenCompraProps = {
     costoEnvio?: number     // sin pasar = todavía no se sabe (se muestra textoEnvio)
     textoEnvio?: string     // lo que dice al lado de "Envío" mientras no hay costo
     mostrarBoton?: boolean  // true = botón "Ir al checkout" (solo en el carrito)
+    descuentoEnvio?: number // descuento de la suscripción en el envío (0 o sin pasar = no se muestra)
 }
 
 function ResumenCompra({
@@ -23,6 +26,7 @@ function ResumenCompra({
     costoEnvio,
     textoEnvio = "Se calcula en el siguiente paso",
     mostrarBoton = true,
+    descuentoEnvio = 0,
 }: ResumenCompraProps) {
     // Sumamos precio × cantidad de cada producto.
     let subtotal = 0
@@ -31,7 +35,16 @@ function ResumenCompra({
     }
 
     // Si ya sabemos el costo del envío, lo sumamos al total. Si no (undefined), el total es el subtotal.
-    const total = costoEnvio === undefined ? subtotal : subtotal + costoEnvio
+    // El descuento de la suscripción se resta del total.
+    const total = (costoEnvio === undefined ? subtotal : subtotal + costoEnvio) - descuentoEnvio
+
+    // Lo que dice al lado de "Envío": el texto de espera, "Gratis" o el precio.
+    let textoCostoEnvio = textoEnvio
+    if (costoEnvio === 0) {
+        textoCostoEnvio = "Gratis"
+    } else if (costoEnvio !== undefined) {
+        textoCostoEnvio = formatoPrecio(costoEnvio)
+    }
 
     return(
       <aside className="resumen-carrito" aria-labelledby="titulo-resumen-carrito">
@@ -62,8 +75,14 @@ function ResumenCompra({
         </div>
         <div className="linea-resumen-carrito">
           <span>Envío</span>
-          <span>{costoEnvio === undefined ? textoEnvio : formatoPrecio(costoEnvio)}</span>
+          <span>{textoCostoEnvio}</span>
         </div>
+        {descuentoEnvio > 0 && (
+          <div className="linea-resumen-carrito">
+            <span>Descuento de tu suscripción</span>
+            <span>−{formatoPrecio(descuentoEnvio)}</span>
+          </div>
+        )}
 
         <hr className="divisor-resumen-carrito" />
 
