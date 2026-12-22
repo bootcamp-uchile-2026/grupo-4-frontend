@@ -16,6 +16,7 @@ import { formatoPrecio } from "../components/carrito/formato_precio"   // convie
 import "../components/cuenta/cuenta.css"
 import "../components/estilos PDP/estilosPDP.css"   // la miga de pan (.miga-de-pan) es la misma de la ficha de producto
 import { conservacionDe } from "../datos/carrito"
+import { esConservacionFria } from "../datos/conservacion"
 import { buscarDespacho, textoDiasDespacho } from "../datos/checkout"
 import type { Pedido } from "../datos/carrito"
 import type { Usuario } from "../datos/usuario"
@@ -79,7 +80,7 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
     // Tipo de envío: si algún producto necesita frío, el pedido va refrigerado.
     let tipoEnvio = "Ambiente"
     for (const producto of pedido.productos) {
-        if (conservacionDe(producto) !== "Ambiente") {
+        if (esConservacionFria(conservacionDe(producto))) {
             tipoEnvio = "Refrigerado"
         }
     }

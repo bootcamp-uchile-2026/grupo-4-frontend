@@ -13,6 +13,7 @@ import { mismaDireccion } from "../../datos/direcciones"
 import type { DireccionGuardada } from "../../datos/direcciones"
 import type { BorradorCheckout } from "../../datos/checkout"
 import { conservacionDe } from "../../datos/carrito"
+import { esConservacionFria } from "../../datos/conservacion"
 import type { Producto } from "../../datos/carrito"
 import { obtenerRegiones } from "../../datos/regiones"
 import type { Region } from "../../datos/regiones"
@@ -73,8 +74,7 @@ function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onCo
     // ¿Hay algo que necesite frío? (Refrigerado o Congelado)
     let necesitaFrio = false
     for (const producto of productos) {
-        const conservacion = conservacionDe(producto)
-        if (conservacion === "Refrigerado" || conservacion === "Congelado") {
+        if (esConservacionFria(conservacionDe(producto))) {
             necesitaFrio = true
         }
     }

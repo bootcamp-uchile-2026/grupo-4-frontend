@@ -8,6 +8,7 @@ import iconoMenos from "../../assets/iconos/menos.svg"
 import iconoMas from "../../assets/iconos/mas.svg"
 import iconoCopoNieve from "../../assets/iconos/copo-nieve.svg"
 import iconoBasurero from "../../assets/iconos/basurero.svg"
+import { nombreConservacion, esConservacionFria } from "../../datos/conservacion"
 
 // Un "type" describe la forma que deben tener los datos.
 // Así TypeScript nos avisa si olvidamos un dato o usamos el tipo equivocado.
@@ -19,7 +20,7 @@ type DatosProducto = {
     imagen: string        // dirección de la foto ("" = sin foto)
     productor: string     // nombre del productor
     precio: number        // precio de UNA unidad (ej: 12990)
-    conservacion: string  // "Ambiente", "Refrigerado" o "Congelado"
+    conservacion: string  // como lo manda la API: "AMBIENTE", "REFRIGERADO" o "CONGELADO"
     cantidad: number      // número de unidades
 }
 
@@ -48,7 +49,7 @@ function IconoBoton({ icono }: { icono: string }) {
 
 function ProductoCarrito({ id, nombre, imagen, productor, precio, conservacion, cantidad, onAgregar, onQuitar, onEliminar }: ProductoCarritoProps) {
     // Los productos fríos llevan el copo de nieve en el chip.
-    const esFrio = conservacion === "Refrigerado" || conservacion === "Congelado"
+    const esFrio = esConservacionFria(conservacion)
 
     return(
       <article className="item-carrito">
@@ -64,7 +65,7 @@ function ProductoCarrito({ id, nombre, imagen, productor, precio, conservacion, 
           {/* Figma "Chip de conservación": cómo viaja el producto */}
           <span className="chip-conservacion">
             {esFrio && <img src={iconoCopoNieve} alt="" width="16" height="16" />}
-            {conservacion}
+            {nombreConservacion(conservacion)}
           </span>
 
           <div className="controles-item-carrito">

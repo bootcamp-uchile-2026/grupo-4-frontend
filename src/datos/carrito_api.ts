@@ -4,8 +4,8 @@
 // - pedirCarrito: lo que la cuenta tiene guardado.
 // - sincronizarCarrito: compara la lista de antes con la nueva y manda a la API solo lo que cambió.
 // - unirCarritos: al iniciar sesión, junta el carrito del navegador con el de la cuenta.
-// OJO: el Swagger no dice que /carrito pida token, pero la respuesta trae "userId". Mandamos el token
-// en cada petición y le pedimos a backend que confirme que cada usuario tiene su propio carrito.
+// Cada petición lleva el token: backend confirmó que cada usuario tiene su propio carrito.
+// Desde diciembre de 2026 la cantidad se llama "cantidad" (antes "quantity").
 import { URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, fetchConLimite, leerMensajeError, MENSAJE_SESION_EXPIRADA } from "./api"
 import type { ProductoApi, ProveedorApi } from "./api"
 import { aProductoCarrito } from "./carrito"
@@ -18,7 +18,7 @@ type ItemCarritoApi = {
     itemId: number       // el id del producto
     itemName: string
     unitPrice: number
-    quantity: number
+    cantidad: number     // antes se llamaba "quantity" (backend lo cambió en diciembre de 2026)
     subtotal: number
 }
 
@@ -57,7 +57,7 @@ async function agregarItem(token: string, idProducto: number, cantidad: number) 
     const respuesta = await fetchConLimite(URL_CARRITO + "/items", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({ itemId: idProducto, quantity: cantidad }),
+        body: JSON.stringify({ itemId: idProducto, cantidad: cantidad }),
     })
     await revisar(respuesta, 0)
 }
@@ -67,7 +67,8 @@ async function cambiarCantidadItem(token: string, idProducto: number, cantidad: 
     const respuesta = await fetchConLimite(URL_CARRITO + "/items/" + idProducto, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({ itemId: idProducto, quantity: cantidad }),
+        // El producto ya va en la dirección (/items/5): en el cuerpo solo va la cantidad nueva.
+        body: JSON.stringify({ cantidad: cantidad }),
     })
     await revisar(respuesta, 0)
 }
@@ -133,7 +134,7 @@ async function completarItem(item: ItemCarritoApi, proveedores: ProveedorApi[]) 
             const productoApi: ProductoApi = await respuesta.json()
             const proveedor = proveedores.find((p) => p.id === productoApi.proveedorId)
             const nombreProveedor = proveedor ? proveedor.nombre : ""
-            return aProductoCarrito(productoApi, nombreProveedor, item.quantity)
+            return aProductoCarrito(productoApi, nombreProveedor, item.cantidad)
         }
     } catch (error) {
         console.error("No se pudo completar un producto del carrito:", error)
@@ -146,7 +147,7 @@ async function completarItem(item: ItemCarritoApi, proveedores: ProveedorApi[]) 
         precio: item.unitPrice,
         meta: "",
         imagen: "",
-        cantidad: item.quantity,
+        cantidad: item.cantidad,
     }
     return basico
 }
@@ -173,7 +174,7 @@ async function unirCarritos(local: Producto[], items: ItemCarritoApi[]) {
         const enLocal = buscarEnLista(local, item.itemId)
         if (enLocal) {
             // Ya tenemos sus datos completos en el navegador: solo copiamos la cantidad de la cuenta.
-            deLaCuenta.push({ ...enLocal, cantidad: item.quantity })
+            deLaCuenta.push({ ...enLocal, cantidad: item.cantidad })
         } else {
             deLaCuenta.push(await completarItem(item, proveedores))
         }

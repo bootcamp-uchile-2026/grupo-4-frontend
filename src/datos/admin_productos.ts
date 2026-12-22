@@ -15,7 +15,7 @@ type FormularioProducto = {
     precio: string
     descuento: string
     stock: string
-    tipoConservacion: string   // "" = todavía no elige; si no: "Ambiente", "Refrigerado" o "Congelado"
+    tipoConservacion: string   // "" = todavía no elige; si no: "AMBIENTE", "REFRIGERADO" o "CONGELADO" (lista en datos/conservacion.ts)
     ingredientes: string
     descripcion: string
     destacado: boolean         // true = sale en "Productos destacados" del Home
@@ -34,9 +34,6 @@ const productoVacio: FormularioProducto = {
     descripcion: "",
     destacado: false,
 }
-
-// Las 3 conservaciones que acepta la API (Swagger: tipoConservacion).
-const CONSERVACIONES = ["Ambiente", "Refrigerado", "Congelado"]
 
 const esquemaProducto = z.object({
     // trim() quita los espacios de los bordes; min(1) = que no quede vacío.
@@ -92,4 +89,4 @@ function validarProducto(formulario: FormularioProducto): ErroresProducto {
 }
 
 export type { FormularioProducto, ErroresProducto }
-export { productoVacio, CONSERVACIONES, validarProducto }
+export { productoVacio, validarProducto }

@@ -10,19 +10,19 @@ import "../estilos PDP/estilosPDP.css"
 
 type AcordeonProductoProps = {
     ingredientes: string                // texto de la API, ej: "Leche, sal y cultivos lácticos"
-    conservacion: string                // "Ambiente", "Refrigerado" o "Congelado"
+    conservacion: string                // como lo manda la API: "AMBIENTE", "REFRIGERADO" o "CONGELADO"
     productor: ProveedorApi | null      // el productor completo (null si no llegó)
 }
 
 // Texto de "Conservación" según el tipo que manda la API.
 function textoConservacion(tipo: string) {
-    if (tipo === "Refrigerado") {
+    if (tipo === "REFRIGERADO") {
         return "Mantener refrigerado."
     }
-    if (tipo === "Congelado") {
+    if (tipo === "CONGELADO") {
         return "Mantener congelado."
     }
-    if (tipo === "Ambiente") {
+    if (tipo === "AMBIENTE") {
         return "Mantener a temperatura ambiente, en un lugar fresco y seco."
     }
     return "Sin información."

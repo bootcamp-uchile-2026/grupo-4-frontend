@@ -12,7 +12,7 @@
 //   escrito = se manda como "password" en el mismo PATCH /usuarios/{id}. Sirve si alguien olvidó la suya.
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoContrasena, CampoSelect, CampoFechaNacimiento } from "../cuenta/campos_modal"
-import { URL_USUARIOS, fetchConLimite, leerMensajeError } from "../../datos/api"
+import { URL_USUARIOS, fetchConLimite, leerMensajeError, campoRepetido } from "../../datos/api"
 import type { UsuarioApi } from "../../datos/api"
 import { ROLES, usuarioVacio, validarUsuario } from "../../datos/admin_usuarios"
 import type { FormularioUsuario, ErroresUsuario } from "../../datos/admin_usuarios"
@@ -89,10 +89,9 @@ function ModalUsuario({ usuario, esUnoMismo, token, onGuardado, onCerrar }: Moda
         if (respuesta.status === 401) {
             throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")
         }
-        // 409 = "conflicto": ya existe una cuenta con ese email o con ese RUT (el mensaje de la API dice cuál).
+        // 409 = "conflicto": ya existe una cuenta con ese email o con ese RUT (campoRepetido dice cuál).
         if (respuesta.status === 409) {
-            const detalle = await leerMensajeError(respuesta)
-            if (detalle.toLowerCase().includes("rut")) {
+            if (await campoRepetido(respuesta) === "rut") {
                 throw new Error("RUT_REPETIDO")
             }
             throw new Error("EMAIL_REPETIDO")

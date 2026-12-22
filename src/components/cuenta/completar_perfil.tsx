@@ -6,7 +6,7 @@
 // Diferencia con el Figma: no va la caja "Medios de pago" (la API no guarda tarjetas, y
 // nosotros nunca guardamos datos de tarjetas).
 import { useState } from "react"
-import { URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError } from "../../datos/api"
+import { URL_REGISTRO, iniciarSesion, fetchConLimite, leerMensajeError, campoRepetido } from "../../datos/api"
 import type { Usuario } from "../../datos/usuario"
 import type { DatosCuenta, FormularioPerfil, ErroresPerfil } from "../../datos/registro"
 import { validarPerfil, rutParaApi, fechaParaApi } from "../../datos/registro"
@@ -89,11 +89,11 @@ function CompletarPerfil({ cuenta, perfilInicial, onVolver, onEmailRepetido, onC
                 }),
             })
             // 409 = "conflicto": ya hay una cuenta con ese email o con ese RUT.
-            // El mensaje de la API dice cuál de los dos es.
+            // campoRepetido lee cuál de los dos es (la API lo manda en "campo").
             if (respuesta.status === 409) {
-                const detalle = await leerMensajeError(respuesta)
+                const campo = await campoRepetido(respuesta)
                 setEnviando(false)
-                if (detalle.toLowerCase().includes("rut")) {
+                if (campo === "rut") {
                     const erroresRut = { rut: "Este RUT ya tiene una cuenta. Inicia sesión o revisa el número." }
                     setErrores(erroresRut)
                     enfocarPrimerError(erroresRut)

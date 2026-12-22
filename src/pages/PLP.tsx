@@ -11,7 +11,7 @@
 // useEffect: para llamar a la API apenas se abre la página.
 import { useEffect, useState } from "react"
 // useSearchParams lee y cambia lo que va después del "?" en la dirección.
-// Ej: en "/catalogo?categoria=1&productor=2&conservacion=Ambiente&disponibilidad=con-stock&orden=precio-menor&pagina=2"
+// Ej: en "/catalogo?categoria=1&productor=2&conservacion=AMBIENTE&disponibilidad=con-stock&orden=precio-menor&pagina=2"
 import { useSearchParams } from "react-router"
 import { CabeceraCatalogo, TarjetaProductoApi } from "../components/catalogo/catalogo"
 import { FiltrosCatalogo } from "../components/catalogo/filtros"
@@ -23,6 +23,7 @@ import { ErrorConexion } from "../components/aviso_error/aviso_error"
 import { URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS } from "../datos/api"
 import type { ProductoApi, ProductosPaginadosApi, ProveedorApi, CategoriaApi } from "../datos/api"
 import type { AgregarAlCarrito } from "../datos/carrito"
+import { CONSERVACIONES } from "../datos/conservacion"
 import type { MarcarFavorito } from "../datos/favoritos"
 
 // Cuántos productos se muestran por página (3 filas de 3, como en el Figma).
@@ -30,10 +31,6 @@ const PRODUCTOS_POR_PAGINA = 9
 
 // Las 9 tarjetas "esqueleto" que se ven mientras carga. Solo necesitamos algo que recorrer con map.
 const esqueletos = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-
-// Tipos de conservación que acepta la API (sacados de Swagger). Antes los sacábamos de los productos,
-// pero ahora solo llegan los de una página y podrían faltar algunos.
-const CONSERVACIONES = ["Ambiente", "Refrigerado", "Congelado"]
 
 // Traduce el orden de nuestra URL al nombre que usa la API (Swagger, parámetro "orden").
 // Ej: "precio-menor" → "precio_asc". Ojo: la API ordena por el precio CON descuento (el que se ve en la tarjeta).
@@ -99,7 +96,8 @@ function PaginaCatalogo({ onAgregarAlCarrito, favoritos, onFavorito, enCarrito }
     // get() devuelve un solo valor, o null si no está. Number(null) da 0 → 0 = "todos los productores".
     const productorElegido = Number(parametros.get("productor"))
     // || "": si no está en la URL, usamos texto vacío (= todas las conservaciones).
-    const conservacionElegida = parametros.get("conservacion") || ""
+    // toUpperCase(): la API pide mayúsculas; así también sirven los enlaces antiguos ("conservacion=Ambiente").
+    const conservacionElegida = (parametros.get("conservacion") || "").toUpperCase()
     // "con-stock", "sin-stock" o "" (= todos, no filtra por stock).
     const disponibilidadElegida = parametros.get("disponibilidad") || ""
     // Si no hay orden en la URL, usamos "mejor-evaluados" (el del Figma).
