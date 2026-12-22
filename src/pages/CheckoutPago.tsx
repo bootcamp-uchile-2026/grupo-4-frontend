@@ -4,13 +4,16 @@
 // 1) Al entrar pedimos el resumen (POST /checkout/resumen) con la dirección guardada y el despacho elegidos:
 //    trae el total real, el descuento de la suscripción en el envío y los problemas (ej: falta stock).
 //    Si hay problemas, los mostramos y no se puede pagar.
+//    Junto con el resumen pedimos el carrito guardado en la cuenta (GET /carrito), porque la API cobra ESE carrito:
+//    si no calza con el de la pantalla, decimos qué producto es (ej: "Merlot 3 años no está en el carrito de
+//    tu cuenta, puede que ya no tenga stock") y dejamos un enlace para volver al carrito.
 // 2) También pedimos las tarjetas guardadas en la cuenta (GET /metodos-pago).
 // 3) Al pagar: si es una tarjeta nueva, primero se agrega a la cuenta (POST /tarjetas + POST /metodos-pago);
 //    después se confirma la compra (POST /checkout). La API usa el carrito guardado en la cuenta.
 // 4) Si sale bien: App vacía el carrito, borramos la dirección y el despacho del borrador
 //    y vamos a la Confirmación (/checkout/confirmacion/:id, que pide los datos a la API).
 import { useEffect, useState } from "react"
-import { Navigate, useNavigate } from "react-router"
+import { Link, Navigate, useNavigate } from "react-router"
 
 import { PasosCheckout } from "../components/checkout/pasos_checkout"
 import { FormularioPago } from "../components/checkout/formulario_pago"
@@ -23,6 +26,8 @@ import { mismaDireccion } from "../datos/direcciones"
 import type { DireccionGuardada } from "../datos/direcciones"
 import { pedirResumenCompra, pedirMetodosPago, agregarTarjeta, confirmarCompra } from "../datos/compra_api"
 import type { ResumenCompraApi, MetodoPagoApi } from "../datos/compra_api"
+import { pedirCarrito } from "../datos/carrito_api"
+import type { ItemCarritoApi } from "../datos/carrito_api"
 import type { DatosTarjeta } from "../datos/pago"
 import type { Usuario } from "../datos/usuario"
 
@@ -40,6 +45,7 @@ type CheckoutPagoProps = {
 type ResumenCargado = {
     clave: string
     resumen: ResumenCompraApi | null
+    cuenta: ItemCarritoApi[]        // el carrito guardado en la cuenta (el que cobra la API)
     error: string
 }
 
@@ -51,7 +57,7 @@ type TarjetasCargadas = {
 
 function CheckoutPago({ productos, usuario, direcciones, cargandoDirecciones, borrador, onCambiarBorrador, onCompraFinalizada }: CheckoutPagoProps) {
     const navegar = useNavigate()
-    const [resumenCargado, setResumenCargado] = useState<ResumenCargado>({ clave: "", resumen: null, error: "" })
+    const [resumenCargado, setResumenCargado] = useState<ResumenCargado>({ clave: "", resumen: null, cuenta: [], error: "" })
     const [tarjetasCargadas, setTarjetasCargadas] = useState<TarjetasCargadas>({ token: "", lista: [] })
     // true = ya pagó. Al pagar se vacía el carrito y la página se vuelve a dibujar un instante
     // antes de ir a la Confirmación: sin esto, el "carrito vacío" de abajo nos mandaría al carrito.
@@ -87,14 +93,15 @@ function CheckoutPago({ productos, usuario, direcciones, cargandoDirecciones, bo
         async function cargarResumen() {
             try {
                 const resumen = await pedirResumenCompra(token, direccionId, metodoEntregaId)
+                const cuenta = await pedirCarrito(token)
                 if (vigente) {
-                    setResumenCargado({ clave: clave, resumen: resumen, error: "" })
+                    setResumenCargado({ clave: clave, resumen: resumen, cuenta: cuenta, error: "" })
                 }
             } catch (error) {
                 console.error("Error al pedir el resumen de la compra:", error)
                 if (vigente) {
                     const mensaje = error instanceof Error ? error.message : "No pudimos calcular el total."
-                    setResumenCargado({ clave: clave, resumen: null, error: mensaje })
+                    setResumenCargado({ clave: clave, resumen: null, cuenta: [], error: mensaje })
                 }
             }
         }
@@ -159,14 +166,29 @@ function CheckoutPago({ productos, usuario, direcciones, cargandoDirecciones, bo
         errorResumen = resumenCargado.error
     }
 
-    // Los problemas que avisa la API (ej: falta stock). Si el carrito de la cuenta no tiene las mismas
-    // unidades que el de la pantalla, también lo avisamos (la API cobra el de la cuenta).
+    // Los problemas que avisa la API (ej: falta stock). Además comparamos el carrito de la pantalla con el
+    // de la cuenta (la API cobra el de la cuenta) y avisamos producto por producto lo que no calza.
     const problemas: string[] = []
     if (resumen) {
         for (const problema of resumen.problemas) {
             problemas.push(problema)
         }
-        if (resumen.totalItems !== unidades) {
+        const cuenta = resumenCargado.cuenta
+        for (const producto of productos) {
+            const enCuenta = cuenta.find((item) => item.itemId === producto.id)
+            if (!enCuenta) {
+                problemas.push(producto.nombre + " no está en el carrito de tu cuenta (puede que ya no tenga stock). Quítalo del carrito para continuar.")
+            } else if (enCuenta.cantidad !== producto.cantidad) {
+                problemas.push(producto.nombre + ": tu cuenta tiene " + enCuenta.cantidad + " y esta pantalla " + producto.cantidad + ". Cambia la cantidad en el carrito para continuar.")
+            }
+        }
+        for (const item of cuenta) {
+            if (!productos.some((producto) => producto.id === item.itemId)) {
+                problemas.push(item.itemName + " está en el carrito de tu cuenta pero no en esta pantalla. Recarga la página para verlo.")
+            }
+        }
+        // Por si acaso: las unidades tampoco calzan y no encontramos por qué.
+        if (problemas.length === 0 && resumen.totalItems !== unidades) {
             problemas.push("Tu carrito guardado en la cuenta no coincide con el de esta pantalla. Vuelve al carrito y revísalo.")
         }
     }
@@ -216,6 +238,7 @@ function CheckoutPago({ productos, usuario, direcciones, cargandoDirecciones, bo
                     <li key={problema}>{problema}</li>
                   ))}
                 </ul>
+                <Link to="/carrito" className="enlace-texto">Volver al carrito</Link>
               </div>
             )}
             {errorResumen !== "" && <p className="mensaje-error-modal" role="alert">{errorResumen}</p>}

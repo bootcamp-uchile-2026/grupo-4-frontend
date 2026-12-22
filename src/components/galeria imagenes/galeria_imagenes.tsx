@@ -3,7 +3,8 @@
 // calificación (estrellas + "N reseñas", Figma "Calificación"), precio con etiqueta de conservación, cantidad + "Agregar al carrito",
 // descripción, los bloques de detalle (Perfil sensorial, Lote y fechas, Ideal para acompañar: detalle_producto.tsx)
 // y el acordeón (Ingredientes, Conservación, Productor). El formato ("500 gr") va pegado al nombre, como en el Figma.
-// "Agregar al carrito" agrega sin cambiar de página (Flujo 5).
+// "Agregar al carrito" agrega sin cambiar de página (Flujo 5). No deja elegir más unidades que el stock,
+// y si el producto no tiene stock el botón queda gris con el texto "Sin stock" (este estado no está en el Figma).
 // No pide nada a la API: muestra lo que le pasa la página.
 // Debajo de las fotos dibuja lo que la página le pase como "children" (las reseñas, Figma 551:52510).
 import "../estilos PDP/estilosPDP.css"
@@ -72,8 +73,11 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
     }
 
     // Botón "+": suma 1.
+    // Botón "+": suma 1, pero nunca más que el stock (la API no deja guardar más en el carrito).
     function agregarUno() {
-        setCantidad(cantidad + 1)
+        if (cantidad < producto.stock) {
+            setCantidad(cantidad + 1)
+        }
     }
 
 
@@ -159,15 +163,20 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
         </button>
         {/* aria-live: el lector de pantalla avisa cuando cambia el número */}
         <span className="numero-cantidad" aria-live="polite">{cantidad}</span>
-        <button type="button" className="boton-cantidad" aria-label="Agregar uno" onClick={agregarUno}>
+        <button type="button" className="boton-cantidad" aria-label="Agregar uno" onClick={agregarUno} disabled={cantidad >= producto.stock}>
           <img src={iconoMas} alt="" />
         </button>
       </div>
       {/* Al apretar: se agregan las unidades elegidas al carrito y nos quedamos aquí
-          (App muestra el aviso "Agregado al carrito", Figma Flujo 5) */}
-      <button type="button" className="boton-agregar-ficha" onClick={() => onAgregarAlCarrito(producto, nombreProveedor, cantidad)}>
+          (App muestra el aviso "Agregado al carrito", Figma Flujo 5). Sin stock: desactivado. */}
+      <button
+        type="button"
+        className="boton-agregar-ficha"
+        disabled={!producto.disponible}
+        onClick={() => onAgregarAlCarrito(producto, nombreProveedor, cantidad)}
+      >
         <img src={iconoCarritoBlanco} alt="" />
-        Agregar al carrito
+        {producto.disponible ? "Agregar al carrito" : "Sin stock"}
       </button>
     </div>
 

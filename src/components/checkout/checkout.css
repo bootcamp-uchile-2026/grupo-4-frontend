@@ -3,7 +3,7 @@
    y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). La Confirmación mide 560px como el Figma. Solo diseño de escritorio (no se diseña para celulares).
    Se quitaron los estilos del formulario provisorio de compra (ya no existe).
    El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css.
-   Desde dic 2026 (compra con la API): despachos no disponibles, tarjetas guardadas en Pago y problemas del resumen. */
+   Desde dic 2026 (compra con la API): despachos no disponibles, tarjetas guardadas en Pago y problemas del resumen (con el enlace "Volver al carrito"). */
 
 /* =========================================================
    CHECKOUT — estilos propios de la página.
@@ -736,6 +736,11 @@
   background-color: rgba(200, 60, 60, 0.08);
   font-size: var(--font-size-sm);
   color: #c83c3c;
+}
+
+/* "Volver al carrito": solo el ancho del texto (sin esto, la grilla lo estira a todo el ancho) */
+.problemas-compra .enlace-texto {
+  justify-self: start;
 }
 
 .problemas-compra ul {

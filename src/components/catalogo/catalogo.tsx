@@ -2,6 +2,8 @@
 // - CabeceraCatalogo: la barra de arriba ("11 productos" y el selector "Ordenar").
 // - TarjetaProductoApi: la tarjeta de cada producto (foto, nombre, productor, estrellas, precio, ♡ y 🛒).
 //   El 🛒 agrega 1 unidad sin cambiar de página y se ve relleno si el producto ya está en el carrito (Flujo 5).
+//   Si el producto no tiene stock ("disponible": false en la API), el 🛒 queda desactivado (gris):
+//   la API no deja guardarlo en el carrito de la cuenta. Este estado no está en el Figma.
 // No piden nada a la API: solo muestran lo que les pasa la página.
 import { fotoPrincipal } from "../../datos/api"      // dirección completa de la foto principal
 import type { ProductoApi } from "../../datos/api"  // forma de un producto de la API
@@ -101,11 +103,16 @@ function TarjetaProductoApi({ producto, nombreProveedor, esFavorito, enCarrito, 
                             <img src={iconoCorazon} alt="" />
                         </button>
                         {/* 🛒 Carrito: agrega 1 unidad y nos quedamos en la página (App muestra el aviso).
-                            Si ya está en el carrito, el ícono sale relleno; apretarlo suma 1 más. */}
+                            Si ya está en el carrito, el ícono sale relleno; apretarlo suma 1 más.
+                            Sin stock: desactivado, y "title" muestra "Sin stock" al pasar el mouse. */}
                         <button
                             type="button"
                             className="boton-accion-tarjeta"
-                            aria-label={(enCarrito ? "Agregar otra unidad de " : "Agregar ") + producto.nombre + " al carrito"}
+                            aria-label={producto.disponible
+                                ? (enCarrito ? "Agregar otra unidad de " : "Agregar ") + producto.nombre + " al carrito"
+                                : producto.nombre + " sin stock"}
+                            title={producto.disponible ? undefined : "Sin stock"}
+                            disabled={!producto.disponible}
                             onClick={() => onAgregarAlCarrito(producto, nombreProveedor, 1)}
                         >
                             <img src={enCarrito ? iconoCarritoLleno : iconoCarrito} alt="" />

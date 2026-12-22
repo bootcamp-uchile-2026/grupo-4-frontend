@@ -1,6 +1,7 @@
 /* RESUMEN: estilos de la tarjeta de producto (Figma "Card productos desktop").
    La usan el catálogo, el perfil de un productor y "Productos destacados" del Home.
    Antes estos estilos estaban repetidos en header.css y estilosPLP.css; ahora viven solo aquí.
+   El 🛒 de un producto sin stock se ve gris (desactivado).
    Solo diseño de escritorio: se quitaron las reglas para celular y tablet. */
 
 /* Grilla de tarjetas: 3 columnas en escritorio */
@@ -96,6 +97,12 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+/* 🛒 de un producto sin stock: gris y sin la manito (no se puede agregar) */
+.boton-accion-tarjeta:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* Favorito marcado: el corazón queda dentro de un círculo verde claro */

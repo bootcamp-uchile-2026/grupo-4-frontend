@@ -5,6 +5,8 @@
 // al iniciar sesión se juntan los dos, cada cambio se copia a la API y al cerrar sesión se vacía la pantalla.
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
+// Si la cuenta rechaza un cambio del carrito (ej: 409 "no hay stock suficiente"), el aviso sale en rojo con el motivo
+// y la pantalla vuelve a mostrar lo que de verdad quedó guardado en la cuenta (antes el error solo iba a la consola).
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
 // al pagar se ve /checkout/confirmacion/:id. Desde dic 2026 la compra es con la API (sesión obligatoria):
 // los pedidos ya no se guardan en el navegador; Mi cuenta los pide a la API (/historial-pedidos).
@@ -18,6 +20,7 @@ import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
 import type { Producto } from "./datos/carrito"
 import type { ProductoApi } from "./datos/api"
+import { MENSAJE_SESION_EXPIRADA } from "./datos/api"
 import { borradorVacio } from "./datos/suscripcion"
 import type { BorradorSuscripcion, Suscripcion } from "./datos/suscripcion"
 import type { Usuario } from "./datos/usuario"
@@ -68,11 +71,12 @@ import { AvisoCarrito } from "./components/carrito/aviso_carrito"
 // Cuánto dura en pantalla el aviso "Agregado al carrito" (en milisegundos: 4000 = 4 segundos).
 const DURACION_AVISO = 4000
 
-// Lo que necesita el aviso "Agregado al carrito". "id" distingue un aviso de otro (ver agregarAlCarrito).
+// Lo que necesita el aviso "Agregado al carrito". "id" distingue un aviso de otro (ver mostrarAviso).
 type Aviso = {
   id: number
   nombre: string
   cantidad: number
+  error: string     // "" = salió bien; si no, por qué la cuenta rechazó el cambio
 }
 
 // Los favoritos que trajo la API y de qué sesión son (ver favoritosCargados más abajo).
@@ -322,8 +326,30 @@ function App() {
         // Subimos a la cuenta lo que solo estaba en el navegador.
         await sincronizarCarrito(token, resultado.deLaCuenta, resultado.unida)
       } catch (error) {
-        // Si falla (ej: la sesión expiró), el carrito del navegador sigue funcionando igual.
         console.error("Error al cargar el carrito de la cuenta:", error)
+        const mensaje = error instanceof Error ? error.message : "No pudimos guardar tu carrito en la cuenta."
+        // Si la sesión expiró, el carrito del navegador sigue funcionando igual.
+        if (mensaje === MENSAJE_SESION_EXPIRADA || !vigente) {
+          return
+        }
+        // La cuenta rechazó algún producto (ej: sin stock): mostramos lo que de verdad quedó guardado
+        // y el aviso rojo con el motivo (igual que en guardarCarritoEnCuenta, más abajo).
+        try {
+          const items = await pedirCarrito(token)
+          const resultado = await unirCarritos(refCarrito.current, items)
+          if (vigente) {
+            setProductos(resultado.deLaCuenta)
+          }
+        } catch (errorCuenta) {
+          console.error("No se pudo volver a leer el carrito de la cuenta:", errorCuenta)
+        }
+        if (vigente) {
+          const idAviso = Date.now()
+          setAviso({ id: idAviso, nombre: "", cantidad: 0, error: mensaje })
+          setTimeout(() => {
+            setAviso((actual) => (actual !== null && actual.id === idAviso ? null : actual))
+          }, DURACION_AVISO * 2)
+        }
       }
     }
     cargarCarrito()
@@ -347,9 +373,40 @@ function App() {
     try {
       await sincronizarCarrito(token, antes, nuevaLista)
     } catch (error) {
-      // No bloqueamos la compra: el carrito del navegador ya quedó bien.
       console.error("No se pudo guardar el carrito en la cuenta:", error)
+      const mensaje = error instanceof Error ? error.message : "No pudimos guardar el cambio."
+      // Si la sesión expiró, el carrito del navegador sigue funcionando: se une con la cuenta al volver a entrar.
+      if (mensaje === MENSAJE_SESION_EXPIRADA) {
+        return
+      }
+      // Si la cuenta lo rechazó (ej: sin stock), avisamos el motivo y mostramos lo que de verdad quedó
+      // guardado en la cuenta, para que la pantalla y la cuenta no queden distintas (si no, después no puede pagar).
+      // El mensaje ya dice qué producto falló (ej: "Merlot 3 años: no hay stock suficiente").
+      mostrarAviso("", 0, mensaje)
+      try {
+        const items = await pedirCarrito(token)
+        const resultado = await unirCarritos(refCarrito.current, items)
+        setProductos(resultado.deLaCuenta)
+      } catch (errorCuenta) {
+        console.error("No se pudo volver a leer el carrito de la cuenta:", errorCuenta)
+      }
     }
+  }
+
+  // Muestra el aviso del carrito (verde si error = "", rojo si no) y lo cierra solo a los 4 segundos.
+  function mostrarAviso(nombre: string, cantidad: number, error: string) {
+    // Date.now() = la hora actual en milisegundos: sirve como "número de aviso" distinto cada vez.
+    const idAviso = Date.now()
+    setAviso({ id: idAviso, nombre: nombre, cantidad: cantidad, error: error })
+
+    // setTimeout = "haz esto después de X milisegundos": a los 4 segundos cerramos el aviso.
+    // Pero SOLO si sigue siendo este mismo aviso: si mientras tanto apareció otro,
+    // el nuevo tiene otro id y no lo cerramos antes de tiempo.
+    // setAviso((actual) => ...) recibe el aviso que hay EN ESE MOMENTO (no el de hace 4 segundos).
+    // Los errores duran el doble, para alcanzar a leer el motivo.
+    setTimeout(() => {
+      setAviso((actual) => (actual !== null && actual.id === idAviso ? null : actual))
+    }, error === "" ? DURACION_AVISO : DURACION_AVISO * 2)
   }
 
   // Se llama al apretar "Agregar" en Home, Catálogo o la página de un producto.
@@ -375,18 +432,8 @@ function App() {
       cambiarCarrito([...productos, productoNuevo])
     }
 
-    // Mostramos el aviso "Agregado al carrito".
-    // Date.now() = la hora actual en milisegundos: sirve como "número de aviso" distinto cada vez.
-    const idAviso = Date.now()
-    setAviso({ id: idAviso, nombre: productoApi.nombre, cantidad: cantidad })
-
-    // setTimeout = "haz esto después de X milisegundos": a los 4 segundos cerramos el aviso.
-    // Pero SOLO si sigue siendo este mismo aviso: si mientras tanto agregó otro producto,
-    // el aviso nuevo tiene otro id y no lo cerramos antes de tiempo.
-    // setAviso((actual) => ...) recibe el aviso que hay EN ESE MOMENTO (no el de hace 4 segundos).
-    setTimeout(() => {
-      setAviso((actual) => (actual !== null && actual.id === idAviso ? null : actual))
-    }, DURACION_AVISO)
+    // Mostramos el aviso "Agregado al carrito" (si la cuenta lo rechaza, guardarCarritoEnCuenta lo cambia por uno rojo).
+    mostrarAviso(productoApi.nombre, cantidad, "")
   }
 
   // Se llama cuando termina una compra: deja el carrito vacío.
@@ -657,6 +704,7 @@ function App() {
         key={aviso.id}
         nombre={aviso.nombre}
         cantidad={aviso.cantidad}
+        error={aviso.error}
         onCerrar={() => setAviso(null)}
       ></AvisoCarrito>
     )}
