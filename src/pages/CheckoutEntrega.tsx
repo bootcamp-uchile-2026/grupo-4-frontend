@@ -2,7 +2,8 @@
 // Izquierda: indicador de pasos y el formulario de dirección y tipo de despacho.
 // Derecha: "Resumen del pedido". El envío dice "Calculando" hasta que elige Estándar o Express;
 // después muestra su costo y lo suma al total.
-// Si la cuenta tiene direcciones guardadas (Mis datos), el formulario deja elegir una para no escribirla.
+// Si la cuenta tiene direcciones guardadas (Mis datos, vienen de la API), el formulario deja elegir una
+// para no escribirla, y la predeterminada sale elegida.
 import { Navigate, useNavigate } from "react-router"
 
 import { PasosCheckout } from "../components/checkout/pasos_checkout"
@@ -52,7 +53,7 @@ function CheckoutEntrega({ productos, direcciones, borrador, onCambiarBorrador }
             <FormularioEntrega
               productos={productos}
               direcciones={direcciones}
-              datos={borrador}
+              borrador={borrador}
               onCambiarDatos={onCambiarBorrador}
               onContinuar={() => navegar("/checkout/pago")}
             ></FormularioEntrega>
