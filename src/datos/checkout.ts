@@ -3,7 +3,8 @@
 // así no se pierde al avanzar, volver o recargar la página (igual que el borrador de la suscripción).
 // Paso 1 "Datos": nombre, email y teléfono (validarDatosContacto).
 // Paso 2 "Entrega": región, comuna, calle, número, depto, indicaciones (validarDireccion)
-// y el tipo de despacho: Estándar o Express, con su costo y sus días (DESPACHOS).
+// y el tipo de despacho: el id del método de entrega de la API (los costos y días los cotiza la API,
+// ver compra_api.ts; antes estaban fijos aquí).
 // soloDigitosTelefono y telefonoValido también los usan "Mis datos", Crear cuenta y el panel de administración.
 // validarDireccion y direccionCompleta también las usan las direcciones guardadas de "Mis datos" (datos/direcciones.ts).
 import { z } from "zod"  // Zod: librería para revisar (validar) que los datos tengan el formato correcto
@@ -20,7 +21,7 @@ type BorradorCheckout = {
     numero: string        // ej: "1234" (texto, porque puede ser "1234-B")
     depto: string         // opcional, ej: "depto 206"
     indicaciones: string  // opcional, ej: "dejar en conserjería"
-    despacho: string      // "estandar", "express" o "" (no ha elegido)
+    despacho: string      // id del método de entrega de la API, como texto (ej: "1"); "" = no ha elegido
 }
 
 // Cómo empieza el borrador: todo vacío.
@@ -100,31 +101,6 @@ function validarDatosContacto(nombre: string, email: string, telefono: string): 
 // Paso 2 "Entrega"
 // =====================================================================
 
-// Los dos tipos de despacho (Figma "Tipo de despacho"). La API todavía no tiene costos de envío,
-// así que los dejamos aquí. "desde" y "hasta" = en cuántos días llega, contando desde hoy.
-type Despacho = {
-    id: string       // lo que se guarda en el borrador: "estandar" o "express"
-    nombre: string   // lo que se lee en pantalla
-    costo: number
-    desde: number
-    hasta: number    // si es igual a "desde", llega un solo día
-}
-
-const DESPACHOS: Despacho[] = [
-    { id: "estandar", nombre: "Estándar", costo: 3000, desde: 3, hasta: 5 },
-    { id: "express", nombre: "Express", costo: 5000, desde: 1, hasta: 1 },
-]
-
-// Busca un despacho por su id. Devuelve undefined si no eligió ninguno (id = "").
-function buscarDespacho(id: string) {
-    for (const despacho of DESPACHOS) {
-        if (despacho.id === id) {
-            return despacho
-        }
-    }
-    return undefined
-}
-
 // Las reglas de la dirección, con los mensajes del Figma ("Entrega · Error de validación").
 // Depto e indicaciones son opcionales: no los revisamos.
 const esquemaDireccion = z.object({
@@ -176,18 +152,6 @@ function direccionCompleta(direccion: DatosDireccion) {
     return texto + ", " + direccion.comuna
 }
 
-// En cuántos días llega un despacho, en palabras. Ej: "3 a 5 días" o "llega mañana".
-// La usan la Confirmación de la compra y el Detalle del pedido (Mi cuenta).
-function textoDiasDespacho(despacho: Despacho) {
-    if (despacho.desde === despacho.hasta && despacho.desde === 1) {
-        return "llega mañana"
-    }
-    if (despacho.desde === despacho.hasta) {
-        return despacho.desde + " días"
-    }
-    return despacho.desde + " a " + despacho.hasta + " días"
-}
-
 // Los borradores guardados ANTES de agregar el paso Entrega no traen región, comuna, etc.
 // Esta función completa lo que falte con los valores vacíos, para que nada quede undefined.
 // {...vacio, ...borrador} = parte del borrador vacío y encima copia lo que sí tenga guardado.
@@ -196,5 +160,5 @@ function completarBorrador(borrador: BorradorCheckout): BorradorCheckout {
 }
 
 export { borradorCheckoutVacio, validarDatosContacto, soloDigitosTelefono, telefonoValido }
-export { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta, textoDiasDespacho, completarBorrador }
-export type { BorradorCheckout, ErroresDatosContacto, Despacho, DatosDireccion, ErroresDireccion }
+export { validarDireccion, direccionCompleta, completarBorrador }
+export type { BorradorCheckout, ErroresDatosContacto, DatosDireccion, ErroresDireccion }

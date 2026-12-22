@@ -1,35 +1,85 @@
-// RESUMEN: página "Mi cuenta → Detalle del pedido" (/cuenta/pedidos/:numero),
+// RESUMEN: página "Mi cuenta → Detalle del pedido" (/cuenta/pedidos/:id),
 // según el Figma "C3. Mi cuenta: Detalle del pedido".
 // Muestra la miga de pan, el número con su estado, la fecha y el total, los productos comprados,
-// la información de despacho, la dirección de entrega y "Método de pago y total".
-// Busca el pedido por su número entre los guardados en el navegador. Si no lo encuentra, lo avisa.
-// Los pedidos hechos con el checkout nuevo (Flujo 7) traen el despacho (Estándar o Express), la región
-// y el método de pago. Los más viejos no: en ese caso se muestra lo que haya.
-// Sin sesión muestra el ingreso.
+// la información de despacho, la dirección de entrega y el total (subtotal, envío y descuento de suscripción).
+// Desde dic 2026 el pedido viene de la API (GET /historial-pedidos/{id}/detalle). Los productos traen solo
+// nombre, precio y cantidad: la foto, el productor y la conservación se piden aparte (completarProductos).
+// El nombre y los días del despacho salen de GET /metodos-entrega, y la dirección, de las direcciones
+// guardadas de la cuenta (por su id). La API no dice con qué tarjeta se pagó: el título es "Total del pedido".
+// Mientras carga muestra el esqueleto "C3.0". Si no existe, lo avisa. Sin sesión muestra el ingreso.
 
-// useParams lee las partes variables de la dirección. Ej: en "/cuenta/pedidos/48201" nos da { numero: "48201" }.
+// useParams lee las partes variables de la dirección. Ej: en "/cuenta/pedidos/12" nos da { id: "12" }.
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import { MenuLateral } from "../components/cuenta/menu_lateral"       // menú de la izquierda
 import { AccesoCuenta } from "../components/cuenta/acceso_cuenta"     // "Crear cuenta" o "Iniciar sesión"
+import { EsqueletoDetallePedido } from "../components/cuenta/esqueletos_pedidos" // piezas grises mientras carga
 import { Footer } from "../components/footer/footer"                   // pie de página
 import { formatoPrecio } from "../components/carrito/formato_precio"   // convierte 5000 en "$5.000"
 import "../components/cuenta/cuenta.css"
 import "../components/estilos PDP/estilosPDP.css"   // la miga de pan (.miga-de-pan) es la misma de la ficha de producto
-import { conservacionDe } from "../datos/carrito"
 import { esConservacionFria } from "../datos/conservacion"
-import { buscarDespacho, textoDiasDespacho } from "../datos/checkout"
-import type { Pedido } from "../datos/carrito"
+import { direccionCompleta } from "../datos/checkout"
+import type { DireccionGuardada } from "../datos/direcciones"
+import { pedirDetallePedido, completarProductos, textoEstado, claseEstado, fechaPedido } from "../datos/pedidos_api"
+import type { PedidoApi, ProductoDePedido } from "../datos/pedidos_api"
+import { pedirMetodosEntrega } from "../datos/compra_api"
+import type { MetodoEntregaListaApi } from "../datos/compra_api"
+import { llegadaCortaDesde } from "../datos/fechas"
 import type { Usuario } from "../datos/usuario"
 
 type CuentaDetallePedidoProps = {
     usuario: Usuario | null                    // null = nadie ha iniciado sesión
-    pedidos: Pedido[]                          // todas las compras guardadas
+    direcciones: DireccionGuardada[]           // las de la cuenta (para escribir la dirección del pedido)
     onCuentaCreada: (usuario: Usuario) => void // guarda el usuario en App al ingresar
     onCerrarSesion: () => void
 }
 
-function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion }: CuentaDetallePedidoProps) {
-    const { numero } = useParams()
+// Todo lo que llega de la API para esta página, con el id del pedido que se pidió.
+type DetalleCargado = {
+    id: number
+    pedido: PedidoApi | null
+    productos: ProductoDePedido[]
+    metodo: MetodoEntregaListaApi | null   // el despacho del pedido (null si no lo encontramos)
+    error: string
+}
+
+function CuentaDetallePedido({ usuario, direcciones, onCuentaCreada, onCerrarSesion }: CuentaDetallePedidoProps) {
+    const { id } = useParams()
+    const idPedido = Number(id) || 0
+    const token = usuario ? usuario.token : ""
+    const [cargado, setCargado] = useState<DetalleCargado>({ id: 0, pedido: null, productos: [], metodo: null, error: "" })
+
+    // Pedimos el pedido, sus productos completos y el nombre del despacho.
+    useEffect(() => {
+        if (token === "" || idPedido === 0) {
+            return
+        }
+        async function cargar() {
+            try {
+                const pedido = await pedirDetallePedido(token, idPedido)
+                const productos = await completarProductos(pedido.items, true)
+                // El despacho: si la lista falla, seguimos sin su nombre.
+                let metodo: MetodoEntregaListaApi | null = null
+                try {
+                    const metodos = await pedirMetodosEntrega()
+                    for (const posible of metodos) {
+                        if (posible.id === pedido.metodoEntregaId) {
+                            metodo = posible
+                        }
+                    }
+                } catch (errorMetodos) {
+                    console.error("No se pudieron cargar los despachos:", errorMetodos)
+                }
+                setCargado({ id: idPedido, pedido: pedido, productos: productos, metodo: metodo, error: "" })
+            } catch (error) {
+                console.error("Error al cargar el pedido:", error)
+                const mensaje = error instanceof Error ? error.message : "No pudimos cargar el pedido."
+                setCargado({ id: idPedido, pedido: null, productos: [], metodo: null, error: mensaje })
+            }
+        }
+        cargar()
+    }, [token, idPedido])
 
     // Sin sesión: en vez del pedido mostramos el ingreso.
     if (!usuario) {
@@ -43,11 +93,35 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
         )
     }
 
-    // Buscamos el pedido con ese número. Number("48201") convierte el texto de la dirección en número.
-    // find devuelve el primero que cumple, o undefined si no hay ninguno.
-    const pedido = pedidos.find((p) => p.numero === Number(numero))
+    const cargando = idPedido !== 0 && cargado.id !== idPedido
+    const pedido = cargado.id === idPedido ? cargado.pedido : null
 
-    // Si no existe (ej: escribieron un número a mano), avisamos y ofrecemos volver a la lista.
+    // La miga de pan va siempre (también mientras carga, como en el Figma C3.0).
+    const migaDePan = (
+        <nav className="miga-de-pan miga-detalle-pedido" aria-label="Miga de pan">
+          <Link to="/cuenta/pedidos">Mis pedidos</Link>
+          <span aria-hidden="true" className="separador-miga">/</span>
+          <span aria-current="page">Pedido #{id}</span>
+        </nav>
+    )
+
+    // Cargando: esqueleto "C3.0".
+    if (cargando) {
+        return (
+            <>
+            <main className="contenedor contenedor-perfil">
+              <MenuLateral paginaActual="pedidos" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
+              <section className="panel-contenido panel-pedidos">
+                {migaDePan}
+                <EsqueletoDetallePedido></EsqueletoDetallePedido>
+              </section>
+            </main>
+            <Footer></Footer>
+            </>
+        )
+    }
+
+    // Si no existe (ej: escribieron un número a mano) o la API falló, avisamos y ofrecemos volver a la lista.
     if (!pedido) {
         return (
             <>
@@ -55,7 +129,7 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
               <MenuLateral paginaActual="pedidos" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
               <section className="panel-contenido panel-pedidos">
                 <h1>No encontramos este pedido</h1>
-                <p className="texto-sin-pedido">Revisa el número o búscalo en tu historial de compras.</p>
+                <p className="texto-sin-pedido">{cargado.error || "Revisa el número o búscalo en tu historial de compras."}</p>
                 <Link to="/cuenta/pedidos" className="boton boton-secundario boton-mis-datos">Ver mis pedidos</Link>
               </section>
             </main>
@@ -64,30 +138,45 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
         )
     }
 
-    // Subtotal: la suma de precio × cantidad de cada producto.
-    let subtotal = 0
-    for (const producto of pedido.productos) {
-        subtotal += producto.precio * producto.cantidad
-    }
+    const productos = cargado.productos
+    const metodo = cargado.metodo
 
-    // Envío: lo que el total tiene de más sobre el subtotal (hoy el checkout no cobra envío → 0).
-    const envio = pedido.total - subtotal
-    let textoEnvio = formatoPrecio(envio)
-    if (envio === 0) {
+    // Envío: "Sin costo" si es $0.
+    let textoEnvio = formatoPrecio(pedido.costoEnvio)
+    if (pedido.costoEnvio === 0) {
         textoEnvio = "Sin costo"
     }
 
     // Tipo de envío: si algún producto necesita frío, el pedido va refrigerado.
+    // Si conocemos el despacho, le agregamos su nombre. Ej: "Refrigerado (Despacho estándar)"
     let tipoEnvio = "Ambiente"
-    for (const producto of pedido.productos) {
-        if (esConservacionFria(conservacionDe(producto))) {
+    for (const producto of productos) {
+        if (esConservacionFria(producto.conservacion)) {
             tipoEnvio = "Refrigerado"
         }
     }
-    // Si el pedido guardó el despacho, le agregamos sus días (como en el Figma). Ej: "Refrigerado (3 a 5 días)"
-    const despacho = buscarDespacho(pedido.despacho || "")
-    if (despacho) {
-        tipoEnvio = tipoEnvio + " (" + textoDiasDespacho(despacho) + ")"
+    if (metodo) {
+        tipoEnvio = tipoEnvio + " (" + metodo.nombre + ")"
+    }
+
+    // Entrega estimada: los días del despacho contados desde el día de la compra. Ej: "vie 4 – dom 6 dic"
+    let entregaEstimada = "Por confirmar"
+    if (metodo) {
+        entregaEstimada = llegadaCortaDesde(new Date(pedido.fechaCreacion), metodo.diasEstimadosMin, metodo.diasEstimadosMax)
+    }
+    if (pedido.estado === "ENTREGADO") {
+        entregaEstimada = "Entregado"
+    }
+    if (pedido.estado === "CANCELADO") {
+        entregaEstimada = "Pedido cancelado"
+    }
+
+    // La dirección: la buscamos entre las guardadas por su id (si la borró, no la encontramos).
+    let direccionPedido: DireccionGuardada | undefined = undefined
+    for (const direccion of direcciones) {
+        if (direccion.id === pedido.direccionId) {
+            direccionPedido = direccion
+        }
     }
 
     return (
@@ -96,41 +185,36 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
           <MenuLateral paginaActual="pedidos" usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
 
           <section className="panel-contenido panel-pedidos">
-            {/* Miga de pan: "Mis pedidos / Pedido #12345" */}
-            <nav className="miga-de-pan miga-detalle-pedido" aria-label="Miga de pan">
-              <Link to="/cuenta/pedidos">Mis pedidos</Link>
-              <span aria-hidden="true" className="separador-miga">/</span>
-              <span aria-current="page">Pedido #{pedido.numero}</span>
-            </nav>
+            {/* Miga de pan: "Mis pedidos / Pedido #12" */}
+            {migaDePan}
 
             <div className="titulo-detalle-pedido">
-              <h1>Pedido #{pedido.numero}</h1>
-              {/* Los pedidos guardados no tienen estado: todos van "En preparación" */}
-              <span className="badge-estado badge-preparacion">En preparación</span>
+              <h1>Pedido #{pedido.id}</h1>
+              <span className={claseEstado(pedido.estado)}>{textoEstado(pedido.estado)}</span>
             </div>
 
             <p className="meta-detalle-pedido">
-              {/* Los pedidos viejos no tienen fecha: en ese caso no la mostramos */}
-              {pedido.fecha && <span>Fecha: {pedido.fecha}</span>}
-              <span>Total: {formatoPrecio(pedido.total)}</span>
+              <span>Fecha: {fechaPedido(pedido.fechaCreacion)}</span>
+              <span>Total: {formatoPrecio(pedido.totalPrice)}</span>
             </p>
 
             {/* PRODUCTOS COMPRADOS */}
             <div className="tarjeta-detalle-pedido">
               <h2 className="antetitulo-detalle">PRODUCTOS COMPRADOS</h2>
               <ul className="lista-productos-pedido">
-                {pedido.productos.map((producto) => (
-                  <li key={producto.id} className="producto-pedido">
+                {productos.map((producto) => (
+                  <li key={producto.productoId} className="producto-pedido">
                     {/* alt="" porque el nombre ya aparece escrito al lado */}
                     <div className="foto-producto-pedido">
-                      {producto.imagen && <img src={producto.imagen} alt="" />}
+                      {producto.imagen !== "" && <img src={producto.imagen} alt="" />}
                     </div>
                     <div className="textos-producto-pedido">
-                      <Link to={"/producto/" + producto.id}>{producto.nombre}</Link>
-                      <p>{producto.productor} · ×{producto.cantidad}</p>
+                      <Link to={"/producto/" + producto.productoId}>{producto.nombre}</Link>
+                      {/* Ej: "Quesería Don Pedro · ×2" (sin productor: solo "×2") */}
+                      <p>{producto.productor !== "" ? producto.productor + " · " : ""}×{producto.cantidad}</p>
                     </div>
-                    {/* Precio de esa línea: precio por unidad × cantidad */}
-                    <p className="precio-producto-pedido">{formatoPrecio(producto.precio * producto.cantidad)}</p>
+                    {/* Precio de esa línea: precio por unidad (al momento de comprar) × cantidad */}
+                    <p className="precio-producto-pedido">{formatoPrecio(producto.precioUnitario * producto.cantidad)}</p>
                   </li>
                 ))}
               </ul>
@@ -143,7 +227,7 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
                 <dl className="filas-detalle">
                   <div className="fila-detalle">
                     <dt>Estado</dt>
-                    <dd>En preparación</dd>
+                    <dd>{textoEstado(pedido.estado)}</dd>
                   </div>
                   <div className="fila-detalle">
                     <dt>Tipo de envío</dt>
@@ -151,7 +235,7 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
                   </div>
                   <div className="fila-detalle">
                     <dt>Entrega estimada</dt>
-                    <dd>{pedido.entrega}</dd>
+                    <dd>{entregaEstimada}</dd>
                   </div>
                 </dl>
               </div>
@@ -159,31 +243,39 @@ function CuentaDetallePedido({ usuario, pedidos, onCuentaCreada, onCerrarSesion 
               <div className="tarjeta-detalle-pedido">
                 <h2 className="antetitulo-detalle">DIRECCIÓN DE ENTREGA</h2>
                 <div className="direccion-detalle">
-                  {/* Con región (checkout nuevo): "Región Metropolitana · Chile". Sin región (pedidos viejos): a nombre de quién va. */}
-                  {pedido.region ? <p>{pedido.region} · Chile</p> : <p>A nombre de {pedido.nombre}</p>}
-                  <strong>{pedido.direccion}</strong>
+                  {direccionPedido ? (
+                    <>
+                      <p>{direccionPedido.region} · Chile</p>
+                      <strong>{direccionCompleta(direccionPedido)}</strong>
+                    </>
+                  ) : (
+                    <p>La dirección de este pedido ya no está guardada en tu cuenta.</p>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* TOTAL */}
+            {/* TOTAL (la API no dice con qué tarjeta se pagó) */}
             <div className="tarjeta-detalle-pedido">
-              {/* Los pedidos viejos no guardan cómo se pagó: para ellos el título es solo "Total del pedido" */}
-              <h2 className="titulo-total-detalle">{pedido.metodoPago ? "Método de pago y total" : "Total del pedido"}</h2>
+              <h2 className="titulo-total-detalle">Total del pedido</h2>
               <div className="linea-total-detalle">
                 <span>Subtotal</span>
-                <span>{formatoPrecio(subtotal)}</span>
+                <span>{formatoPrecio(pedido.subtotal)}</span>
               </div>
               <div className="linea-total-detalle">
                 <span>Envío</span>
                 <span>{textoEnvio}</span>
               </div>
+              {pedido.descuentoDespacho > 0 && (
+                <div className="linea-total-detalle">
+                  <span>Descuento de tu suscripción</span>
+                  <span>−{formatoPrecio(pedido.descuentoDespacho)}</span>
+                </div>
+              )}
               <div className="linea-total-detalle total-final-detalle">
                 <span>Total</span>
-                <strong>{formatoPrecio(pedido.total)}</strong>
+                <strong>{formatoPrecio(pedido.totalPrice)}</strong>
               </div>
-              {/* Ej: "Visa terminada en 4242" */}
-              {pedido.metodoPago && <p className="metodo-pago-detalle">{pedido.metodoPago}</p>}
             </div>
           </section>
         </main>

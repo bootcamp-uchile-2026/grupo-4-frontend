@@ -1,5 +1,6 @@
-// RESUMEN: forma de los productos del carrito y de los pedidos, y la función que convierte
+// RESUMEN: forma de los productos del carrito y la función que convierte
 // un producto de la API en un producto del carrito (aProductoCarrito).
+// (Los pedidos ya no viven aquí: desde dic 2026 vienen de la API, ver pedidos_api.ts.)
 import { fotoPrincipal } from "./api"
 import type { ProductoApi } from "./api"
 import { nombreConservacion, esConservacionFria } from "./conservacion"
@@ -18,26 +19,6 @@ type Producto = {
     conservacion?: string
     imagen: string      // dirección de la foto principal
     cantidad: number
-}
-
-// Forma que tiene un pedido: se crea al confirmar una compra
-// y se muestra después en "Mi cuenta".
-type Pedido = {
-    numero: number          // ej: 48201
-    entrega: string         // rango de fechas de entrega, ej: "22 – 24 ago"
-    productos: Producto[]   // lo que se compró
-    total: number
-    nombre: string
-    email: string
-    direccion: string
-    // Día de la compra, ej: "22 ago 2026". Lo muestra "Pedidos recientes" en Mi cuenta.
-    // El "?" lo hace opcional: los pedidos guardados ANTES de este cambio no lo tienen.
-    fecha?: string
-    // Desde el checkout del Flujo 7: id del despacho ("estandar" o "express") y cómo pagó
-    // (ej: "Visa terminada en 4242"). Opcionales: los pedidos más viejos no los tienen.
-    despacho?: string
-    metodoPago?: string
-    region?: string     // ej: "Región Metropolitana" (la dirección de arriba no la incluye)
 }
 
 // Forma de la función "agregar al carrito" que App pasa a las páginas.
@@ -83,5 +64,5 @@ function conservacionDe(producto: Producto) {
     return palabras[palabras.length - 1]
 }
 
-export type {Producto, Pedido, AgregarAlCarrito}
+export type {Producto, AgregarAlCarrito}
 export {aProductoCarrito, conservacionDe}

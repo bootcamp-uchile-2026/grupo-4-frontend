@@ -1,4 +1,4 @@
-// RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito, pedidos,
+// RESUMEN: componente principal. Guarda los datos que comparten varias páginas (carrito,
 // usuario, suscripción y favoritos), dibuja el header una sola vez y define todas las rutas.
 // Los favoritos viven en la API (cada cuenta tiene los suyos): se piden al iniciar sesión y se borran de la pantalla al cerrarla.
 // El carrito se guarda en el navegador y, con sesión iniciada, también en la cuenta (API /carrito):
@@ -6,14 +6,15 @@
 // También abre el modal "Inicia sesión para guardar tus favoritos" cuando alguien sin sesión aprieta un ♡ (en el catálogo, la ficha de producto o la página de un productor).
 // Y muestra el aviso "Agregado al carrito" (Flujo 5) cada vez que se agrega un producto; se cierra solo a los 4 segundos.
 // El checkout (Flujo 7) tiene 3 rutas que comparten un borrador: /checkout (Datos), /checkout/entrega y /checkout/pago;
-// al pagar se ve /checkout/confirmacion/:numero.
+// al pagar se ve /checkout/confirmacion/:id. Desde dic 2026 la compra es con la API (sesión obligatoria):
+// los pedidos ya no se guardan en el navegador; Mi cuenta los pide a la API (/historial-pedidos).
 // "/" es la portada de bienvenida (Figma "0. home") y el Inicio de la tienda (con el carrusel) está en /tienda.
 // Las direcciones de entrega viven en la API (/direcciones): se piden al iniciar sesión,
 // se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
 import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
-import type { Pedido, Producto } from "./datos/carrito"
+import type { Producto } from "./datos/carrito"
 import type { ProductoApi } from "./datos/api"
 import { borradorVacio } from "./datos/suscripcion"
 import type { BorradorSuscripcion, Suscripcion } from "./datos/suscripcion"
@@ -25,6 +26,7 @@ import { CheckoutPago } from "./pages/CheckoutPago"
 import { CheckoutConfirmacion } from "./pages/CheckoutConfirmacion"
 import { borradorCheckoutVacio, completarBorrador } from "./datos/checkout"
 import type { BorradorCheckout } from "./datos/checkout"
+import { direccionCompleta } from "./datos/checkout"
 import { pedirDirecciones, crearDireccion, actualizarDireccion, eliminarDireccion as borrarDireccion } from "./datos/direcciones"
 import type { DireccionGuardada, FormularioDireccionCuenta } from "./datos/direcciones"
 import { CuentaPage } from "./pages/Cuenta"
@@ -101,10 +103,6 @@ function App() {
   // en el navegador, que tenían productos de la lista local (con otros ids).
   const [productos, setProductos] = useEstadoGuardado<Producto[]>("sobremesa-carrito-api", [])
 
-  // Lista de compras hechas. Empieza vacía y la muestra "Mi cuenta".
-  // <Pedido[]> le dice a TypeScript que será una lista de pedidos (al estar vacía no lo puede adivinar).
-  const [pedidos, setPedidos] = useEstadoGuardado<Pedido[]>("sobremesa-pedidos-api", [])
-
   // El usuario que inició sesión (con su rol y su token). null = nadie ha ingresado.
   // Lo usan Checkout, Suscripción, Mi cuenta y el panel de administración.
   // La clave cambió a "sobremesa-usuario-api": así se ignoran los usuarios viejos guardados
@@ -148,11 +146,6 @@ function App() {
   // Ids de los productos que ya están en el carrito (para pintar el 🛒 relleno en las tarjetas).
   const idsEnCarrito = productos.map((producto) => producto.id)
 
-  // Dirección guardada para el paso Entregas: la de su última compra ("" si nunca ha comprado).
-  let direccionGuardada = ""
-  if (pedidos.length > 0) {
-    direccionGuardada = pedidos[pedidos.length - 1].direccion
-  }
 
   // El token para las páginas del panel. Si no hay sesión, texto vacío.
   // Ojo: el token dura 15 minutos. Pasado ese tiempo el panel avisa "Tu sesión expiró".
@@ -182,6 +175,15 @@ function App() {
       errorDirecciones = direccionesCargadas.error
     } else {
       cargandoDirecciones = true
+    }
+  }
+
+  // Dirección guardada para el paso Entregas de la suscripción: la predeterminada de la cuenta
+  // (o la primera si no marcó ninguna). "" si no tiene direcciones guardadas.
+  let direccionGuardada = ""
+  for (const direccion of misDirecciones) {
+    if (direccionGuardada === "" || direccion.esPredeterminado) {
+      direccionGuardada = direccionCompleta(direccion)
     }
   }
 
@@ -351,12 +353,10 @@ function App() {
     }, DURACION_AVISO)
   }
 
-  // Se llama cuando termina una compra:
-  // 1) agrega el pedido nuevo al final de la lista
-  // 2) deja el carrito vacío
-  function finalizarCompra(pedidoNuevo: Pedido) {
-    setPedidos([...pedidos, pedidoNuevo])
-    cambiarCarrito([])
+  // Se llama cuando termina una compra: deja el carrito vacío.
+  // Usamos setProductos (y no cambiarCarrito) porque la API ya vació el carrito de la cuenta al comprar.
+  function finalizarCompra() {
+    setProductos([])
   }
 
   // Pone o saca un id de la lista de favoritos en pantalla.
@@ -483,27 +483,27 @@ function App() {
       <Route path="/checkout/entrega" element={
         <CheckoutEntrega
           productos={productos}
+          usuario={usuario}
           direcciones={misDirecciones}
           borrador={borradorCheckout}
           onCambiarBorrador={setBorradorCheckout}
+          onGuardarDireccion={guardarDireccion}
         ></CheckoutEntrega>
       } />
       <Route path="/checkout/pago" element={
         <CheckoutPago
           productos={productos}
+          usuario={usuario}
+          direcciones={misDirecciones}
+          cargandoDirecciones={cargandoDirecciones}
           borrador={borradorCheckout}
           onCambiarBorrador={setBorradorCheckout}
           onCompraFinalizada={finalizarCompra}
         ></CheckoutPago>
       } />
-      {/* ":numero" es una parte variable: /checkout/confirmacion/48201 */}
-      <Route path="/checkout/confirmacion/:numero" element={
-        <CheckoutConfirmacion
-          pedidos={pedidos}
-          usuario={usuario}
-          borrador={borradorCheckout}
-          onSesionIniciada={setUsuario}
-        ></CheckoutConfirmacion>
+      {/* ":id" es una parte variable: el id del pedido en la API, ej /checkout/confirmacion/12 */}
+      <Route path="/checkout/confirmacion/:id" element={
+        <CheckoutConfirmacion usuario={usuario}></CheckoutConfirmacion>
       } />
       <Route path="/suscripcion" element={
         <SuscripcionPage
@@ -538,7 +538,6 @@ function App() {
       <Route path="/cuenta" element={
         <CuentaPage
           usuario={usuario}
-          pedidos={pedidos}
           suscripcion={suscripcion}
           favoritos={favoritos}
           cantidadDirecciones={misDirecciones.length}
@@ -571,9 +570,9 @@ function App() {
         ></CuentaMisDatos>
       } />
       {/* Mi cuenta → Favoritos (Figma C7): la lista de productos marcados con ♡ */}
-      {/* Mi cuenta → Mis pedidos (lista) y Detalle del pedido. ":numero" es una parte variable: /cuenta/pedidos/48201 */}
-      <Route path="/cuenta/pedidos" element={<CuentaPedidos usuario={usuario} pedidos={pedidos} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaPedidos>} />
-      <Route path="/cuenta/pedidos/:numero" element={<CuentaDetallePedido usuario={usuario} pedidos={pedidos} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaDetallePedido>} />
+      {/* Mi cuenta → Mis pedidos (lista) y Detalle del pedido. ":id" es una parte variable: /cuenta/pedidos/12 */}
+      <Route path="/cuenta/pedidos" element={<CuentaPedidos usuario={usuario} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaPedidos>} />
+      <Route path="/cuenta/pedidos/:id" element={<CuentaDetallePedido usuario={usuario} direcciones={misDirecciones} onCuentaCreada={setUsuario} onCerrarSesion={cerrarSesion}></CuentaDetallePedido>} />
       <Route path="/cuenta/favoritos" element={
         <CuentaFavoritos
           usuario={usuario}

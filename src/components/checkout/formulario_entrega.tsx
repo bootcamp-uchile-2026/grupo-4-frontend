@@ -1,18 +1,24 @@
 // RESUMEN: el paso 2 "Entrega" del checkout (Figma "8. Checkout: Entrega" y "Entrega · Error de validación").
 // Pide la dirección (región, comuna, calle, número y, si quiere, depto e indicaciones),
-// el tipo de despacho (Estándar o Express) y muestra la caja "Cómo llega tu pedido".
+// el tipo de despacho y muestra la caja "Cómo llega tu pedido".
+// Los tipos de despacho y sus costos vienen de la API (POST /metodos-entrega/cotizar, la página los pide
+// cuando hay comuna): ej "Despacho estándar" (gratis desde cierto monto) y "Despacho express".
+// Los que no sirven para esa comuna o esos productos se ven desactivados, con el motivo.
 // El botón "Continuar al pago" queda gris hasta que elige un tipo de despacho (así está en el Figma).
+// Al continuar, la página guarda la dirección en la cuenta si todavía no estaba (la compra la pide guardada);
+// mientras tanto el botón dice "Guardando dirección..." y si falla, el error se ve aquí.
 // Todo se guarda en el borrador del checkout, así no se pierde al avanzar, volver o recargar.
 // Si la cuenta tiene direcciones guardadas en Mis datos, arriba aparece "Usar una dirección guardada":
 // al elegir una, se llenan región, comuna, calle, número y depto (igual se pueden cambiar),
 // y si la dirección tiene instrucciones de entrega, pasan a "Indicaciones".
-// Si la cuenta tiene una dirección predeterminada y la dirección del checkout está vacía, se elige sola al entrar.
+// Si la cuenta tiene una dirección predeterminada y la dirección del checkout está vacía, se elige sola al entrar
+// (eso lo calcula la página: aquí llega en "datos").
 // En el menú, cada dirección se lee con su alias si lo tiene. Ej: "Casa · Avenida Providencia 1234, Providencia".
 import { useEffect, useState } from "react"
 import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { formatoPrecio } from "../carrito/formato_precio"
-import { DESPACHOS, buscarDespacho, validarDireccion, direccionCompleta } from "../../datos/checkout"
-import { mismaDireccion } from "../../datos/direcciones"
+import { validarDireccion, direccionCompleta } from "../../datos/checkout"
+import { mismaDireccion, conGuardada } from "../../datos/direcciones"
 import type { DireccionGuardada } from "../../datos/direcciones"
 import type { BorradorCheckout } from "../../datos/checkout"
 import { conservacionDe } from "../../datos/carrito"
@@ -20,6 +26,7 @@ import { esConservacionFria } from "../../datos/conservacion"
 import type { Producto } from "../../datos/carrito"
 import { obtenerRegiones } from "../../datos/regiones"
 import type { Region } from "../../datos/regiones"
+import type { MetodoEntregaApi } from "../../datos/compra_api"
 import { llegadaCorta, llegadaLarga } from "../../datos/fechas"
 import iconoUbicacion from "../../assets/iconos/entrega-ubicacion.svg"
 import iconoCamion from "../../assets/iconos/entrega-camion.svg"
@@ -32,44 +39,24 @@ import "./checkout.css"
 type FormularioEntregaProps = {
     productos: Producto[]                              // para "Sale desde" y la cadena de frío
     direcciones: DireccionGuardada[]                   // las guardadas en Mis datos (vacía si no tiene)
-    borrador: BorradorCheckout                         // lo que ya escribió
+    datos: BorradorCheckout                            // lo que ya escribió (o la predeterminada, sin guardar aún)
     onCambiarDatos: (datos: BorradorCheckout) => void  // guarda cada cambio en el borrador
-    onContinuar: () => void                            // pasa al paso 3 (Pago)
+    onElegirOtra: () => void                           // eligió "Escribir otra dirección" (ya no proponemos la predeterminada)
+    metodos: MetodoEntregaApi[]                        // los tipos de despacho cotizados para esa comuna
+    cargandoMetodos: boolean                           // true = esperando la cotización
+    errorMetodos: string                               // "" = sin error
+    onContinuar: () => Promise<void>                   // guarda la dirección si hace falta y pasa al paso 3 (Pago)
 }
 
-// El borrador con los datos de una dirección guardada. Las instrucciones de entrega pasan a
-// "Indicaciones" (si la dirección no tiene, dejamos lo que ya había escrito).
-function conGuardada(borrador: BorradorCheckout, direccion: DireccionGuardada): BorradorCheckout {
-    return {
-        ...borrador,
-        region: direccion.region,
-        comuna: direccion.comuna,
-        calle: direccion.calle,
-        numero: direccion.numero,
-        depto: direccion.depto,
-        indicaciones: direccion.instrucciones !== "" ? direccion.instrucciones : borrador.indicaciones,
-    }
-}
-
-function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, onContinuar }: FormularioEntregaProps) {
+function FormularioEntrega({ productos, direcciones, datos, onCambiarDatos, onElegirOtra, metodos, cargandoMetodos, errorMetodos, onContinuar }: FormularioEntregaProps) {
     // La lista de regiones (con sus comunas). Empieza vacía mientras se carga.
     const [regiones, setRegiones] = useState<Region[]>([])
     // false = todavía no aprieta "Continuar al pago": no mostramos errores antes de tiempo.
     const [intentoContinuar, setIntentoContinuar] = useState(false)
-    // true = eligió "Escribir otra dirección": ya no le proponemos la predeterminada.
-    const [sinPredeterminada, setSinPredeterminada] = useState(false)
-
-    // Si todavía no escribe una dirección y tiene una predeterminada, la mostramos ya elegida
-    // (igual que el paso 1 llena nombre y email con los de la cuenta). No se guarda aún:
-    // se guarda en el borrador apenas cambie cualquier campo o al apretar "Continuar al pago".
-    let datos = borrador
-    if (!sinPredeterminada && borrador.region === "" && borrador.calle === "") {
-        for (const direccion of direcciones) {
-            if (direccion.esPredeterminado) {
-                datos = conGuardada(borrador, direccion)
-            }
-        }
-    }
+    // true mientras la página guarda la dirección (para no apretar dos veces).
+    const [guardando, setGuardando] = useState(false)
+    // Error al guardar la dirección ("" = ninguno).
+    const [errorApi, setErrorApi] = useState("")
 
     // Al abrir la página pedimos las regiones (hoy salen de un archivo local; mañana, de la API).
     useEffect(() => {
@@ -110,17 +97,39 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
         }
     }
 
-    // "Llega": el despacho elegido. Si todavía no elige, mostramos el Estándar (el primero de la lista).
-    let despachoParaFecha = DESPACHOS[0]
-    const despachoElegido = buscarDespacho(datos.despacho)
-    if (despachoElegido) {
-        despachoParaFecha = despachoElegido
+    // El despacho elegido: solo cuenta si está en la cotización y está disponible (undefined = ninguno).
+    // (Si cambia la comuna, el que tenía elegido puede dejar de servir.)
+    let metodoElegido: MetodoEntregaApi | undefined = undefined
+    for (const metodo of metodos) {
+        if (String(metodo.id) === datos.despacho && metodo.disponible) {
+            metodoElegido = metodo
+        }
     }
 
-    // "Costo de envío": ej "$3.000 (Estándar) · $5.000 (Express)"
+    // "Llega": el despacho elegido; si todavía no elige, el primero disponible.
+    let metodoParaFecha = metodoElegido
+    if (!metodoParaFecha) {
+        for (const metodo of metodos) {
+            if (metodo.disponible && !metodoParaFecha) {
+                metodoParaFecha = metodo
+            }
+        }
+    }
+    let textoLlega = "Elige la comuna para saber cuándo llega"
+    if (metodoParaFecha) {
+        textoLlega = llegadaLarga(metodoParaFecha.diasEstimadosMin, metodoParaFecha.diasEstimadosMax)
+    }
+
+    // "Costo de envío": ej "$3.000 (Despacho estándar) · $5.000 (Despacho express)"
     const costos: string[] = []
-    for (const despacho of DESPACHOS) {
-        costos.push(formatoPrecio(despacho.costo) + " (" + despacho.nombre + ")")
+    for (const metodo of metodos) {
+        if (metodo.disponible) {
+            costos.push(textoCosto(metodo) + " (" + metodo.nombre + ")")
+        }
+    }
+    let textoCostos = "Se calcula al elegir la comuna"
+    if (costos.length > 0) {
+        textoCostos = costos.join(" · ")
     }
 
     // ¿Lo escrito es igual a alguna dirección guardada? Esa sale elegida en el menú ("" = ninguna).
@@ -135,7 +144,7 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
     // Si elige "Escribir otra dirección" (""), vaciamos los campos para que escriba una nueva.
     function elegirGuardada(id: string) {
         if (id === "") {
-            setSinPredeterminada(true)
+            onElegirOtra()
             onCambiarDatos({ ...datos, region: "", comuna: "", calle: "", numero: "", depto: "" })
             return
         }
@@ -160,7 +169,7 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
     }
 
     // Se llama al apretar "Continuar al pago".
-    function continuar(evento: React.FormEvent<HTMLFormElement>) {
+    async function continuar(evento: React.FormEvent<HTMLFormElement>) {
         evento.preventDefault()  // evita que el navegador recargue la página
         setIntentoContinuar(true)
 
@@ -171,8 +180,16 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
             document.getElementById("entrega-" + camposConError[0])?.focus()
             return
         }
-        onCambiarDatos(datos)   // por si era la predeterminada que mostramos sin guardar
-        onContinuar()
+        setGuardando(true)
+        setErrorApi("")
+        try {
+            // Si sale bien, la página nos lleva al paso 3.
+            await onContinuar()
+        } catch (error) {
+            console.error("Error:", error)
+            setErrorApi(error instanceof Error ? error.message : "No pudimos guardar la dirección.")
+            setGuardando(false)
+        }
     }
 
     return (
@@ -272,18 +289,27 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
         {/* <fieldset> agrupa los radios; <legend> es el título del grupo (lo lee el lector de pantalla) */}
         <fieldset className="tipos-despacho">
           <legend>Tipo de despacho</legend>
-          {DESPACHOS.map((despacho) => (
-            // Cada opción es un <label> con el radio adentro: tocar cualquier parte de la caja lo marca
-            <label key={despacho.id} className="opcion-despacho">
+          {/* Antes de la comuna no hay nada que cotizar */}
+          {datos.comuna === "" && <p className="nota-despacho">Elige la comuna para ver los tipos de despacho y su costo.</p>}
+          {cargandoMetodos && <p className="nota-despacho">Calculando el despacho...</p>}
+          {errorMetodos !== "" && <p className="nota-despacho" role="alert">{errorMetodos}</p>}
+          {!cargandoMetodos && metodos.map((metodo) => (
+            // Cada opción es un <label> con el radio adentro: tocar cualquier parte de la caja lo marca.
+            // Si no está disponible, el radio queda desactivado y abajo va el motivo.
+            <label key={metodo.id} className={metodo.disponible ? "opcion-despacho" : "opcion-despacho opcion-no-disponible"}>
               <input
                 type="radio"
                 name="despacho"
                 className="radio-checkout"
-                checked={datos.despacho === despacho.id}
-                onChange={() => onCambiarDatos({ ...datos, despacho: despacho.id })}
+                checked={metodoElegido !== undefined && metodoElegido.id === metodo.id}
+                disabled={!metodo.disponible}
+                onChange={() => onCambiarDatos({ ...datos, despacho: String(metodo.id) })}
               />
-              <span className="opcion-despacho-texto">{despacho.nombre} · llega {llegadaCorta(despacho.desde, despacho.hasta)}</span>
-              <span className="opcion-despacho-precio">{formatoPrecio(despacho.costo)}</span>
+              <span className="opcion-despacho-texto">
+                {metodo.nombre} · llega {llegadaCorta(metodo.diasEstimadosMin, metodo.diasEstimadosMax)}
+                {!metodo.disponible && <span className="motivo-despacho">{metodo.motivoNoDisponible || "No disponible para esta dirección"}</span>}
+              </span>
+              <span className="opcion-despacho-precio">{textoCosto(metodo)}</span>
             </label>
           ))}
         </fieldset>
@@ -306,12 +332,12 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
             <div className="fila-como-llega">
               <img src={iconoCalendario} alt="" width="20" height="20" />
               <dt>Llega</dt>
-              <dd>{llegadaLarga(despachoParaFecha.desde, despachoParaFecha.hasta)}</dd>
+              <dd>{textoLlega}</dd>
             </div>
             <div className="fila-como-llega">
               <img src={iconoBillete} alt="" width="20" height="20" />
               <dt>{datos.comuna === "" ? "Costo de envío" : "Costo de envío a " + datos.comuna}</dt>
-              <dd>{costos.join(" · ")}</dd>
+              <dd>{textoCostos}</dd>
             </div>
             {/* La cadena de frío solo aparece si hay algo refrigerado o congelado */}
             {necesitaFrio && (
@@ -324,15 +350,26 @@ function FormularioEntrega({ productos, direcciones, borrador, onCambiarDatos, o
           </dl>
         </section>
 
+        {/* role="alert": el lector de pantalla lee el error apenas aparece */}
+        {errorApi !== "" && <p className="mensaje-error-modal" role="alert">{errorApi}</p>}
+
         <button
           type="submit"
           className="boton boton-primario boton-continuar-checkout"
-          disabled={datos.despacho === ""}
+          disabled={metodoElegido === undefined || guardando}
         >
-          Continuar al pago
+          {guardando ? "Guardando dirección..." : "Continuar al pago"}
         </button>
       </form>
     )
+}
+
+// El costo de un despacho: "Gratis" o el precio. Ej: "$3.000".
+function textoCosto(metodo: MetodoEntregaApi) {
+    if (metodo.gratis || metodo.costo === 0) {
+        return "Gratis"
+    }
+    return formatoPrecio(metodo.costo)
 }
 
 export { FormularioEntrega }
