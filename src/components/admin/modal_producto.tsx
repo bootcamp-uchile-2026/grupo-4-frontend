@@ -14,7 +14,8 @@ import { CampoTexto, CampoSelect } from "../cuenta/campos_modal"
 import { ZonaFoto } from "./zona_foto"
 import { URL_PRODUCTOS, fetchConLimite, leerMensajeError, fotoPrincipal, reemplazarImagen, guardarStock, crearConFotos } from "../../datos/api"
 import type { ProductoApi, ProveedorApi, CategoriaApi } from "../../datos/api"
-import { productoVacio, CONSERVACIONES, validarProducto } from "../../datos/admin_productos"
+import { productoVacio, validarProducto } from "../../datos/admin_productos"
+import { CONSERVACIONES, nombreConservacion } from "../../datos/conservacion"
 import type { FormularioProducto, ErroresProducto } from "../../datos/admin_productos"
 import iconoCerrar from "../../assets/iconos/cerrar.svg"
 import "../estilos/estilos.css"
@@ -282,7 +283,7 @@ function ModalProducto({ producto, proveedores, categorias, token, onGuardado, o
                   error={errores.tipoConservacion}>
                   <option value="">Ambiente o refrigerado</option>
                   {CONSERVACIONES.map((conservacion) => (
-                    <option key={conservacion} value={conservacion}>{conservacion}</option>
+                    <option key={conservacion} value={conservacion}>{nombreConservacion(conservacion)}</option>
                   ))}
                 </CampoSelect>
                 {/* En el Figma aquí va "Formato o peso", pero la API no tiene ese dato y sí pide Ingredientes */}

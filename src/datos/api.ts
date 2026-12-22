@@ -3,6 +3,7 @@
 // y las de "Mis datos" (pedirMiPerfil y actualizarMiPerfil). También los pedidos y el ranking de ventas
 // para el Resumen del panel de administración, y guardarStock y crearConFotos para los formularios del panel.
 // También la forma de una página de productos (ProductosPaginadosApi) que usa el catálogo.
+// Además: recuperar contraseña (/recuperaciones-contrasena) y campoRepetido, que lee si un 409 es por el email o el RUT.
 // Vive en un solo archivo para no copiar lo mismo en cada página.
 // Si el servidor cambia de dirección, basta con cambiar URL_BASE: las demás se arman desde ella.
 
@@ -37,7 +38,7 @@ type ProductoApi = {
     descuento: number             // porcentaje, ej: 10 = 10%
     precioDescuento: number       // precio ya con el descuento aplicado
     imagenes: ImagenApi[]         // al crear van junto con los datos; al editar, con POST /productos/{id}/imagenes
-    tipoConservacion: string      // "Ambiente", "Refrigerado" o "Congelado"
+    tipoConservacion: string      // "AMBIENTE", "REFRIGERADO" o "CONGELADO" (ver datos/conservacion.ts)
     valoracion: number            // promedio de las reseñas, de 0 a 5
     cantidadResenas: number       // cuántas reseñas tiene
     stock: number                 // unidades disponibles (0 = sin stock)
@@ -114,7 +115,7 @@ type PedidoApi = {
     items: PedidoItemApi[]
     totalItems: number
     totalPrice: number
-    estado: string          // "Pendiente", "Confirmado", "En preparación", "En despacho", "Entregado" o "Cancelado"
+    estado: string          // "PENDIENTE", "CONFIRMADO", "EN_PREPARACION", "EN_DESPACHO", "ENTREGADO" o "CANCELADO"
     fechaCreacion: string   // ej: "2026-08-28T15:30:00.000Z"
 }
 
@@ -278,10 +279,9 @@ async function guardarStock(productoId: number, cantidad: number, token: string)
 // Direcciones para crear una cuenta y para pedir "mis datos" (de quien inició sesión).
 const URL_REGISTRO = URL_BASE + "/registro"
 const URL_MI_PERFIL = URL_BASE + "/usuarios/me"
-// Direcciones de "Recuperar contraseña": la primera manda un código al correo (dura 15 minutos)
-// y la segunda cambia la contraseña con ese código.
-const URL_RECUPERAR_PASSWORD = URL_BASE + "/recuperacion-password"
-const URL_CONFIRMAR_PASSWORD = URL_BASE + "/recuperacion-password/confirmar"
+// Dirección de "Recuperar contraseña" (backend la cambió en diciembre de 2026). Se usa dos veces:
+// con POST manda un código al correo (dura 15 minutos) y con PATCH cambia la contraseña con ese código.
+const URL_RECUPERAR_PASSWORD = URL_BASE + "/recuperaciones-contrasena"
 
 // Cuánto esperamos a la API antes de rendirnos: 30000 milisegundos = 30 segundos.
 const TIEMPO_MAXIMO = 30000
@@ -322,6 +322,24 @@ async function leerMensajeError(respuesta: Response) {
         // La respuesta no era JSON: no hay detalle que leer.
     }
     return "Error " + respuesta.status
+}
+
+// Cuando la API responde 409 (email o RUT repetido), dice cuál de los dos en el campo "campo":
+// { "statusCode": 409, "campo": "rut", "message": "..." }. Devuelve "rut" o "email".
+// Por si una respuesta antigua no trae "campo", también revisamos si el mensaje habla del RUT.
+async function campoRepetido(respuesta: Response) {
+    try {
+        const datos = await respuesta.json()
+        if (datos.campo === "rut" || datos.campo === "email") {
+            return datos.campo
+        }
+        if (String(datos.message).toLowerCase().includes("rut")) {
+            return "rut"
+        }
+    } catch {
+        // La respuesta no era JSON: suponemos que es el email.
+    }
+    return "email"
 }
 
 // Texto del Figma (8.2) cuando el email o la contraseña están mal.
@@ -462,8 +480,9 @@ const MENSAJE_CODIGO_INVALIDO = "El código no es válido o ya venció (dura 15 
 
 // Cambia la contraseña con el código que llegó al correo (POST /recuperacion-password/confirmar).
 async function confirmarRecuperacionPassword(codigo: string, nuevaPassword: string) {
-    const respuesta = await fetchConLimite(URL_CONFIRMAR_PASSWORD, {
-        method: "POST",
+    // Misma dirección que al pedir el código, pero con PATCH ("cambiar algo que ya existe").
+    const respuesta = await fetchConLimite(URL_RECUPERAR_PASSWORD, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         // trim() quita espacios de más al principio y al final (pasa mucho al copiar y pegar).
         body: JSON.stringify({ token: codigo.trim(), nuevaPassword: nuevaPassword }),
@@ -483,4 +502,4 @@ async function confirmarRecuperacionPassword(codigo: string, nuevaPassword: stri
 }
 
 export type {ProductoApi, ProductosPaginadosApi, ImagenApi, ProveedorApi, CategoriaApi, StockApi, UsuarioApi, RolApi, CambiosMiPerfil, PedidoApi, PedidoItemApi}
-export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_PEDIDOS, URL_MAS_VENDIDOS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, MENSAJE_CONTRASENA_ACTUAL, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, confirmarRecuperacionPassword, MENSAJE_CODIGO_INVALIDO, fetchConLimite, leerMensajeError, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}
+export {URL_BASE, URL_PRODUCTOS, URL_PROVEEDORES, URL_CATEGORIAS, URL_PEDIDOS, URL_MAS_VENDIDOS, URL_LOGIN, URL_USUARIOS, URL_ROLES, URL_REGISTRO, iniciarSesion, MENSAJE_CREDENCIALES, MENSAJE_SESION_EXPIRADA, MENSAJE_CONTRASENA_ACTUAL, pedirMiPerfil, actualizarMiPerfil, pedirRecuperacionPassword, confirmarRecuperacionPassword, MENSAJE_CODIGO_INVALIDO, fetchConLimite, leerMensajeError, campoRepetido, fotoPrincipal, ubicacionProductor, subirImagen, reemplazarImagen, guardarStock, crearConFotos}

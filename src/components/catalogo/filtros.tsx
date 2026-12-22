@@ -4,6 +4,7 @@
 // No guardan nada: solo muestran lo que les dice la página y le avisan cuando cambia algo.
 import "../estilosPLP/estilosPLP.css"
 import type { CategoriaApi, ProveedorApi } from "../../datos/api"
+import { nombreConservacion } from "../../datos/conservacion"
 
 type FiltrosCatalogoProps = {
     categorias: CategoriaApi[]                   // las categorías que llegaron de la API
@@ -13,7 +14,7 @@ type FiltrosCatalogoProps = {
     proveedores: ProveedorApi[]                  // los productores que llegaron de la API
     productorElegido: number                     // id del productor elegido (0 = todos)
     onCambiarProductor: (id: number) => void     // se llama al elegir otro productor
-    conservaciones: string[]                     // tipos de conservación que existen, ej: ["Ambiente", "Refrigerado"]
+    conservaciones: string[]                     // tipos de conservación que existen, ej: ["AMBIENTE", "REFRIGERADO"]
     conservacionElegida: string                  // la elegida ("" = todas)
     onCambiarConservacion: (tipo: string) => void
     disponibilidadElegida: string                // "con-stock", "sin-stock" o "" (= todos)
@@ -72,7 +73,7 @@ function FiltrosCatalogo({
             <select className="campo-select" value={conservacionElegida} onChange={(evento) => onCambiarConservacion(evento.target.value)}>
               <option value="">Seleccionar</option>
               {conservaciones.map((tipo) => (
-                <option key={tipo} value={tipo}>{tipo}</option>
+                <option key={tipo} value={tipo}>{nombreConservacion(tipo)}</option>
               ))}
             </select>
           </label>

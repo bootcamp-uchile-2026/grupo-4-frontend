@@ -16,6 +16,7 @@ import { URL_BASE } from "../../datos/api"
 import type { ProductoApi, ProveedorApi } from "../../datos/api"
 import type { AgregarAlCarrito } from "../../datos/carrito"
 import type { MarcarFavorito } from "../../datos/favoritos"
+import { nombreConservacion, esConservacionFria } from "../../datos/conservacion"
 import iconoCorazon from "../../assets/iconos/corazon.svg"
 import iconoCopoNieve from "../../assets/iconos/copo-nieve.svg"
 import iconoMenos from "../../assets/iconos/menos.svg"
@@ -150,8 +151,8 @@ function GaleriaImagenes({ producto, productor, esFavorito, onFavorito, onAgrega
       </p>
       <span className="etiqueta-conservacion">
         {/* El copo de nieve solo va en los productos fríos */}
-        {(producto.tipoConservacion === "Refrigerado" || producto.tipoConservacion === "Congelado") && <img src={iconoCopoNieve} alt="" />}
-        {producto.tipoConservacion}
+        {esConservacionFria(producto.tipoConservacion) && <img src={iconoCopoNieve} alt="" />}
+        {nombreConservacion(producto.tipoConservacion)}
       </span>
     </div>
 

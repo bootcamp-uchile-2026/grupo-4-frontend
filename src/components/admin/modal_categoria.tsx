@@ -82,14 +82,18 @@ function ModalCategoria({ categoria, token, onGuardado, onCerrar }: ModalCategor
             metodo = "PATCH"
         }
 
+        // Desde diciembre de 2026 la API recibe la categoría como formulario con archivos (multipart/form-data),
+        // igual que los productos, porque ahora también puede llevar imagen y descripción.
+        // FormData arma ese formulario: append agrega cada campo con su nombre.
+        const datos = new FormData()
+        datos.append("nombre", nombre.trim())
+
         try {
             const respuesta = await fetchConLimite(url, {
                 method: metodo,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                },
-                body: JSON.stringify({ nombre: nombre.trim() }),
+                // Sin "Content-Type": con FormData el navegador lo pone solo (con el separador que necesita).
+                headers: { "Authorization": "Bearer " + token },
+                body: datos,
             })
             if (respuesta.status === 401) {
                 throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")

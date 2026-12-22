@@ -14,7 +14,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { CampoTexto, CampoContrasena, CampoSelect, CampoFechaNacimiento } from "../cuenta/campos_modal"
 import { ZonaFoto } from "./zona_foto"
-import { URL_PROVEEDORES, fetchConLimite, leerMensajeError, fotoPrincipal, reemplazarImagen, crearConFotos } from "../../datos/api"
+import { URL_PROVEEDORES, fetchConLimite, leerMensajeError, campoRepetido, fotoPrincipal, reemplazarImagen, crearConFotos } from "../../datos/api"
 import type { ProveedorApi } from "../../datos/api"
 import { proveedorVacio, validarProveedor } from "../../datos/admin_proveedores"
 import type { FormularioProveedor, ErroresProveedor } from "../../datos/admin_proveedores"
@@ -145,10 +145,9 @@ function ModalProveedor({ proveedor, token, onGuardado, onCerrar }: ModalProveed
             if (respuesta.status === 401) {
                 throw new Error("Tu sesión expiró. Cierra sesión y vuelve a ingresar para guardar.")
             }
-            // 409 = "conflicto": ya existe una cuenta con ese email o ese RUT (el mensaje de la API dice cuál).
+            // 409 = "conflicto": ya existe una cuenta con ese email o ese RUT (campoRepetido dice cuál).
             if (respuesta.status === 409) {
-                const detalle = await leerMensajeError(respuesta)
-                if (detalle.toLowerCase().includes("rut")) {
+                if (await campoRepetido(respuesta) === "rut") {
                     setErrores({ rut: "Ya existe una cuenta con ese RUT" })
                 } else {
                     setErrores({ email: "Ya existe una cuenta con ese email" })
