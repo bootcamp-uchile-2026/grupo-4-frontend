@@ -58,9 +58,10 @@ function SuscripcionPersonaliza({ usuario, borrador, onCambiarBorrador }: Person
     const puedeContinuar = borrador.estilo !== null && borrador.regalos.length === plan.regalosIncluidos
 
     function continuar() {
-        // Si todavía no tiene entregas, le dejamos una por defecto: el último viernes (como en el Figma).
+        // Si todavía no tiene entregas, le dejamos una por defecto: el día 10 de cada mes
+        // (el mismo ejemplo que usa la API; en el paso Entregas la puede cambiar).
         if (borrador.entregas.length === 0) {
-            onCambiarBorrador({ ...borrador, entregas: [4] })
+            onCambiarBorrador({ ...borrador, entregas: [10] })
         }
         navigate("/suscripcion/entregas")
     }

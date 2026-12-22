@@ -1,5 +1,6 @@
 // RESUMEN: panel que aparece al apretar "Pausar suscripción".
 // Deja elegir por cuánto tiempo pausar (1, 2 o 3 meses) y confirmar.
+// Mientras espera a la API, el botón dice "Guardando…" y no se puede apretar.
 //
 // OJO: este panel NO está dibujado en el Figma (solo está la pantalla "pausada").
 // Lo armamos con las mismas "opciones con radio" de los pasos de suscripción: confirmarlo con diseño.
@@ -13,11 +14,12 @@ import "./cuenta.css"
 const duraciones = [1, 2, 3]
 
 type PausarSuscripcionProps = {
+    procesando: boolean                     // true = esperando a la API: el botón se desactiva
     onConfirmar: (meses: number) => void   // se llama con los meses elegidos
     onVolver: () => void                    // cierra el panel sin pausar
 }
 
-function PausarSuscripcion({ onConfirmar, onVolver }: PausarSuscripcionProps) {
+function PausarSuscripcion({ procesando, onConfirmar, onVolver }: PausarSuscripcionProps) {
     // Cuántos meses eligió. Empieza en 1 (la opción más corta).
     const [meses, setMeses] = useState(1)
 
@@ -49,8 +51,8 @@ function PausarSuscripcion({ onConfirmar, onVolver }: PausarSuscripcionProps) {
             </div>
 
             <div className="acciones-suscripcion">
-                <button type="button" className="boton boton-primario boton-lg" onClick={() => onConfirmar(meses)}>
-                    Confirmar pausa
+                <button type="button" className="boton boton-primario boton-lg" onClick={() => onConfirmar(meses)} disabled={procesando}>
+                    {procesando ? "Guardando…" : "Confirmar pausa"}
                 </button>
                 <button type="button" className="boton boton-terciario boton-lg" onClick={onVolver}>
                     Volver

@@ -1,8 +1,9 @@
 // RESUMEN: tarjeta "Días de entrega" (Figma: paso Entregas).
-// Cada entrega es un menú desplegable ("Primer viernes de cada mes"...). Según el plan
+// Cada entrega es un menú desplegable con el día del mes ("Día 10 de cada mes"...), porque así lo guarda
+// la API (el Figma decía "Primer viernes de cada mes": se cambió con visto bueno del usuario). Según el plan
 // se puede "+ Agregar otra entrega" (máximo 2) y los productos se reparten entre ellas.
 // Abajo muestra la fecha estimada de la próxima entrega.
-import { opcionesEntrega } from "../../datos/suscripcion"
+import { opcionesEntrega, textoEntrega } from "../../datos/suscripcion"
 import type { Plan } from "../../datos/suscripcion"
 import { fechaLarga, primeraEntrega } from "../../datos/fechas"
 import iconoCalendario from "../../assets/suscripcion/calendario.svg"
@@ -11,7 +12,7 @@ import "./suscripcion.css"
 
 type DiasEntregaProps = {
     plan: Plan
-    entregas: number[]                       // ej: [4] o [1, 3] (qué viernes del mes)
+    entregas: number[]                       // ej: [10] o [5, 20] (días del mes)
     onCambiar: (entregas: number[]) => void  // entrega la lista nueva
 }
 
@@ -33,16 +34,12 @@ function DiasEntrega({ plan, entregas, onCambiar }: DiasEntregaProps) {
         onCambiar(nuevas)
     }
 
-    // Agrega una entrega. Le ponemos un viernes que no esté usado todavía.
+    // Agrega una entrega, unas 2 semanas después de la primera (así las cajas quedan repartidas en el mes).
+    // Ej: primera el día 10 → la nueva el día 24. Si se pasa del 28, vuelve a empezar desde el 1
+    // ("%" es el resto de la división: 38 % 28 = 10).
     function agregarEntrega() {
-        let libre = 1
-        for (const opcion of opcionesEntrega) {
-            if (!entregas.includes(opcion.numero)) {
-                libre = opcion.numero
-                break   // "break" corta el for: ya encontramos uno libre
-            }
-        }
-        onCambiar([...entregas, libre])
+        const nueva = ((entregas[0] - 1 + 14) % 28) + 1
+        onCambiar([...entregas, nueva])
     }
 
     // Quita la entrega de la posición "indice".
@@ -86,13 +83,13 @@ function DiasEntrega({ plan, entregas, onCambiar }: DiasEntregaProps) {
                                 onChange={(evento) => cambiarDia(indice, Number(evento.target.value))}
                             >
                                 {opcionesEntrega.map((opcion) => (
-                                    // Desactivamos los viernes que ya usa OTRA entrega (no se pueden repetir).
+                                    // Desactivamos los días que ya usa OTRA entrega (no se pueden repetir).
                                     <option
-                                        key={opcion.numero}
-                                        value={opcion.numero}
-                                        disabled={entregas.includes(opcion.numero) && opcion.numero !== dia}
+                                        key={opcion}
+                                        value={opcion}
+                                        disabled={entregas.includes(opcion) && opcion !== dia}
                                     >
-                                        {opcion.texto}
+                                        {textoEntrega(opcion)}
                                     </option>
                                 ))}
                             </select>

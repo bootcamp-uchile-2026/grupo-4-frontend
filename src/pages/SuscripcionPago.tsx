@@ -1,8 +1,13 @@
 // RESUMEN: paso 3 de 3 de la suscripción (/suscripcion/pago).
-// Muestra el resumen de todo lo elegido, el cobro mensual y el método de pago (SIMULADO).
-// Al pagar: guarda la suscripción en App y lleva a la confirmación.
-// Una tarjeta nueva terminada en 0002 simula un pago rechazado (Figma "S4. Suscripción: Pago rechazado"),
-// igual que en el checkout: se muestra el aviso "No pudimos procesar tu pago" y no se suscribe.
+// Muestra el resumen de todo lo elegido, el cobro mensual y el método de pago.
+// Desde dic 2026 la suscripción se guarda en la API:
+// - las tarjetas son las guardadas en la cuenta (GET /metodos-pago) o una nueva, que primero se guarda
+//   en la cuenta (POST /tarjetas + POST /metodos-pago, igual que en el checkout);
+// - "Pagar y suscribirme" registra la suscripción (POST /usuarios/me/suscripcion). Si ya tenía una,
+//   el botón dice "Cambiar mi plan" y la cambia (PATCH) con el plan y las preferencias nuevas.
+// OJO: la API NO cobra al suscribirse (solo registra la suscripción y calcula el próximo cobro),
+// por eso aquí ya no aparece el aviso de "Pago rechazado": solo fallaría una tarjeta nueva inválida.
+// Si algo falla, el mensaje se ve arriba de los botones.
 
 import { useEffect, useState } from "react"
 import { Navigate, useNavigate } from "react-router"
@@ -10,45 +15,104 @@ import { PasosSuscripcion } from "../components/suscripcion/pasos_suscripcion"
 import { EncabezadoPaso } from "../components/suscripcion/encabezado_paso"
 import { MetodoPago } from "../components/suscripcion/metodo_pago"
 import { BotonesPaso } from "../components/suscripcion/botones_paso"
-import { AvisoPagoRechazado, ID_AVISO_PAGO_RECHAZADO } from "../components/checkout/aviso_pago_rechazado"
 import { formatoPrecio } from "../components/carrito/formato_precio"
 import { Footer } from "../components/footer/footer"
 import "../components/suscripcion/suscripcion.css"
 import { detalleBeneficio, estilos, textoEntrega } from "../datos/suscripcion"
 import type { BorradorSuscripcion, Suscripcion } from "../datos/suscripcion"
-import { fechaDentroDe, fechaLarga, primeraEntrega } from "../datos/fechas"
+import { contratarSuscripcion, editarSuscripcion } from "../datos/suscripcion_api"
+import type { DatosSuscripcion } from "../datos/suscripcion_api"
+import { agregarTarjeta, pedirMetodosPago } from "../datos/compra_api"
+import type { MetodoPagoApi } from "../datos/compra_api"
+import { OPCION_NUEVA, tarjetaVacia, validarTarjeta } from "../datos/pago"
+import type { DatosTarjeta } from "../datos/pago"
+import { direccionCompleta } from "../datos/checkout"
+import type { DireccionGuardada } from "../datos/direcciones"
+import { fechaDentroDe, fechaDesdeApi, fechaLarga } from "../datos/fechas"
 import type { Usuario } from "../datos/usuario"
 
 type PagoProps = {
     usuario: Usuario | null
     borrador: BorradorSuscripcion
+    suscripcion: Suscripcion | null           // la que ya tiene (null = es su primera suscripción)
+    direcciones: DireccionGuardada[]          // para escribir la dirección elegida
     onSuscribirse: (suscripcion: Suscripcion) => void
 }
 
-function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
+// Las tarjetas que trajo la API, con el token de la sesión que las pidió.
+type TarjetasCargadas = {
+    token: string
+    lista: MetodoPagoApi[]
+}
+
+function SuscripcionPago({ usuario, borrador, suscripcion, direcciones, onSuscribirse }: PagoProps) {
     const navigate = useNavigate()
-    // La tarjeta elegida ("" = todavía no elige o le faltan datos).
-    // No va en el borrador a propósito: los datos de pago no se guardan en el navegador.
-    const [tarjeta, setTarjeta] = useState("")
-    // true = se ve el aviso "No pudimos procesar tu pago".
-    const [rechazado, setRechazado] = useState(false)
+    const token = usuario ? usuario.token : ""
+
+    const [cargadas, setCargadas] = useState<TarjetasCargadas>({ token: "", lista: [] })
+    const [metodo, setMetodo] = useState("")                         // "" = todavía no elige
+    // Los datos de la tarjeta nueva. No van en el borrador a propósito: no se guardan en el navegador.
+    const [tarjeta, setTarjeta] = useState<DatosTarjeta>(tarjetaVacia)
+    const [intento, setIntento] = useState(false)                    // para no mostrar errores antes de tiempo
+    const [procesando, setProcesando] = useState(false)              // true = esperando a la API
+    const [errorApi, setErrorApi] = useState("")                     // "" = sin error
 
     useEffect(() => {
         window.scrollTo(0, 0)
     }, [])
 
-    // PROTECCIÓN: sin plan o sin sesión → a los planes. Sin estilo → al paso 1. Sin dirección → al paso 2.
-    if (!borrador.plan || !usuario) {
+    // Pedimos las tarjetas guardadas en la cuenta.
+    useEffect(() => {
+        if (token === "") {
+            return
+        }
+        let vigente = true   // pasa a false si la página se cierra antes de que responda la API
+        async function cargarTarjetas() {
+            try {
+                const lista = await pedirMetodosPago(token)
+                if (vigente) {
+                    setCargadas({ token: token, lista: lista })
+                }
+            } catch (error) {
+                console.error("Error al cargar las tarjetas:", error)
+                // Sin tarjetas guardadas igual puede ingresar una nueva.
+                if (vigente) {
+                    setCargadas({ token: token, lista: [] })
+                }
+            }
+        }
+        cargarTarjetas()
+        return () => { vigente = false }
+    }, [token])
+
+    // PROTECCIÓN: sin plan, sin sesión o con un plan que la API no tiene → a los planes.
+    // Sin estilo → al paso 1. Sin dirección → al paso 2.
+    if (!borrador.plan || !usuario || borrador.plan.idApi === 0) {
         return <Navigate to="/suscripcion" replace />
     }
     if (borrador.estilo === null) {
         return <Navigate to="/suscripcion/personaliza" replace />
     }
-    if (borrador.direccion === "") {
+    if (borrador.direccionId === 0) {
         return <Navigate to="/suscripcion/entregas" replace />
     }
     const plan = borrador.plan
     const estilo = borrador.estilo
+
+    const cargandoTarjetas = cargadas.token !== token
+    const tarjetas = cargandoTarjetas ? [] : cargadas.lista
+
+    // Si todavía no elige, proponemos la tarjeta predeterminada (si no está vencida).
+    let elegido = metodo
+    if (elegido === "") {
+        for (const guardada of tarjetas) {
+            if (guardada.esPredeterminado && !guardada.vencida) {
+                elegido = "guardada-" + guardada.id
+            }
+        }
+    }
+    const esNueva = elegido === OPCION_NUEVA
+    const errores = intento && esNueva ? validarTarjeta(tarjeta) : {}
 
     // Buscamos los textos del estilo elegido (ej: "Indoor" y "En casa") en la lista de estilos.
     let nombreEstilo = ""
@@ -58,50 +122,87 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
         }
     }
 
-    // Las entregas en texto, en orden y separadas por " y ". Ej: "Primer viernes de cada mes y Tercer viernes de cada mes".
-    // Ordenamos una COPIA ([...lista]) para no cambiar el borrador. (a, b) => a - b ordena números de menor a mayor.
-    const entregasOrdenadas = [...borrador.entregas].sort((a, b) => a - b)
-    const textoEntregas = entregasOrdenadas.map((numero) => textoEntrega(numero)).join(" y ")
-
-    // El primer cobro es hoy (simulado); el próximo, en 30 días.
-    const proximoCobro = fechaLarga(fechaDentroDe(30), false)
-
-    function pagar() {
-        // SIMULACIÓN: la tarjeta terminada en 0002 sale rechazada por el "banco" (como en el checkout).
-        // endsWith revisa con qué termina un texto. Ej: "Tarjeta terminada en 0002" termina en "0002".
-        if (tarjeta.endsWith("0002")) {
-            setRechazado(true)
-            // Esperamos un instante a que se dibuje el aviso y bajamos la pantalla hasta él.
-            setTimeout(() => {
-                document.getElementById(ID_AVISO_PAGO_RECHAZADO)?.scrollIntoView({ behavior: "smooth", block: "center" })
-            }, 0)
-            return
+    // La dirección elegida, en texto ("" mientras llegan las direcciones).
+    let textoDireccion = ""
+    for (const direccion of direcciones) {
+        if (direccion.id === borrador.direccionId) {
+            textoDireccion = direccionCompleta(direccion)
         }
-
-        // Armamos la suscripción con todo lo que eligió en los 3 pasos.
-        const nuevaSuscripcion: Suscripcion = {
-            plan: plan,
-            estado: "activa",      // recién pagada: parte activa
-            pausadaHasta: "",
-            estilo: estilo,
-            regalos: borrador.regalos,
-            entregas: borrador.entregas,
-            direccion: borrador.direccion,
-            tarjeta: tarjeta,
-            proximaCaja: fechaLarga(primeraEntrega(borrador.entregas), true),
-            proximoCobro: proximoCobro,
-        }
-        onSuscribirse(nuevaSuscripcion)      // App la guarda
-        // OJO: el borrador NO se vacía aquí. Si lo vaciáramos, esta página se volvería a dibujar
-        // sin plan ANTES de cambiar de página, y la "PROTECCIÓN" de arriba nos mandaría a /suscripcion.
-        // Lo vacía la página de confirmación, apenas se abre.
-        navigate("/suscripcion/confirmacion")
     }
 
-    // "Reintentar pago": cerramos el aviso y llevamos el cursor al número de tarjeta para revisarlo.
-    function reintentar() {
-        setRechazado(false)
-        document.getElementById("tarjeta-numero")?.focus()
+    // Las entregas en texto, en orden y separadas por " y ". Ej: "Día 5 de cada mes y Día 20 de cada mes".
+    // Ordenamos una COPIA ([...lista]) para no cambiar el borrador. (a, b) => a - b ordena números de menor a mayor.
+    const entregasOrdenadas = [...borrador.entregas].sort((a, b) => a - b)
+    const textoEntregas = entregasOrdenadas.map((dia) => textoEntrega(dia)).join(" y ")
+
+    // Próximo cobro: si ya tiene suscripción, el que calculó la API; si es nueva, en 30 días (estimado).
+    let proximoCobro = fechaLarga(fechaDentroDe(30), false)
+    if (suscripcion && suscripcion.proximoCobro !== "") {
+        proximoCobro = fechaLarga(fechaDesdeApi(suscripcion.proximoCobro), false)
+    }
+
+    async function pagar() {
+        if (elegido === "" || procesando) {
+            return
+        }
+        // Con tarjeta nueva, primero revisamos los datos.
+        if (esNueva) {
+            setIntento(true)
+            const camposConError = Object.keys(validarTarjeta(tarjeta))
+            if (camposConError.length > 0) {
+                document.getElementById("tarjeta-" + camposConError[0])?.focus()
+                return
+            }
+        }
+
+        setErrorApi("")
+        setProcesando(true)
+        try {
+            // 1) El id de la tarjeta: la guardada ("guardada-12" → 12) o la nueva, que guardamos en la cuenta.
+            let metodoPagoId = 0
+            if (esNueva) {
+                const nueva = await agregarTarjeta(token, tarjeta)
+                metodoPagoId = nueva.id
+                // La sumamos a la lista y la dejamos elegida (si algo falla después, no se guarda dos veces).
+                setCargadas({ token: token, lista: [...tarjetas, nueva] })
+                setMetodo("guardada-" + nueva.id)
+                setTarjeta(tarjetaVacia)
+                setIntento(false)
+            } else {
+                metodoPagoId = Number(elegido.replace("guardada-", ""))
+            }
+
+            // 2) Registramos (o cambiamos) la suscripción con todo lo elegido.
+            const datos: DatosSuscripcion = {
+                planId: plan.idApi,
+                direccionId: borrador.direccionId,
+                metodoPagoId: metodoPagoId,
+                estiloKit: estilo,
+                regalos: borrador.regalos,
+                diasEntrega: entregasOrdenadas,
+            }
+            let guardada: Suscripcion
+            if (suscripcion) {
+                guardada = await editarSuscripcion(token, datos)
+            } else {
+                guardada = await contratarSuscripcion(token, datos)
+            }
+            onSuscribirse(guardada)      // App la guarda
+            // OJO: el borrador NO se vacía aquí. Si lo vaciáramos, esta página se volvería a dibujar
+            // sin plan ANTES de cambiar de página, y la "PROTECCIÓN" de arriba nos mandaría a /suscripcion.
+            // Lo vacía la página de confirmación, apenas se abre.
+            navigate("/suscripcion/confirmacion")
+        } catch (error) {
+            console.error("Error al suscribirse:", error)
+            setErrorApi(error instanceof Error ? error.message : "No pudimos guardar tu suscripción. Inténtalo de nuevo.")
+            setProcesando(false)
+        }
+    }
+
+    // Texto del botón: nueva suscripción o cambio de plan, y mientras espera a la API.
+    let textoBoton = suscripcion ? "Cambiar mi plan" : "Pagar y suscribirme"
+    if (procesando) {
+        textoBoton = "Guardando…"
     }
 
     return (
@@ -113,14 +214,6 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
                 titulo="Pago"
                 descripcion="Revisa tu configuración y simula el pago para activar la suscripción."
             ></EncabezadoPaso>
-
-            {rechazado && (
-                <AvisoPagoRechazado
-                    texto="Tu banco rechazó el primer cobro de la suscripción. Revisa los datos de tu tarjeta o elige otro método de pago. No se realizó ningún cobro."
-                    onReintentar={reintentar}
-                    onCerrar={() => setRechazado(false)}
-                ></AvisoPagoRechazado>
-            )}
 
             <div className="pago-columnas">
                 <div className="pago-principal">
@@ -149,7 +242,7 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
                             </div>
                             <div className="dato">
                                 <dt>Dirección de despacho</dt>
-                                <dd>{borrador.direccion}</dd>
+                                <dd>{textoDireccion}</dd>
                             </div>
                             {plan.beneficioExclusivo !== "" && (
                                 <div className="dato">
@@ -163,7 +256,15 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
                         </dl>
                     </section>
 
-                    <MetodoPago onCambiar={setTarjeta}></MetodoPago>
+                    <MetodoPago
+                        tarjetas={tarjetas}
+                        cargando={cargandoTarjetas}
+                        elegido={elegido}
+                        onElegir={setMetodo}
+                        tarjeta={tarjeta}
+                        onCambiarTarjeta={setTarjeta}
+                        errores={errores}
+                    ></MetodoPago>
                 </div>
 
                 {/* Columna derecha: lo que se cobrará cada mes (Figma: "Cobro recurrente") */}
@@ -191,10 +292,13 @@ function SuscripcionPago({ usuario, borrador, onSuscribirse }: PagoProps) {
                 </aside>
             </div>
 
+            {/* role="alert": el lector de pantalla lee el error apenas aparece */}
+            {errorApi !== "" && <p className="error-suscripcion" role="alert">{errorApi}</p>}
+
             <BotonesPaso
                 volverA="/suscripcion/entregas"
-                textoContinuar="Pagar y suscribirme"
-                puedeContinuar={tarjeta !== ""}
+                textoContinuar={textoBoton}
+                puedeContinuar={elegido !== "" && !procesando}
                 onContinuar={pagar}
             ></BotonesPaso>
         </main>

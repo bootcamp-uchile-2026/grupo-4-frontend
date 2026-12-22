@@ -1,5 +1,7 @@
 // RESUMEN: paso 2 de 3 de la suscripción (/suscripcion/entregas).
-// Elige los días de entrega (qué viernes del mes) y la dirección de despacho.
+// Elige los días de entrega (días del mes, ej: "Día 10 de cada mes") y la dirección de despacho,
+// entre las direcciones guardadas en la cuenta. Si todavía no eligió, sale marcada la predeterminada
+// (o la primera); se guarda en el borrador al apretar "Continuar al pago".
 
 import { useEffect } from "react"
 import { Navigate, useNavigate } from "react-router"
@@ -12,15 +14,17 @@ import { Footer } from "../components/footer/footer"
 import "../components/suscripcion/suscripcion.css"
 import type { BorradorSuscripcion } from "../datos/suscripcion"
 import type { Usuario } from "../datos/usuario"
+import type { DireccionGuardada } from "../datos/direcciones"
 
 type EntregasProps = {
     usuario: Usuario | null
     borrador: BorradorSuscripcion
-    direccionGuardada: string   // la dirección de su última compra ("" = no tiene)
+    direcciones: DireccionGuardada[]   // las direcciones guardadas en la cuenta
+    cargandoDirecciones: boolean       // true = todavía llegan de la API
     onCambiarBorrador: (borrador: BorradorSuscripcion) => void
 }
 
-function SuscripcionEntregas({ usuario, borrador, direccionGuardada, onCambiarBorrador }: EntregasProps) {
+function SuscripcionEntregas({ usuario, borrador, direcciones, cargandoDirecciones, onCambiarBorrador }: EntregasProps) {
     const navigate = useNavigate()
 
     useEffect(() => {
@@ -43,8 +47,30 @@ function SuscripcionEntregas({ usuario, borrador, direccionGuardada, onCambiarBo
         onCambiarBorrador({ ...borrador, entregas: entregas })
     }
 
-    function cambiarDireccion(direccion: string) {
-        onCambiarBorrador({ ...borrador, direccion: direccion })
+    // La dirección marcada: la del borrador si todavía existe en la cuenta; si no, la predeterminada
+    // (o la primera). La calculamos aquí, al dibujar, en vez de guardarla apenas llegan las direcciones.
+    let elegida = 0
+    for (const direccion of direcciones) {
+        if (direccion.id === borrador.direccionId) {
+            elegida = direccion.id
+        }
+    }
+    if (elegida === 0) {
+        for (const direccion of direcciones) {
+            if (elegida === 0 || direccion.esPredeterminado) {
+                elegida = direccion.id
+            }
+        }
+    }
+
+    function elegirDireccion(id: number) {
+        onCambiarBorrador({ ...borrador, direccionId: id })
+    }
+
+    // Al continuar guardamos la dirección marcada (aunque haya sido la predeterminada que salió sola).
+    function continuar() {
+        onCambiarBorrador({ ...borrador, direccionId: elegida })
+        navigate("/suscripcion/pago")
     }
 
     return (
@@ -72,17 +98,18 @@ function SuscripcionEntregas({ usuario, borrador, direccionGuardada, onCambiarBo
             <DiasEntrega plan={plan} entregas={borrador.entregas} onCambiar={cambiarEntregas}></DiasEntrega>
 
             <DireccionDespacho
-                direccionGuardada={direccionGuardada}
-                direccion={borrador.direccion}
-                onCambiar={cambiarDireccion}
+                direcciones={direcciones}
+                cargando={cargandoDirecciones}
+                elegida={elegida}
+                onElegir={elegirDireccion}
             ></DireccionDespacho>
 
             {/* Solo puede seguir si ya eligió dirección */}
             <BotonesPaso
                 volverA="/suscripcion/personaliza"
                 textoContinuar="Continuar al pago"
-                puedeContinuar={borrador.direccion !== ""}
-                onContinuar={() => navigate("/suscripcion/pago")}
+                puedeContinuar={elegida !== 0}
+                onContinuar={continuar}
             ></BotonesPaso>
         </main>
         <Footer></Footer>

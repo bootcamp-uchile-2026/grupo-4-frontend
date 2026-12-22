@@ -1,5 +1,5 @@
 // RESUMEN: página final de la suscripción (/suscripcion/confirmacion).
-// Muestra el ✓ de éxito, el resumen del plan contratado y las próximas fechas.
+// Muestra el ✓ de éxito, el resumen del plan contratado y las próximas fechas (las calcula la API).
 // "Volver al inicio" lleva a /tienda (el Inicio de la tienda; "/" es la portada de bienvenida).
 
 import { useEffect } from "react"
@@ -11,13 +11,15 @@ import iconoExito from "../assets/suscripcion/exito.svg"
 import iconoInfo from "../assets/suscripcion/info.svg"
 import { borradorVacio, detalleBeneficio } from "../datos/suscripcion"
 import type { BorradorSuscripcion, Suscripcion } from "../datos/suscripcion"
+import { fechaDesdeApi, fechaLarga } from "../datos/fechas"
 
 type ConfirmacionProps = {
     suscripcion: Suscripcion | null
+    cargando: boolean        // true = la suscripción todavía llega de la API (ej: al recargar la página)
     onCambiarBorrador: (borrador: BorradorSuscripcion) => void
 }
 
-function SuscripcionConfirmacion({ suscripcion, onCambiarBorrador }: ConfirmacionProps) {
+function SuscripcionConfirmacion({ suscripcion, cargando, onCambiarBorrador }: ConfirmacionProps) {
     // Al abrir la confirmación: subimos al principio y vaciamos el borrador
     // (la suscripción ya quedó guardada; así nadie puede volver a "pagar" el mismo borrador).
     useEffect(() => {
@@ -28,11 +30,26 @@ function SuscripcionConfirmacion({ suscripcion, onCambiarBorrador }: Confirmacio
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    // Mientras llega de la API, no mostramos nada (es un instante).
+    if (cargando) {
+        return <main className="contenedor confirmacion-suscripcion" aria-busy="true"></main>
+    }
     // Si no hay suscripción (ej: escribió la dirección a mano), lo mandamos a los planes.
     if (!suscripcion) {
         return <Navigate to="/suscripcion" replace />
     }
     const plan = suscripcion.plan
+
+    // Las fechas vienen de la API como "2027-01-10": las pasamos a texto largo.
+    // Ej: "Domingo, 10 de enero de 2027" y "22 de enero de 2027". Si no hay fecha, "Por confirmar".
+    let textoEntrega = "Por confirmar"
+    if (suscripcion.proximaEntrega !== "") {
+        textoEntrega = fechaLarga(fechaDesdeApi(suscripcion.proximaEntrega), true)
+    }
+    let textoCobro = "Por confirmar"
+    if (suscripcion.proximoCobro !== "") {
+        textoCobro = fechaLarga(fechaDesdeApi(suscripcion.proximoCobro), false)
+    }
 
     return (
         <>
@@ -62,11 +79,11 @@ function SuscripcionConfirmacion({ suscripcion, onCambiarBorrador }: Confirmacio
                 <dl className="filas-resumen">
                     <div>
                         <dt>Próxima entrega</dt>
-                        <dd>{suscripcion.proximaCaja}</dd>
+                        <dd>{textoEntrega}</dd>
                     </div>
                     <div>
                         <dt>Próximo cobro</dt>
-                        <dd>{suscripcion.proximoCobro}</dd>
+                        <dd>{textoCobro}</dd>
                     </div>
                     <div>
                         <dt>Monto mensual</dt>
