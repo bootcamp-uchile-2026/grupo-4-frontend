@@ -3,6 +3,8 @@
    y la "Confirmación compra". En Entrega, el menú "Usar una dirección guardada" (direcciones de Mis datos). La Confirmación mide 560px como el Figma. Solo diseño de escritorio (no se diseña para celulares).
    Se quitaron los estilos del formulario provisorio de compra (ya no existe).
    El aviso de pago rechazado tiene su propio archivo: aviso_pago_rechazado.css.
+   Dic 2026: se quitaron los estilos de la compra como invitado (aviso verde, link "Iniciar sesión",
+   casilla "Crear una cuenta" y oferta de cuenta), porque la API solo acepta compras con sesión.
    Desde dic 2026 (compra con la API): despachos no disponibles, tarjetas guardadas en Pago y problemas del resumen (con el enlace "Volver al carrito"). */
 
 /* =========================================================
@@ -40,7 +42,6 @@
 /* Colores del Figma que solo usa el checkout */
 .pagina-checkout {
   --checkout-casilla: #559674;        /* background/brand: borde y fondo de la casilla */
-  --checkout-enlace: #002a14;         /* action/content-secundary/pressed: link "Iniciar sesión" */
 }
 
 /* ---------- Página: formulario a la izquierda, "Resumen del pedido" a la derecha ---------- */
@@ -152,73 +153,6 @@
   color: var(--color-texto-secundario);
 }
 
-/* ---------- Aviso verde "Estás comprando como invitado" ---------- */
-.aviso-invitado {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);                 /* 12px entre ícono y textos */
-  padding: var(--space-4);
-  background-color: var(--color-fondo-resaltes);
-  border: 1px solid var(--color-texto-marca);
-  border-radius: var(--radius-lg);     /* 12px */
-}
-
-.aviso-invitado img {
-  flex-shrink: 0;                      /* el ícono no se aplasta si el texto es largo */
-}
-
-.aviso-invitado-textos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.aviso-invitado-textos strong {
-  font-size: var(--font-size-md);      /* Label/m: 16px */
-  font-weight: var(--font-weight-semibold);
-  line-height: 20px;
-  letter-spacing: -0.16px;
-  color: var(--color-texto-marca);
-}
-
-.aviso-invitado-textos p {
-  margin: 0;
-  font-size: var(--font-size-sm);      /* Body/m: 14px */
-  line-height: 20px;
-  color: var(--color-texto-secundario);
-}
-
-.aviso-invitado-sesion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-1);
-}
-
-/* Link "Iniciar sesión": es un <button>, así que le quitamos el estilo de botón del navegador.
-   min-height 44px = área de click cómoda (igual que en el Figma). */
-.enlace-iniciar-sesion {
-  min-height: var(--alto-boton-m);
-  padding: var(--space-1) var(--space-2);
-  background: none;
-  border: none;
-  border-radius: 4px;
-  font: inherit;
-  font-size: var(--font-size-sm);
-  line-height: 20px;
-  color: var(--checkout-enlace);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.enlace-iniciar-sesion:hover {
-  color: var(--color-texto-marca);
-}
-
-.enlace-iniciar-sesion:focus-visible {
-  outline: 2px solid var(--color-focus);
-}
-
 /* ---------- Formulario "Datos de contacto" ---------- */
 .campos-datos-checkout h2 {
   margin: 0;
@@ -227,39 +161,6 @@
   line-height: 30px;
   letter-spacing: -0.15px;
   color: var(--color-texto-primario);
-}
-
-/* Casilla "Crear una cuenta con estos datos (opcional)" (Figma: componente Checkbox).
-   appearance: none quita la casilla del navegador para dibujar la nuestra. */
-.casilla-checkout {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  line-height: 20px;
-  color: var(--color-texto-primario);
-  cursor: pointer;
-}
-
-.casilla-checkout input {
-  appearance: none;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  border: 2px solid var(--checkout-casilla);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-/* :checked = la casilla marcada: fondo verde con el ✓ crema al centro */
-.casilla-checkout input:checked {
-  background: var(--checkout-casilla) url("../../assets/iconos/check-casilla.svg") center / 18px no-repeat;
-}
-
-.casilla-checkout input:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 /* Botón "Continuar con la compra" (Figma: Button L, 52px de alto y texto de 18px) */
@@ -661,29 +562,6 @@
   letter-spacing: -0.16px;
   text-align: right;
   color: var(--color-texto-primario);
-}
-
-/* Oferta "Crea tu cuenta" (solo invitados que marcaron la casilla en el paso 1) */
-.oferta-cuenta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-5);
-  background-color: var(--color-fondo-resaltes);
-  border: 1px solid var(--color-texto-marca);
-  border-radius: var(--radius-lg);
-}
-
-.oferta-cuenta strong {
-  color: var(--color-texto-marca);
-}
-
-.oferta-cuenta p {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-texto-secundario);
 }
 
 /* "Ver mi pedido": todo el ancho, 52px de alto */
