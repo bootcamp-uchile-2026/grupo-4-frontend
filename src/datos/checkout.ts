@@ -1,7 +1,8 @@
 // RESUMEN: el "borrador" del checkout (Flujo 7) y las reglas para revisar lo que se escribe en cada paso.
 // El borrador guarda lo que el comprador va llenando en los pasos Datos → Entrega → Pago,
 // así no se pierde al avanzar, volver o recargar la página (igual que el borrador de la suscripción).
-// Paso 1 "Datos": nombre, email y teléfono (validarDatosContacto).
+// Paso 1 "Datos": nombre, email y teléfono (validarDatosContacto). Ya no guarda "crearCuenta"
+// (la casilla del invitado se quitó en dic 2026: la API solo acepta compras con sesión).
 // Paso 2 "Entrega": región, comuna, calle, número, depto, indicaciones (validarDireccion)
 // y el tipo de despacho: el id del método de entrega de la API (los costos y días los cotiza la API,
 // ver compra_api.ts; antes estaban fijos aquí).
@@ -13,7 +14,6 @@ type BorradorCheckout = {
     nombre: string        // nombre completo, ej: "Camila Rojas"
     email: string
     telefono: string      // tal como lo escribió, ej: "+56 9 1234 5678"
-    crearCuenta: boolean  // marcó "Crear una cuenta con estos datos": se le ofrece al final de la compra
     // Paso 2 "Entrega"
     region: string        // ej: "Región Metropolitana" ("" = no ha elegido)
     comuna: string        // ej: "Ñuñoa"
@@ -29,7 +29,6 @@ const borradorCheckoutVacio: BorradorCheckout = {
     nombre: "",
     email: "",
     telefono: "",
-    crearCuenta: false,
     region: "",
     comuna: "",
     calle: "",
