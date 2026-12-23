@@ -7,6 +7,8 @@
 //                      y devuelve un token) y después POST /metodos-pago con ese token (la tarjeta queda guardada
 //                      en la cuenta, solo con su marca y sus últimos 4 números).
 //                      El front NUNCA guarda el número ni el CVV: viven solo en la pantalla de pago.
+// - borrarTarjeta:     DELETE /metodos-pago/{id} (responde 204, sin contenido). Desde dic 2026 el checkout la usa
+//                      para quitar de la cuenta una tarjeta NUEVA que el banco rechazó (la API la guarda antes de cobrar).
 // - pedirResumenCompra: POST /checkout/resumen → total real, descuento de la suscripción y problemas (ej: sin stock).
 // - confirmarCompra:   POST /checkout → crea el pedido y cobra. Usa el carrito guardado en la cuenta.
 //                      402 = pago rechazado (en la simulación, las tarjetas terminadas en 0002).
@@ -149,6 +151,15 @@ async function agregarTarjeta(token: string, tarjeta: DatosTarjeta) {
     return metodo
 }
 
+// Borra una tarjeta guardada en la cuenta. La API responde 204 (sin contenido): no leemos ningún JSON.
+async function borrarTarjeta(token: string, metodoPagoId: number) {
+    const respuesta = await fetchConLimite(URL_BASE + "/metodos-pago/" + metodoPagoId, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + token },
+    })
+    await revisarRespuesta(respuesta)
+}
+
 // El resumen previo: lo que se va a cobrar y si hay algún problema (ej: falta stock).
 async function pedirResumenCompra(token: string, direccionId: number, metodoEntregaId: number) {
     const respuesta = await fetchConLimite(URL_BASE + "/checkout/resumen", {
@@ -183,5 +194,5 @@ function textoTarjeta(metodo: MetodoPagoApi) {
     return marca + " terminada en " + metodo.ultimosCuatro
 }
 
-export { pedirMetodosEntrega, cotizarEntrega, pedirMetodosPago, agregarTarjeta, pedirResumenCompra, confirmarCompra, textoTarjeta, MENSAJE_PAGO_RECHAZADO }
+export { pedirMetodosEntrega, cotizarEntrega, pedirMetodosPago, agregarTarjeta, borrarTarjeta, pedirResumenCompra, confirmarCompra, textoTarjeta, MENSAJE_PAGO_RECHAZADO }
 export type { MetodoEntregaListaApi, MetodoEntregaApi, MetodoPagoApi, ResumenCompraApi, CompraApi }

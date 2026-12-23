@@ -2,6 +2,8 @@
 // los textos de "cuándo llega" del paso Entrega del checkout (ej: "mar 1 – mié 2 dic")
 // y las fechas de la suscripción (próxima entrega según el día del mes, fecha larga en español
 // y las fechas "2027-01-10" que usa la API).
+// Desde dic 2026 "cuándo llega" cuenta DÍAS HÁBILES (lunes a viernes), porque así entrega la API los plazos
+// de despacho (diasEstimadosMin y diasEstimadosMax). Los feriados no se descuentan: la API no los informa.
 // Devuelve la fecha de dentro de "dias" días, en formato corto. Ej: "22 ago".
 // La usan la compra (fecha de entrega) y la suscripción (próxima caja).
 function fechaEnDias(dias: number) {
@@ -92,7 +94,23 @@ const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "vier
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
-// Texto corto de cuándo llega. "desde" y "hasta" = días contados desde hoy.
+// Suma "dias" días HÁBILES a una fecha: se salta los sábados y domingos.
+// Ej: desde el viernes 25 de diciembre, 1 día hábil = lunes 28 (no el sábado 26).
+// Con 0 días devuelve la misma fecha.
+function sumarDiasHabiles(base: Date, dias: number) {
+    const fecha = new Date(base)   // copia, para no cambiar la fecha original
+    let contados = 0
+    while (contados < dias) {
+        fecha.setDate(fecha.getDate() + 1)   // pasamos al día siguiente
+        const diaSemana = fecha.getDay()     // 0 = domingo, 6 = sábado
+        if (diaSemana !== 0 && diaSemana !== 6) {
+            contados++                        // solo cuenta si es de lunes a viernes
+        }
+    }
+    return fecha
+}
+
+// Texto corto de cuándo llega. "desde" y "hasta" = días HÁBILES contados desde hoy.
 // Un solo día: "vie 27 nov". Varios días: "mar 1 – mié 2 dic".
 // Si el rango cruza de mes, el mes va en las dos fechas: "lun 30 nov – mar 1 dic".
 function llegadaCorta(desde: number, hasta: number) {
@@ -100,13 +118,10 @@ function llegadaCorta(desde: number, hasta: number) {
 }
 
 // Igual que llegadaCorta, pero contando desde otra fecha (ej: el día en que se hizo un pedido).
-// Ej: llegadaCortaDesde(new Date("2026-12-01"), 3, 5) → "vie 4 – dom 6 dic"
+// Ej: llegadaCortaDesde(new Date("2026-12-01"), 3, 5) → "vie 4 – mar 8 dic" (se salta el sábado y el domingo)
 function llegadaCortaDesde(base: Date, desde: number, hasta: number) {
-    // new Date(base) hace una copia, así no cambiamos la fecha original.
-    const inicio = new Date(base)
-    inicio.setDate(inicio.getDate() + desde)
-    const fin = new Date(base)
-    fin.setDate(fin.getDate() + hasta)
+    const inicio = sumarDiasHabiles(base, desde)
+    const fin = sumarDiasHabiles(base, hasta)
     const textoFin = DIAS_CORTOS[fin.getDay()] + " " + fin.getDate() + " " + MESES_CORTOS[fin.getMonth()]
     if (desde === hasta) {
         return textoFin
@@ -120,9 +135,11 @@ function llegadaCortaDesde(base: Date, desde: number, hasta: number) {
 
 // Texto largo de cuándo llega (fila "Llega" de "Cómo llega tu pedido").
 // Un solo día: "El viernes 27 de noviembre". Varios: "Entre el martes 1 y el miércoles 2 de diciembre".
+// También cuenta días hábiles, igual que llegadaCorta.
 function llegadaLarga(desde: number, hasta: number) {
-    const inicio = fechaDentroDe(desde)
-    const fin = fechaDentroDe(hasta)
+    const hoy = new Date()
+    const inicio = sumarDiasHabiles(hoy, desde)
+    const fin = sumarDiasHabiles(hoy, hasta)
     const textoFin = DIAS_LARGOS[fin.getDay()] + " " + fin.getDate() + " de " + MESES_LARGOS[fin.getMonth()]
     if (desde === hasta) {
         return "El " + textoFin
@@ -134,4 +151,4 @@ function llegadaLarga(desde: number, hasta: number) {
     return "Entre el " + textoInicio + " y el " + textoFin
 }
 
-export {llegadaCorta, llegadaCortaDesde, llegadaLarga}
+export {llegadaCorta, llegadaCortaDesde, llegadaLarga, sumarDiasHabiles}
