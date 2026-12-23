@@ -2,6 +2,8 @@
 // - Detectar la marca de la tarjeta por sus primeros números (Visa, Mastercard, American Express).
 // - Dar formato mientras se escribe: "4242424242424242" → "4242 4242 4242 4242" y "1228" → "12 / 28".
 // - Revisar los datos de la tarjeta con Zod, con los mensajes del Figma ("Error de validación").
+//   Desde dic 2026 el número también debe pasar la prueba de Luhn (pasaLuhn), igual que en la API:
+//   así un número mal escrito se marca al tiro, sin esperar la respuesta de POST /tarjetas.
 // - OPCION_NUEVA: el valor de "Ingresar nueva tarjeta" en el paso Pago de la suscripción.
 // IMPORTANTE: desde dic 2026 el checkout paga con la API (pasarela simulada de backend, ver compra_api.ts):
 // los datos de la tarjeta se envían UNA vez a POST /tarjetas, que los descarta. El front nunca los guarda.
@@ -32,6 +34,31 @@ function detectarMarca(numero: string) {
         return "Mastercard"
     }
     return ""
+}
+
+// ¿El número pasa la prueba de Luhn? Es la cuenta que usan todas las tarjetas para detectar
+// un número mal escrito (un dígito cambiado o dos dígitos al revés). La API hace la misma prueba.
+// Cómo se calcula, recorriendo el número de DERECHA a IZQUIERDA:
+// 1. Uno sí y uno no se multiplica por 2 (el último número no, el penúltimo sí, y así).
+// 2. Si al multiplicar queda de 2 cifras (ej: 7 × 2 = 14), se le resta 9 (14 − 9 = 5).
+// 3. Se suman todos. Si la suma termina en 0 (se divide justo por 10), el número es válido.
+// Ej: "4242 4242 4242 4242" sí pasa; "1234 5678 9012 3456" no.
+function pasaLuhn(numero: string) {
+    const digitos = soloDigitos(numero)
+    let suma = 0
+    let duplicar = false   // el último número (el primero que miramos) no se duplica
+    for (let i = digitos.length - 1; i >= 0; i--) {
+        let valor = Number(digitos[i])
+        if (duplicar) {
+            valor = valor * 2
+            if (valor > 9) {
+                valor = valor - 9
+            }
+        }
+        suma = suma + valor
+        duplicar = !duplicar   // ! = lo contrario: va alternando true, false, true...
+    }
+    return suma % 10 === 0   // % 10 = el resto al dividir por 10
 }
 
 // Cuántos números tiene la tarjeta: American Express 15, las demás 16.
@@ -121,7 +148,8 @@ type ErroresTarjeta = {
 function validarTarjeta(tarjeta: DatosTarjeta): ErroresTarjeta {
     const esquema = z.object({
         numero: z.string().refine(
-            (texto) => soloDigitos(texto).length === largoTarjeta(texto) && detectarMarca(texto) !== "",
+            // largo correcto para su marca + marca conocida + pasa la prueba de Luhn
+            (texto) => soloDigitos(texto).length === largoTarjeta(texto) && detectarMarca(texto) !== "" && pasaLuhn(texto),
             "El número de tarjeta no es válido",
         ),
         vencimiento: z.string().refine(vencimientoValido, "Ingresa una fecha válida (MM/AA)"),
