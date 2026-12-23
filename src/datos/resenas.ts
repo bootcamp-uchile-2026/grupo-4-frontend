@@ -1,6 +1,7 @@
 // RESUMEN: todo lo de las reseñas de un producto (Figma "4. Ficha de producto" → acordeón "Reseñas").
 // - pedirResenas: GET /resenas?productoId=3 (público, sin sesión).
-// - crearResena: POST /resenas con el token (solo una cuenta CLIENTE puede, y una vez por producto).
+// - crearResena: POST /resenas con el token (solo una cuenta CLIENTE con un pedido ENTREGADO
+//   que incluya el producto, y una vez por producto).
 // - validarResena: revisa el formulario "Agregar reseña" con Zod antes de enviarlo.
 // - inicialesDe y textoHace: las iniciales del círculo ("Andrea" → "A") y la fecha como "Hace 2 semanas".
 // Desde diciembre de 2026 la API manda el nombre de quien escribió (clienteNombre) y la fecha (fechaCreacion);
@@ -98,8 +99,10 @@ async function crearResena(token: string, productoId: number, formulario: Formul
     if (respuesta.status === 401) {
         throw new Error(MENSAJE_SESION_EXPIRADA)
     }
+    // 403 = la API no da permiso: además de ser CLIENTE, hay que tener un pedido propio
+    // ENTREGADO que incluya este producto (Swagger: POST /resenas).
     if (respuesta.status === 403) {
-        throw new Error("Solo las cuentas de cliente pueden dejar reseñas.")
+        throw new Error("Solo puedes dejar una reseña de productos que compraste y ya recibiste.")
     }
     if (respuesta.status === 409) {
         throw new Error("Ya dejaste una reseña de este producto.")
