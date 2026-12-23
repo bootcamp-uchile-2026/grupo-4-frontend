@@ -10,6 +10,9 @@
 // 2) También pedimos las tarjetas guardadas en la cuenta (GET /metodos-pago).
 // 3) Al pagar: si es una tarjeta nueva, primero se agrega a la cuenta (POST /tarjetas + POST /metodos-pago);
 //    después se confirma la compra (POST /checkout). La API usa el carrito guardado en la cuenta.
+//    Si el banco RECHAZA esa tarjeta nueva (402), la borramos de la cuenta (DELETE /metodos-pago/{id}):
+//    la API la guarda antes de cobrar, y no queremos que aparezca como guardada una tarjeta que nunca pagó.
+//    Con otros errores (ej: falta stock) la tarjeta sí sirve, así que se queda en la lista.
 // 4) Si sale bien: App vacía el carrito, borramos la dirección y el despacho del borrador
 //    y vamos a la Confirmación (/checkout/confirmacion/:id, que pide los datos a la API).
 import { useEffect, useState } from "react"
@@ -24,7 +27,7 @@ import type { BorradorCheckout } from "../datos/checkout"
 import type { Producto } from "../datos/carrito"
 import { mismaDireccion } from "../datos/direcciones"
 import type { DireccionGuardada } from "../datos/direcciones"
-import { pedirResumenCompra, pedirMetodosPago, agregarTarjeta, confirmarCompra } from "../datos/compra_api"
+import { pedirResumenCompra, pedirMetodosPago, agregarTarjeta, borrarTarjeta, confirmarCompra, MENSAJE_PAGO_RECHAZADO } from "../datos/compra_api"
 import type { ResumenCompraApi, MetodoPagoApi } from "../datos/compra_api"
 import { pedirCarrito } from "../datos/carrito_api"
 import type { ItemCarritoApi } from "../datos/carrito_api"
@@ -197,14 +200,35 @@ function CheckoutPago({ productos, usuario, direcciones, cargandoDirecciones, bo
     // Paga y confirma la compra. Si algo falla, el error sigue hacia el formulario (que lo muestra).
     async function pagar(metodoPagoId: number, tarjetaNueva: DatosTarjeta) {
         let idPago = metodoPagoId
+        // La tarjeta nueva que agregamos en este intento (null = pagó con una ya guardada).
+        let nuevaGuardada: MetodoPagoApi | null = null
         if (idPago === 0) {
             // Tarjeta nueva: se agrega a la cuenta y usamos su id.
-            const guardada = await agregarTarjeta(token, tarjetaNueva)
-            idPago = guardada.id
-            // La sumamos a la lista: si el banco la rechaza, aparece como guardada para el próximo intento.
-            setTarjetasCargadas({ token: token, lista: [...tarjetasCargadas.lista, guardada] })
+            nuevaGuardada = await agregarTarjeta(token, tarjetaNueva)
+            idPago = nuevaGuardada.id
         }
-        const compra = await confirmarCompra(token, direccionId, metodoEntregaId, idPago)
+
+        let compra
+        try {
+            compra = await confirmarCompra(token, direccionId, metodoEntregaId, idPago)
+        } catch (errorPago) {
+            if (nuevaGuardada !== null) {
+                const rechazada = errorPago instanceof Error && errorPago.message === MENSAJE_PAGO_RECHAZADO
+                if (rechazada) {
+                    // El banco la rechazó: la sacamos de la cuenta. Si el borrado falla, solo lo anotamos
+                    // en la consola (lo importante para la persona es el aviso de pago rechazado).
+                    try {
+                        await borrarTarjeta(token, nuevaGuardada.id)
+                    } catch (errorBorrar) {
+                        console.error("No pudimos borrar la tarjeta rechazada:", errorBorrar)
+                    }
+                } else {
+                    // Otro problema (ej: falta stock): la tarjeta sirve, la mostramos como guardada para el próximo intento.
+                    setTarjetasCargadas({ token: token, lista: [...tarjetasCargadas.lista, nuevaGuardada] })
+                }
+            }
+            throw errorPago   // el formulario muestra el aviso o el error
+        }
 
         setPagado(true)
         onCompraFinalizada()
