@@ -1,7 +1,8 @@
 // RESUMEN: menú de la izquierda en "Mi cuenta" (Figma: "Menú Mi cuenta desktop").
 // Arriba saluda al usuario ("Hola, Camila" + su email). Marca en verde la página en que está
 // el usuario y, si es ADMIN, agrega "Panel de administración". Dentro del panel, debajo aparecen
-// sus 5 subsecciones (Resumen, Productos, Categorías, Productores y Usuarios), como en el Figma A1.
+// sus subsecciones (Resumen, Productos, Categorías, Productores y Usuarios), como en el Figma A1,
+// más "Pedidos" (dic 2026, no está en el Figma: sirve para cambiar el estado de los pedidos).
 import { Link } from "react-router"
 import "../estilos/estilos.css"
 import "./cuenta.css"
@@ -17,6 +18,7 @@ import iconoCerrarSesion from "../../assets/iconos/cerrar-sesion.svg"
 import iconoCategorias from "../../assets/iconos/categorias.svg"
 import iconoProductores from "../../assets/iconos/productores.svg"
 import iconoUsuarios from "../../assets/iconos/usuarios.svg"
+import iconoBolsa from "../../assets/iconos/bolsa-verde.svg"
 
 // Opciones del menú, en el orden del Figma.
 // "pagina" es el nombre que usamos para saber cuál marcar como activa.
@@ -38,6 +40,8 @@ const opcionesAdmin = [
     { icono: iconoCategorias, texto: "Categorías", enlace: "/admin/categorias", pagina: "admin-categorias" },
     { icono: iconoProductores, texto: "Productores", enlace: "/admin/proveedores", pagina: "admin-proveedores" },
     { icono: iconoUsuarios, texto: "Usuarios", enlace: "/admin/usuarios", pagina: "admin-usuarios" },
+    // Pedidos no está en el Figma (dic 2026): va al final para no cambiar el orden del diseño.
+    { icono: iconoBolsa, texto: "Pedidos", enlace: "/admin/pedidos", pagina: "admin-pedidos" },
 ]
 
 // Dibuja un ícono que toma el color del texto que lo rodea.
@@ -80,7 +84,7 @@ function ItemMenu({ icono, texto, enlace, activo }: ItemMenuProps) {
 
 type MenuLateralProps = {
     // Cuál opción marcar como activa: "resumen", "pedidos", "suscripcion", "datos", "favoritos"
-    // o, dentro del panel, "admin-resumen", "admin-productos", "admin-categorias", "admin-proveedores" o "admin-usuarios".
+    // o, dentro del panel, "admin-resumen", "admin-productos", "admin-categorias", "admin-proveedores", "admin-usuarios" o "admin-pedidos".
     paginaActual: string
     usuario: Usuario            // quien inició sesión: para el saludo y para saber si es ADMIN
     onCerrarSesion: () => void  // se llama al apretar "Cerrar sesión"
