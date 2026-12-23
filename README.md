@@ -1,5 +1,6 @@
 <!-- RESUMEN: presentación del frontend de La Sobremesa: qué es, cómo instalarlo, qué páginas tiene,
-     qué partes de la API usa, qué se guarda en el navegador y cómo trabaja el equipo. -->
+     qué partes de la API usa, qué se guarda en el navegador y cómo trabaja el equipo.
+     Dic 2026: las maquetas HTML antiguas se movieron a prototipos/ (la app no las usa). -->
 
 # 🧺 La Sobremesa — Frontend
 
@@ -146,6 +147,8 @@ src/
 ├── assets/       # Logo, íconos del Figma e imágenes
 ├── App.tsx       # Datos compartidos (usuario, carrito, favoritos, direcciones...) y todas las rutas
 └── main.tsx      # Punto de entrada
+
+prototipos/       # Maquetas HTML de antes de React (Home, PLP, PDP...). La app no las usa: ver prototipos/README.md
 ```
 
 ## 🌿 Flujo de trabajo
