@@ -15,6 +15,7 @@
 // se agregan, editan y eliminan en Mis datos, se cuentan en Mi cuenta y se eligen en el checkout.
 // La suscripción también vive en la API (/usuarios/me/suscripcion): se pide al iniciar sesión y las páginas
 // de suscripción y Mi suscripción la cambian con la API y le avisan a App con cambiarSuscripcion.
+// El panel de administración (/admin) tiene además la página Pedidos (no está en el Figma) para cambiar su estado.
 import { useEffect, useRef, useState } from "react"
 import { Route, Routes } from "react-router"
 import { aProductoCarrito } from "./datos/carrito"
@@ -58,6 +59,7 @@ import { AdminCategorias } from "./pages/admin/AdminCategorias"
 import { AdminProveedores } from "./pages/admin/AdminProveedores"
 import { AdminUsuarios } from "./pages/admin/AdminUsuarios"
 import { AdminResumen } from "./pages/admin/AdminResumen"
+import { AdminPedidos } from "./pages/admin/AdminPedidos"
 import { useEstadoGuardado } from "./hooks/useEstadoGuardado"
 import { pedirCarrito, sincronizarCarrito, unirCarritos } from "./datos/carrito_api"
 import { pedirMiSuscripcion } from "./datos/suscripcion_api"
@@ -551,6 +553,8 @@ function App() {
         <Route path="categorias" element={<AdminCategorias token={token}></AdminCategorias>} />
         <Route path="proveedores" element={<AdminProveedores token={token}></AdminProveedores>} />
         <Route path="usuarios" element={<AdminUsuarios token={token} emailActual={usuario ? usuario.email : ""}></AdminUsuarios>} />
+        {/* Pedidos: no está en el Figma (dic 2026); sirve para cambiar el estado de cada pedido */}
+        <Route path="pedidos" element={<AdminPedidos token={token}></AdminPedidos>} />
       </Route>
       <Route path="/carrito" element={<CarritoPage productos={productos} setProductos={cambiarCarrito}></CarritoPage>} />
       {/* Los pasos del checkout (Flujo 7). Comparten el borrador del checkout. */}

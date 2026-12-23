@@ -2,6 +2,7 @@
 // Si no hay sesión, o el rol no es ADMIN, manda a "Mi cuenta". Si es ADMIN, muestra el panel
 // DENTRO de Mi cuenta (Figma Flujo 9 "A1"): el menú lateral a la izquierda, con "Panel de administración"
 // marcado y sus subsecciones, y a la derecha la página del panel que corresponda.
+// Dic 2026: se agregó /admin/pedidos (no está en el Figma) para marcar "Pedidos" en el menú.
 
 // Navigate: redirige a otra página. Outlet: el "hueco" donde se dibuja la ruta hija.
 // useLocation: nos dice en qué dirección está el usuario (ej: "/admin/productos").
@@ -40,13 +41,16 @@ function RutaAdmin({ usuario, onCerrarSesion }: RutaAdminProps) {
     if (direccion.startsWith("/admin/usuarios")) {
         paginaActual = "admin-usuarios"
     }
+    if (direccion.startsWith("/admin/pedidos")) {
+        paginaActual = "admin-pedidos"
+    }
 
     return (
         <>
         <main className="contenedor contenedor-perfil">
             <MenuLateral paginaActual={paginaActual} usuario={usuario} onCerrarSesion={onCerrarSesion}></MenuLateral>
 
-            {/* Aquí React Router dibuja el Resumen, Productos, Categorías, Productores o Usuarios */}
+            {/* Aquí React Router dibuja el Resumen, Productos, Categorías, Productores, Usuarios o Pedidos */}
             <section className="panel-contenido panel-admin">
                 <Outlet />
             </section>
