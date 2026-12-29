@@ -1,0 +1,7 @@
+# RESUMEN: carpetas que Docker NO envía al construir la imagen ("docker build .").
+# El Dockerfile solo usa dist/ y nginx.conf, así que lo demás sobra y hace más lento el build.
+# Ojo: dist/ NO va aquí, porque esa carpeta sí se copia dentro de la imagen.
+node_modules
+.git
+src
+prototipos
